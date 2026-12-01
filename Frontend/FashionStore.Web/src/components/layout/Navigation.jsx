@@ -1,5 +1,4 @@
 import { Link, NavLink } from "react-router-dom";
-import { motion } from "motion/react";
 
 const navigationItems = [
   { label: "Trang chủ", to: "/", end: true },
@@ -8,12 +7,47 @@ const navigationItems = [
 ];
 
 function Navigation({ mobile = false, onNavigate }) {
-  const baseClass = mobile
-    ? "flex flex-col gap-2"
-    : "navigation-glass flex items-center gap-1 rounded-full p-1.5";
+  if (mobile) {
+    return (
+      <nav aria-label="Điều hướng chính" className="flex flex-col gap-1">
+        {navigationItems.map((item) => {
+          if (item.isAnchor) {
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={onNavigate}
+                className="rounded-control px-3 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink"
+              >
+                {item.label}
+              </Link>
+            );
+          }
+
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                `rounded-control px-3 py-2.5 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-paper-dark font-semibold text-ink"
+                    : "text-ink-secondary hover:bg-paper-dark hover:text-ink"
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          );
+        })}
+      </nav>
+    );
+  }
 
   return (
-    <nav aria-label="Điều hướng chính" className={baseClass}>
+    <nav aria-label="Điều hướng chính" className="flex items-center gap-7">
       {navigationItems.map((item) => {
         if (item.isAnchor) {
           return (
@@ -21,7 +55,7 @@ function Navigation({ mobile = false, onNavigate }) {
               key={item.to}
               to={item.to}
               onClick={onNavigate}
-              className={`navigation-link ${mobile ? "navigation-link-mobile" : ""}`}
+              className="py-1 text-sm font-medium text-ink-secondary transition-colors hover:text-ink"
             >
               {item.label}
             </Link>
@@ -29,19 +63,20 @@ function Navigation({ mobile = false, onNavigate }) {
         }
 
         return (
-          <NavLink key={item.to} to={item.to} end={item.end} onClick={onNavigate}>
-            {({ isActive }) => (
-              <span className={`navigation-link ${mobile ? "navigation-link-mobile" : ""} ${isActive ? "is-active" : ""}`}>
-                {isActive && !mobile && (
-                  <motion.span
-                    layoutId="fashionstore-navigation-active"
-                    className="navigation-active-pill"
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                  />
-                )}
-                <span className="relative z-10">{item.label}</span>
-              </span>
-            )}
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              `relative py-1 text-sm font-medium transition-colors ${
+                isActive
+                  ? "font-semibold text-ink after:absolute after:inset-x-0 after:-bottom-1 after:h-[2px] after:bg-accent"
+                  : "text-ink-secondary hover:text-ink"
+              }`
+            }
+          >
+            {item.label}
           </NavLink>
         );
       })}

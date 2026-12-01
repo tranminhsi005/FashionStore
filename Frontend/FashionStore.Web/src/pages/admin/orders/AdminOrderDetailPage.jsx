@@ -44,15 +44,15 @@ function layTenTrangThai(trangThai) {
 
 function layMauTrangThai(trangThai) {
   const danhSach = {
-    cho_xac_nhan: "bg-amber-50 text-amber-700",
-    da_xac_nhan: "bg-blue-50 text-blue-700",
-    dang_chuan_bi: "bg-indigo-50 text-indigo-700",
-    dang_giao: "bg-purple-50 text-purple-700",
-    da_giao: "bg-green-50 text-green-700",
-    da_huy: "bg-red-50 text-red-700",
+    cho_xac_nhan: "border border-warning-border bg-warning-bg text-warning",
+    da_xac_nhan: "border border-info-border bg-info-bg text-info",
+    dang_chuan_bi: "border border-accent/25 bg-accent-soft/60 text-accent-dark",
+    dang_giao: "border border-info-border bg-info-bg text-info",
+    da_giao: "border border-success-border bg-success-bg text-success",
+    da_huy: "border border-danger-border bg-danger-bg text-danger",
   };
 
-  return danhSach[trangThai] || "bg-gray-100 text-gray-600";
+  return danhSach[trangThai] || "border border-line bg-paper-dark text-muted";
 }
 
 // =====================================================

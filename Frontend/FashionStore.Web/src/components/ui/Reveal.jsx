@@ -1,23 +1,22 @@
 import { motion, useReducedMotion } from "motion/react";
 
-/** Scroll reveal using the gentle spring + opacity pattern seen in Animate UI. */
 export default function Reveal({
   children,
   className = "",
   delay = 0,
-  y = 22,
+  y = 16,
   once = true,
-  amount = 0.16,
+  amount = 0.14,
 }) {
   const reduceMotion = useReducedMotion();
 
   return (
     <motion.div
       className={className}
-      initial={reduceMotion ? false : { opacity: 0, y, filter: "blur(8px)" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      initial={reduceMotion ? false : { opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once, amount }}
-      transition={{ type: "spring", stiffness: 170, damping: 24, delay }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1], delay }}
     >
       {children}
     </motion.div>

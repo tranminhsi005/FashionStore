@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, Sparkles, Filter, X, RefreshCw } from "lucide-react";
+import { Search, SlidersHorizontal, X, ShoppingBag } from "lucide-react";
 import ProductCard from "../../components/products/ProductCard";
-import { Reveal } from "../../components/ui";
+import AlertBanner from "../../components/common/AlertBanner";
+import EmptyState from "../../components/common/EmptyState";
+import Pagination from "../../components/common/Pagination";
+import Button from "../../components/common/Button";
+import Skeleton from "../../components/common/Skeleton";
 import {
   layDanhSachSanPham,
   layDanhSachDanhMuc,
@@ -26,6 +30,7 @@ export default function ProductsPage() {
   const [tongSoSanPham, setTongSoSanPham] = useState(0);
   const [taiLai, setTaiLai] = useState(0);
 
+  const [moBoLocMobile, setMoBoLocMobile] = useState(false);
   const [tuKhoaNhap, setTuKhoaNhap] = useState("");
 
   const [boLoc, setBoLoc] = useState({
@@ -129,6 +134,7 @@ export default function ProductsPage() {
     setLoi("");
     setBoLoc((cu) => ({ ...cu, giaTu: giaTuNhap, giaDen: giaDenNhap }));
     setTrang(1);
+    setMoBoLocMobile(false);
   }
 
   function xoaBoLoc() {
@@ -148,241 +154,303 @@ export default function ProductsPage() {
     });
   }
 
-  return (
-    <main className="catalog-page relative min-h-screen overflow-x-hidden bg-[#060608] text-[#f3f0fa]">
-      {/* Top Giant Purple Aurora Radial Glow */}
-      <div
-        className="pointer-events-none fixed inset-0 z-0"
-        style={{
-          background:
-            "radial-gradient(circle at 50% 5%, rgba(168, 85, 247, 0.18) 0%, rgba(99, 102, 241, 0.08) 35%, transparent 65%)",
-        }}
-      />
-      <div
-        className="pointer-events-none fixed inset-0 z-0 opacity-20"
-        style={{
-          backgroundImage:
-            "radial-gradient(rgba(255, 255, 255, 0.15) 1px, transparent 1px)",
-          backgroundSize: "32px 32px",
-        }}
-      />
+  const soBoLocDangBat = [
+    boLoc.tuKhoa,
+    boLoc.danhMucId,
+    boLoc.thuongHieuId,
+    boLoc.kichCoId,
+    boLoc.mauSacId,
+    boLoc.giaTu,
+    boLoc.giaDen,
+  ].filter(Boolean).length;
 
-      <div className="container-shell relative z-10 py-10">
+  const filterContent = (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between border-b border-line pb-4">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-ink-strong">
+          <SlidersHorizontal size={14} aria-hidden="true" />
+          <span>Bộ lọc</span>
+          {soBoLocDangBat > 0 && (
+            <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold text-white">
+              {soBoLocDangBat}
+            </span>
+          )}
+        </div>
+        {soBoLocDangBat > 0 && (
+          <button
+            type="button"
+            onClick={xoaBoLoc}
+            className="text-xs font-medium text-accent underline underline-offset-4 hover:text-accent-dark"
+          >
+            Xóa tất cả
+          </button>
+        )}
+      </div>
+
+      {/* DANH MỤC */}
+      <div>
+        <label
+          htmlFor="filter-danh-muc"
+          className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted"
+        >
+          Danh mục
+        </label>
+        <select
+          id="filter-danh-muc"
+          value={boLoc.danhMucId}
+          onChange={(e) => capNhatBoLoc("danhMucId", e.target.value)}
+          className="field-control"
+        >
+          <option value="">Tất cả danh mục</option>
+          {danhMucs.map((dm) => (
+            <option key={dm.id} value={dm.id}>
+              {dm.ten}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* THƯƠNG HIỆU */}
+      <div>
+        <label
+          htmlFor="filter-thuong-hieu"
+          className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted"
+        >
+          Thương hiệu
+        </label>
+        <select
+          id="filter-thuong-hieu"
+          value={boLoc.thuongHieuId}
+          onChange={(e) => capNhatBoLoc("thuongHieuId", e.target.value)}
+          className="field-control"
+        >
+          <option value="">Tất cả thương hiệu</option>
+          {thuongHieus.map((th) => (
+            <option key={th.id} value={th.id}>
+              {th.ten}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* KÍCH CỠ */}
+      {kichCos.length > 0 && (
+        <div>
+          <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
+            Kích cỡ
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {kichCos.map((kc) => {
+              const dangChon = boLoc.kichCoId === kc.id;
+              return (
+                <button
+                  key={kc.id}
+                  type="button"
+                  aria-pressed={dangChon}
+                  onClick={() =>
+                    capNhatBoLoc("kichCoId", dangChon ? "" : kc.id)
+                  }
+                  className={`min-w-9 rounded-control border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                    dangChon
+                      ? "border-ink bg-ink text-white"
+                      : "border-line-strong bg-surface text-ink-secondary hover:border-ink hover:text-ink"
+                  }`}
+                >
+                  {kc.tenHienThi}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* MÀU SẮC */}
+      {mauSacs.length > 0 && (
+        <div>
+          <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
+            Màu sắc
+          </p>
+          <div className="flex flex-wrap gap-2.5">
+            {mauSacs.map((ms) => {
+              const dangChon = boLoc.mauSacId === ms.id;
+              return (
+                <button
+                  key={ms.id}
+                  type="button"
+                  title={ms.ten}
+                  aria-label={ms.ten}
+                  aria-pressed={dangChon}
+                  onClick={() =>
+                    capNhatBoLoc("mauSacId", dangChon ? "" : ms.id)
+                  }
+                  className={`h-7 w-7 rounded-full border transition-transform ${
+                    dangChon
+                      ? "scale-110 border-ink ring-2 ring-accent ring-offset-2"
+                      : "border-line-strong hover:scale-105"
+                  }`}
+                  style={{ backgroundColor: ms.maHex || "#888888" }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* KHOẢNG GIÁ */}
+      <div>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
+          Khoảng giá (VNĐ)
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            aria-label="Giá tối thiểu"
+            type="number"
+            min="0"
+            value={giaTuNhap}
+            onChange={(e) => setGiaTuNhap(e.target.value)}
+            placeholder="Từ"
+            className="field-control !px-3 !py-2 text-xs"
+          />
+          <input
+            aria-label="Giá tối đa"
+            type="number"
+            min="0"
+            value={giaDenNhap}
+            onChange={(e) => setGiaDenNhap(e.target.value)}
+            placeholder="Đến"
+            className="field-control !px-3 !py-2 text-xs"
+          />
+        </div>
+        <Button
+          variant="outline"
+          size="small"
+          onClick={xuLyLocGia}
+          className="mt-3 w-full"
+        >
+          Áp dụng giá
+        </Button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="bg-paper py-10 md:py-14">
+      <div className="container-shell">
         {/* BREADCRUMB */}
-        <div className="mb-6 flex items-center gap-2 text-xs text-white/40">
-          <Link to="/" className="transition-colors hover:text-purple-400">
+        <nav
+          aria-label="Đường dẫn"
+          className="mb-6 flex items-center gap-2 text-xs text-muted"
+        >
+          <Link to="/" className="transition-colors hover:text-ink">
             Trang chủ
           </Link>
-          <span>/</span>
-          <span className="text-purple-300">Bộ sưu tập sản phẩm</span>
-        </div>
+          <span aria-hidden="true">/</span>
+          <span className="font-medium text-ink">Bộ sưu tập sản phẩm</span>
+        </nav>
 
-        {/* HEADER SECTION */}
-        <div className="catalog-heading mb-10 flex flex-wrap items-end justify-between gap-6 border-b border-white/10 pb-8">
+        {/* HEADER */}
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-6 border-b border-line pb-8">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-purple-500/30 bg-purple-500/10 px-3.5 py-1 text-[11px] font-bold text-purple-300">
-              <Sparkles size={12} />
-              DISCOVER OUR CATALOG
-            </div>
-            <h1 className="mt-3 font-display text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
-              Sản phẩm{" "}
-              <span className="bg-gradient-to-r from-purple-400 to-indigo-400 bg-clip-text text-transparent">
-                2026.
-              </span>
-            </h1>
+            <p className="eyebrow">Danh mục thời trang</p>
+            <h1 className="section-heading mt-2">Bộ sưu tập 2026</h1>
           </div>
-
-          <p className="max-w-md text-sm leading-7 text-white/60">
-            Khám phá các thiết kế thời trang thế hệ mới được tuyển chọn dành riêng
-            cho phong cách độc bản của bạn.
+          <p className="max-w-md text-sm leading-relaxed text-muted">
+            Khám phá các thiết kế đương đại được tuyển chọn kỹ về phom dáng và chất
+            liệu cho tủ đồ hàng ngày.
           </p>
         </div>
 
-        {/* SEARCH BAR (REACTBITS PILL SEARCH) */}
-        <form onSubmit={xuLyTimKiem} className="mb-10">
-          <div className="catalog-search-box relative flex items-center overflow-hidden rounded-2xl border border-white/10 bg-[#0c0a14]/90 backdrop-blur-xl transition-all duration-300 focus-within:border-purple-500/60 focus-within:shadow-[0_0_25px_rgba(168,85,247,0.3)]">
-            <Search className="ml-5 text-purple-400 shrink-0" size={18} />
-            <input
-              type="text"
-              value={tuKhoaNhap}
-              onChange={(e) => setTuKhoaNhap(e.target.value)}
-              placeholder="Tìm kiếm sản phẩm theo tên, chất liệu, SKU..."
-              className="w-full bg-transparent px-4 py-4 text-sm text-white placeholder-white/35 outline-none"
-            />
-            <button
-              type="submit"
-              className="m-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all hover:from-purple-500 hover:to-indigo-500"
-            >
+        {/* SEARCH BAR */}
+        <form onSubmit={xuLyTimKiem} className="mb-8">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="relative flex-1">
+              <Search
+                size={17}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+              />
+              <input
+                type="search"
+                aria-label="Tìm kiếm sản phẩm"
+                value={tuKhoaNhap}
+                onChange={(e) => setTuKhoaNhap(e.target.value)}
+                placeholder="Tìm kiếm sản phẩm theo tên, chất liệu, mã SKU..."
+                className="field-control !h-11 !pl-10"
+              />
+            </div>
+            <Button type="submit" size="medium" className="!h-11 px-6">
               Tìm kiếm
-            </button>
+            </Button>
           </div>
         </form>
 
-        {/* MAIN GRID: SIDEBAR & PRODUCT LIST */}
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[260px_minmax(0,1fr)]">
-          {/* SIDEBAR FILTERS (REACTBITS GLASS PANEL) */}
-          <aside className="catalog-filter-panel h-fit rounded-2xl border border-white/10 bg-[#0c0a14]/80 p-6 backdrop-blur-xl">
-            <div className="mb-6 flex items-center justify-between border-b border-white/10 pb-4">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-300">
-                <Filter size={14} />
-                <span>Bộ lọc</span>
-              </div>
-              <button
-                type="button"
-                onClick={xoaBoLoc}
-                className="text-xs text-white/40 underline underline-offset-4 transition-colors hover:text-purple-300"
-              >
-                Xóa tất cả
-              </button>
-            </div>
-
-            {/* DANH MỤC */}
-            <div className="mb-6 border-b border-white/10 pb-6">
-              <label className="mb-2.5 block text-[11px] font-bold uppercase tracking-wider text-white/50">
-                Danh mục
-              </label>
-              <select
-                value={boLoc.danhMucId}
-                onChange={(e) => capNhatBoLoc("danhMucId", e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] p-3 text-xs text-white outline-none transition-colors focus:border-purple-500"
-              >
-                <option value="">Tất cả danh mục</option>
-                {danhMucs.map((dm) => (
-                  <option key={dm.id} value={dm.id}>
-                    {dm.ten}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* THƯƠNG HIỆU */}
-            <div className="mb-6 border-b border-white/10 pb-6">
-              <label className="mb-2.5 block text-[11px] font-bold uppercase tracking-wider text-white/50">
-                Thương hiệu
-              </label>
-              <select
-                value={boLoc.thuongHieuId}
-                onChange={(e) => capNhatBoLoc("thuongHieuId", e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] p-3 text-xs text-white outline-none transition-colors focus:border-purple-500"
-              >
-                <option value="">Tất cả thương hiệu</option>
-                {thuongHieus.map((th) => (
-                  <option key={th.id} value={th.id}>
-                    {th.ten}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* KÍCH CỠ */}
-            <div className="mb-6 border-b border-white/10 pb-6">
-              <label className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-white/50">
-                Kích cỡ
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {kichCos.map((kc) => {
-                  const dangChon = boLoc.kichCoId === kc.id;
-                  return (
-                    <button
-                      key={kc.id}
-                      type="button"
-                      onClick={() =>
-                        capNhatBoLoc("kichCoId", dangChon ? "" : kc.id)
-                      }
-                      className={`min-w-9 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all duration-200 ${
-                        dangChon
-                          ? "border-purple-500 bg-purple-600/20 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.35)]"
-                          : "border-white/10 bg-white/[0.03] text-white/60 hover:border-white/20 hover:text-white"
-                      }`}
-                    >
-                      {kc.tenHienThi}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* MÀU SẮC */}
-            <div className="mb-6 border-b border-white/10 pb-6">
-              <label className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-white/50">
-                Màu sắc
-              </label>
-              <div className="flex flex-wrap gap-2.5">
-                {mauSacs.map((ms) => {
-                  const dangChon = boLoc.mauSacId === ms.id;
-                  return (
-                    <button
-                      key={ms.id}
-                      type="button"
-                      title={ms.ten}
-                      aria-label={ms.ten}
-                      onClick={() =>
-                        capNhatBoLoc("mauSacId", dangChon ? "" : ms.id)
-                      }
-                      className={`h-7 w-7 rounded-full border transition-all ${
-                        dangChon
-                          ? "scale-115 border-purple-400 ring-2 ring-purple-400/40 shadow-[0_0_15px_rgba(168,85,247,0.6)]"
-                          : "border-white/20 hover:scale-110 hover:border-white"
-                      }`}
-                      style={{ backgroundColor: ms.maHex || "#888888" }}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* KHOẢNG GIÁ */}
-            <div>
-              <label className="mb-2.5 block text-[11px] font-bold uppercase tracking-wider text-white/50">
-                Khoảng giá (VNĐ)
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="number"
-                  min="0"
-                  value={giaTuNhap}
-                  onChange={(e) => setGiaTuNhap(e.target.value)}
-                  placeholder="Từ"
-                  className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-xs text-white outline-none focus:border-purple-500"
-                />
-                <input
-                  type="number"
-                  min="0"
-                  value={giaDenNhap}
-                  onChange={(e) => setGiaDenNhap(e.target.value)}
-                  placeholder="Đến"
-                  className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-xs text-white outline-none focus:border-purple-500"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={xuLyLocGia}
-                className="mt-3.5 w-full rounded-xl border border-purple-500/40 bg-purple-500/10 py-2.5 text-xs font-bold uppercase tracking-wider text-purple-300 transition-all hover:bg-purple-600 hover:text-white hover:shadow-[0_0_20px_rgba(168,85,247,0.4)]"
-              >
-                Áp dụng giá
-              </button>
-            </div>
+        {/* MAIN GRID */}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+          {/* DESKTOP SIDEBAR */}
+          <aside className="surface-card hidden h-fit p-6 lg:sticky lg:top-28 lg:block">
+            {filterContent}
           </aside>
 
-          {/* PRODUCT LIST SECTION */}
-          <section>
+          {/* MOBILE COLLAPSIBLE FILTER */}
+          {moBoLocMobile && (
+            <div className="surface-card p-5 lg:hidden">
+              <div className="mb-4 flex items-center justify-between">
+                <span className="text-sm font-semibold text-ink-strong">
+                  Lọc sản phẩm
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMoBoLocMobile(false)}
+                  aria-label="Đóng bộ lọc"
+                  className="rounded-control p-1 text-muted hover:bg-paper-dark hover:text-ink"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+              {filterContent}
+            </div>
+          )}
+
+          {/* PRODUCT LIST */}
+          <section aria-label="Danh sách sản phẩm">
             {/* TOOLBAR */}
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0c0a14]/60 px-5 py-3.5 backdrop-blur-xl">
-              <p className="text-xs text-white/60">
-                Hiển thị{" "}
-                <span className="font-bold text-purple-300">
-                  {tongSoSanPham}
-                </span>{" "}
-                sản phẩm
-              </p>
+            <div className="surface-card mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setMoBoLocMobile((prev) => !prev)}
+                  className="inline-flex h-9 items-center gap-2 rounded-control border border-line-strong bg-surface px-3 text-xs font-medium text-ink lg:hidden"
+                >
+                  <SlidersHorizontal size={14} aria-hidden="true" />
+                  <span>Bộ lọc</span>
+                  {soBoLocDangBat > 0 && (
+                    <span className="rounded-full bg-ink px-1.5 py-0.5 text-[10px] text-white">
+                      {soBoLocDangBat}
+                    </span>
+                  )}
+                </button>
+
+                <p className="text-xs text-muted tabular-nums">
+                  Hiển thị{" "}
+                  <strong className="font-semibold text-ink">
+                    {tongSoSanPham}
+                  </strong>{" "}
+                  sản phẩm
+                </p>
+              </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs text-white/40">Sắp xếp:</span>
+                <label
+                  htmlFor="sort-products"
+                  className="text-xs text-muted whitespace-nowrap"
+                >
+                  Sắp xếp:
+                </label>
                 <select
+                  id="sort-products"
                   value={boLoc.sapXep}
                   onChange={(e) => capNhatBoLoc("sapXep", e.target.value)}
-                  className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-white outline-none transition-colors focus:border-purple-500"
+                  className="field-control !w-auto !py-1.5 !text-xs"
                 >
                   <option value="moi-nhat">Mới nhất</option>
                   <option value="cu-nhat">Cũ nhất</option>
@@ -394,92 +462,74 @@ export default function ProductsPage() {
               </div>
             </div>
 
-            {/* ERROR */}
             {loi && (
-              <div className="mb-6 flex items-center justify-between rounded-xl border border-red-500/30 bg-red-950/40 p-4 text-xs text-red-300">
-                <span>{loi}</span>
-                <button
-                  type="button"
-                  onClick={() => setTaiLai((c) => c + 1)}
-                  className="font-bold underline"
-                >
-                  Thử lại
-                </button>
+              <div className="mb-6 flex flex-col gap-2">
+                <AlertBanner variant="error" message={loi} />
+                <div>
+                  <Button
+                    variant="outline"
+                    size="small"
+                    onClick={() => setTaiLai((c) => c + 1)}
+                  >
+                    Thử lại
+                  </Button>
+                </div>
               </div>
             )}
 
-            {/* LOADING SKELETON */}
+            {/* LOADING */}
             {dangTai && (
               <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
                 {Array.from({ length: 8 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-80 animate-pulse rounded-2xl border border-white/5 bg-white/[0.02]"
-                  />
+                  <div key={i} className="surface-card p-3">
+                    <Skeleton variant="image" />
+                    <div className="mt-3 space-y-2">
+                      <Skeleton variant="text" className="w-1/2" />
+                      <Skeleton variant="text" />
+                      <Skeleton variant="text" className="w-2/3" />
+                    </div>
+                  </div>
                 ))}
               </div>
             )}
 
             {/* PRODUCTS GRID */}
             {!dangTai && !loi && sanPhams.length > 0 && (
-              <div className="catalog-product-grid grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-                {sanPhams.map((sp, index) => (
-                  <Reveal key={sp.id} className="h-full" delay={(index % 4) * 0.045} y={18}>
-                    <ProductCard sanPham={sp} />
-                  </Reveal>
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+                {sanPhams.map((sp) => (
+                  <ProductCard key={sp.id} sanPham={sp} />
                 ))}
               </div>
             )}
 
-            {/* EMPTY STATE */}
+            {/* EMPTY */}
             {!dangTai && !loi && sanPhams.length === 0 && (
-              <div className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#0c0a14]/60 p-8 text-center backdrop-blur-xl">
-                <div className="text-6xl font-light text-white/10">0</div>
-                <h3 className="mt-4 text-base font-bold text-white">
-                  Không tìm thấy sản phẩm
-                </h3>
-                <p className="mt-1 text-xs text-white/40">
-                  Thử thay đổi từ khóa hoặc xóa bộ lọc để hiển thị thêm sản phẩm.
-                </p>
-                <button
-                  type="button"
-                  onClick={xoaBoLoc}
-                  className="mt-5 rounded-full border border-purple-500/40 bg-purple-500/10 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-purple-300 hover:bg-purple-600 hover:text-white"
-                >
-                  Xóa bộ lọc
-                </button>
-              </div>
+              <EmptyState
+                icon={ShoppingBag}
+                title="Không tìm thấy sản phẩm"
+                description="Thử thay đổi từ khóa hoặc xóa bộ lọc hiện tại để xem thêm sản phẩm."
+                action={
+                  <Button variant="primary" size="small" onClick={xoaBoLoc}>
+                    Xóa bộ lọc
+                  </Button>
+                }
+              />
             )}
 
-            {/* PAGINATION (REACTBITS PILL BUTTONS) */}
+            {/* PAGINATION */}
             {!dangTai && tongSoTrang > 1 && (
-              <div className="mt-12 flex items-center justify-center gap-2">
-                <button
-                  type="button"
-                  disabled={trang <= 1}
-                  onClick={() => setTrang(trang - 1)}
-                  className="rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-xs font-semibold text-white/70 transition-all hover:border-purple-500/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
-                >
-                  ← Trước
-                </button>
-
-                <span className="px-4 text-xs font-bold text-purple-300">
-                  Trang {trang} / {tongSoTrang}
-                </span>
-
-                <button
-                  type="button"
-                  disabled={trang >= tongSoTrang}
-                  onClick={() => setTrang(trang + 1)}
-                  className="rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-xs font-semibold text-white/70 transition-all hover:border-purple-500/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
-                >
-                  Tiếp →
-                </button>
+              <div className="mt-10">
+                <Pagination
+                  trang={trang}
+                  tongSoTrang={tongSoTrang}
+                  tongSoBanGhi={tongSoSanPham}
+                  onChangeTrang={setTrang}
+                />
               </div>
             )}
           </section>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

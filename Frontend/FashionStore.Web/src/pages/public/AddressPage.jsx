@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-
 import { Link } from "react-router-dom";
-
+import { MapPin, Plus, Pencil, Trash2, ArrowLeft, X } from "lucide-react";
 import {
   layDanhSachDiaChi,
   themDiaChi,
@@ -9,8 +8,14 @@ import {
   datDiaChiMacDinh,
   xoaDiaChi,
 } from "../../services/addressService";
-
 import { layThongBaoLoi } from "../../utils/apiError";
+import Loading from "../../components/common/Loading";
+import AlertBanner from "../../components/common/AlertBanner";
+import EmptyState from "../../components/common/EmptyState";
+import StatusBadge from "../../components/common/StatusBadge";
+import Input from "../../components/common/Input";
+import Button from "../../components/common/Button";
+import ConfirmModal from "../../components/common/ConfirmModal";
 
 const FORM_MAC_DINH = {
   tenNguoiNhan: "",
@@ -24,33 +29,21 @@ const FORM_MAC_DINH = {
 
 export default function AddressPage() {
   const [danhSachDiaChi, setDanhSachDiaChi] = useState([]);
-
   const [dangTai, setDangTai] = useState(true);
-
   const [dangGui, setDangGui] = useState(false);
-
   const [loi, setLoi] = useState("");
-
   const [thongBao, setThongBao] = useState("");
-
   const [dangSuaId, setDangSuaId] = useState(null);
-
   const [hienForm, setHienForm] = useState(false);
-
   const [form, setForm] = useState(FORM_MAC_DINH);
-
-  // =============================================
-  // TẢI DANH SÁCH ĐỊA CHỈ
-  // =============================================
+  const [diaChiCanXoa, setDiaChiCanXoa] = useState(null);
+  const [dangXoa, setDangXoa] = useState(false);
 
   async function taiDanhSachDiaChi() {
     setDangTai(true);
-
     setLoi("");
-
     try {
       const ketQua = await layDanhSachDiaChi();
-
       setDanhSachDiaChi(Array.isArray(ketQua) ? ketQua : []);
     } catch (error) {
       setLoi(layThongBaoLoi(error));
@@ -59,130 +52,74 @@ export default function AddressPage() {
     }
   }
 
-  useEffect(function () {
+  useEffect(() => {
     taiDanhSachDiaChi();
   }, []);
 
-  // =============================================
-  // CẬP NHẬT FORM
-  // =============================================
-
   function capNhatForm(tenTruong, giaTri) {
-    setForm(function (cu) {
-      return {
-        ...cu,
-        [tenTruong]: giaTri,
-      };
-    });
+    setForm((cu) => ({ ...cu, [tenTruong]: giaTri }));
   }
-
-  // =============================================
-  // MỞ FORM THÊM MỚI
-  // =============================================
 
   function moFormThemMoi() {
     setDangSuaId(null);
-
     setForm({
       ...FORM_MAC_DINH,
       laMacDinh: danhSachDiaChi.length === 0,
     });
-
     setLoi("");
-
     setThongBao("");
-
     setHienForm(true);
   }
-
-  // =============================================
-  // MỞ FORM CẬP NHẬT
-  // =============================================
 
   function moFormCapNhat(diaChi) {
     setDangSuaId(diaChi.id);
-
     setForm({
       tenNguoiNhan: diaChi.tenNguoiNhan || "",
-
       soDienThoai: diaChi.soDienThoai || "",
-
       tinhThanh: diaChi.tinhThanh || "",
-
       quanHuyen: diaChi.quanHuyen || "",
-
       phuongXa: diaChi.phuongXa || "",
-
       diaChiChiTiet: diaChi.diaChiChiTiet || "",
-
       laMacDinh: diaChi.laMacDinh,
     });
-
     setLoi("");
-
     setThongBao("");
-
     setHienForm(true);
   }
 
-  // =============================================
-  // ĐÓNG FORM
-  // =============================================
-
   function dongForm() {
     setHienForm(false);
-
     setDangSuaId(null);
-
     setForm(FORM_MAC_DINH);
   }
 
-  // =============================================
-  // LƯU ĐỊA CHỈ
-  // =============================================
-
   async function xuLyLuuDiaChi(event) {
     event.preventDefault();
-
-    if (dangGui) {
-      return;
-    }
+    if (dangGui) return;
 
     setLoi("");
-
     setThongBao("");
-
     setDangGui(true);
 
     const thongTin = {
       tenNguoiNhan: form.tenNguoiNhan.trim(),
-
       soDienThoai: form.soDienThoai.trim(),
-
       tinhThanh: form.tinhThanh.trim(),
-
       quanHuyen: form.quanHuyen.trim() || null,
-
       phuongXa: form.phuongXa.trim(),
-
       diaChiChiTiet: form.diaChiChiTiet.trim(),
-
       laMacDinh: form.laMacDinh,
     };
 
     try {
       if (dangSuaId) {
         await capNhatDiaChi(dangSuaId, thongTin);
-
         setThongBao("Cập nhật địa chỉ thành công.");
       } else {
         await themDiaChi(thongTin);
-
         setThongBao("Thêm địa chỉ giao hàng thành công.");
       }
-
       dongForm();
-
       await taiDanhSachDiaChi();
     } catch (error) {
       setLoi(layThongBaoLoi(error));
@@ -191,415 +128,310 @@ export default function AddressPage() {
     }
   }
 
-  // =============================================
-  // ĐẶT ĐỊA CHỈ MẶC ĐỊNH
-  // =============================================
-
   async function xuLyDatMacDinh(diaChi) {
     setLoi("");
-
     setThongBao("");
-
     try {
       await datDiaChiMacDinh(diaChi.id);
-
       await taiDanhSachDiaChi();
-
       setThongBao("Đã cập nhật địa chỉ mặc định.");
     } catch (error) {
       setLoi(layThongBaoLoi(error));
     }
   }
 
-  // =============================================
-  // XÓA ĐỊA CHỈ
-  // =============================================
-
-  async function xuLyXoa(diaChi) {
-    const dongY = window.confirm(
-      `Bạn có chắc chắn muốn xóa địa chỉ của ${diaChi.tenNguoiNhan}?`,
-    );
-
-    if (!dongY) {
-      return;
-    }
-
+  async function xacNhanXoaDiaChi() {
+    if (!diaChiCanXoa) return;
+    setDangXoa(true);
     setLoi("");
-
     setThongBao("");
-
     try {
-      await xoaDiaChi(diaChi.id);
-
+      await xoaDiaChi(diaChiCanXoa.id);
+      setDiaChiCanXoa(null);
       await taiDanhSachDiaChi();
-
       setThongBao("Đã xóa địa chỉ giao hàng.");
     } catch (error) {
       setLoi(layThongBaoLoi(error));
+    } finally {
+      setDangXoa(false);
     }
   }
 
-  // =============================================
-  // LOADING
-  // =============================================
-
   if (dangTai) {
     return (
-      <main className="flex min-h-[60vh] items-center justify-center customer-dark-page bg-void">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-gray-300 border-t-black"></div>
-      </main>
+      <div className="container-shell py-20">
+        <Loading label="Đang tải sổ địa chỉ..." />
+      </div>
     );
   }
 
-  // =============================================
-  // GIAO DIỆN
-  // =============================================
-
   return (
-    <main className="min-h-screen customer-dark-page bg-void text-white">
-      <div className="mx-auto max-w-[1100px] px-5 py-12 sm:px-8">
+    <div className="bg-paper py-10 md:py-14">
+      <div className="container-shell max-w-5xl">
         {/* BREADCRUMB */}
-
-        <div className="mb-8 flex items-center gap-2 text-xs text-gray-400">
-          <Link to="/" className="hover:text-black">
+        <nav
+          aria-label="Đường dẫn"
+          className="mb-6 flex items-center gap-2 text-xs text-muted"
+        >
+          <Link to="/" className="transition-colors hover:text-ink">
             Trang chủ
           </Link>
-
-          <span>/</span>
-
-          <Link to="/gio-hang" className="hover:text-black">
-            Giỏ hàng
+          <span aria-hidden="true">/</span>
+          <Link to="/tai-khoan" className="transition-colors hover:text-ink">
+            Tài khoản
           </Link>
-
-          <span>/</span>
-
-          <span className="text-black">Địa chỉ giao hàng</span>
-        </div>
+          <span aria-hidden="true">/</span>
+          <span className="font-medium text-ink">Địa chỉ giao hàng</span>
+        </nav>
 
         {/* HEADER */}
-
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-5 border-b border-gray-200 pb-8">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
           <div>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.3em] text-gray-400">
-              Delivery information
-            </p>
-
-            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-              Địa chỉ giao hàng
-            </h1>
-
-            <p className="mt-4 text-sm text-gray-500">
-              Quản lý các địa chỉ nhận hàng của bạn.
+            <p className="eyebrow">Sổ địa chỉ</p>
+            <h1 className="section-heading mt-2">Địa chỉ giao hàng</h1>
+            <p className="mt-2 text-sm text-muted">
+              Quản lý các địa chỉ nhận hàng của bạn để thanh toán nhanh chóng hơn.
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={moFormThemMoi}
-            className="bg-black px-6 py-4 text-xs font-semibold uppercase tracking-widest text-white transition-colors hover:bg-gray-800"
-          >
-            + Thêm địa chỉ
-          </button>
+          <Button variant="primary" size="medium" onClick={moFormThemMoi}>
+            <Plus size={16} aria-hidden="true" />
+            <span>Thêm địa chỉ</span>
+          </Button>
         </div>
 
-        {/* THÔNG BÁO */}
-
+        {/* ALERTS */}
         {loi && (
-          <div className="mb-5 border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-600">
-            {loi}
-          </div>
+          <AlertBanner
+            variant="error"
+            message={loi}
+            onClose={() => setLoi("")}
+            className="mb-6"
+          />
         )}
-
         {thongBao && (
-          <div className="mb-5 border border-green-200 bg-green-50 px-5 py-4 text-sm text-green-700">
-            {thongBao}
-          </div>
+          <AlertBanner
+            variant="success"
+            message={thongBao}
+            onClose={() => setThongBao("")}
+            className="mb-6"
+          />
         )}
 
-        {/* =================================
-                    FORM THÊM / SỬA
-                ================================= */}
-
+        {/* FORM */}
         {hienForm && (
           <form
             onSubmit={xuLyLuuDiaChi}
-            className="mb-10 border border-gray-200 bg-white p-6 sm:p-8"
+            className="surface-card mb-8 p-6 sm:p-8"
           >
-            <div className="mb-7 flex items-center justify-between">
-              <h2 className="text-xl font-semibold">
+            <div className="mb-6 flex items-center justify-between border-b border-line pb-4">
+              <h2 className="font-display text-2xl font-semibold text-ink-strong">
                 {dangSuaId ? "Cập nhật địa chỉ" : "Thêm địa chỉ mới"}
               </h2>
-
               <button
                 type="button"
                 onClick={dongForm}
-                className="text-sm text-gray-400 hover:text-black"
+                aria-label="Đóng biểu mẫu"
+                className="rounded-control p-1.5 text-muted hover:bg-paper-dark hover:text-ink"
               >
-                Đóng ✕
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
-            {/* HỌ VÀ TÊN */}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <Input
+                id="addr-tenNguoiNhan"
+                label="Tên người nhận"
+                required
+                maxLength={150}
+                value={form.tenNguoiNhan}
+                onChange={(e) => capNhatForm("tenNguoiNhan", e.target.value)}
+                placeholder="Nguyễn Văn A"
+              />
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium">
-                  Tên người nhận *
-                </label>
+              <Input
+                id="addr-soDienThoai"
+                label="Số điện thoại"
+                type="tel"
+                required
+                maxLength={30}
+                value={form.soDienThoai}
+                onChange={(e) => capNhatForm("soDienThoai", e.target.value)}
+                placeholder="0912345678"
+              />
 
-                <input
-                  type="text"
-                  maxLength={150}
-                  required
-                  value={form.tenNguoiNhan}
-                  onChange={(event) =>
-                    capNhatForm("tenNguoiNhan", event.target.value)
-                  }
-                  placeholder="Nguyễn Văn A"
-                  className="w-full border-b border-gray-300 bg-transparent py-3 text-sm outline-none focus:border-black"
-                />
-              </div>
+              <Input
+                id="addr-tinhThanh"
+                label="Tỉnh / Thành phố"
+                required
+                maxLength={150}
+                value={form.tinhThanh}
+                onChange={(e) => capNhatForm("tinhThanh", e.target.value)}
+                placeholder="TP. Hồ Chí Minh"
+              />
 
-              {/* SỐ ĐIỆN THOẠI */}
+              <Input
+                id="addr-quanHuyen"
+                label="Quận / Huyện"
+                maxLength={150}
+                value={form.quanHuyen}
+                onChange={(e) => capNhatForm("quanHuyen", e.target.value)}
+                placeholder="Quận 1"
+              />
 
-              <div>
-                <label className="mb-2 block text-sm font-medium">
-                  Số điện thoại *
-                </label>
-
-                <input
-                  type="tel"
-                  maxLength={30}
-                  required
-                  value={form.soDienThoai}
-                  onChange={(event) =>
-                    capNhatForm("soDienThoai", event.target.value)
-                  }
-                  placeholder="0912345678"
-                  className="w-full border-b border-gray-300 bg-transparent py-3 text-sm outline-none focus:border-black"
-                />
-              </div>
-
-              {/* TỈNH THÀNH */}
-
-              <div>
-                <label className="mb-2 block text-sm font-medium">
-                  Tỉnh / Thành phố *
-                </label>
-
-                <input
-                  type="text"
-                  maxLength={150}
-                  required
-                  value={form.tinhThanh}
-                  onChange={(event) =>
-                    capNhatForm("tinhThanh", event.target.value)
-                  }
-                  placeholder="Tiền Giang"
-                  className="w-full border-b border-gray-300 bg-transparent py-3 text-sm outline-none focus:border-black"
-                />
-              </div>
-
-              {/* QUẬN HUYỆN */}
-
-              <div>
-                <label className="mb-2 block text-sm font-medium">
-                  Quận / Huyện
-                </label>
-
-                <input
-                  type="text"
-                  maxLength={150}
-                  value={form.quanHuyen}
-                  onChange={(event) =>
-                    capNhatForm("quanHuyen", event.target.value)
-                  }
-                  placeholder="Thành phố Mỹ Tho"
-                  className="w-full border-b border-gray-300 bg-transparent py-3 text-sm outline-none focus:border-black"
-                />
-              </div>
-
-              {/* PHƯỜNG XÃ */}
-
-              <div>
-                <label className="mb-2 block text-sm font-medium">
-                  Phường / Xã *
-                </label>
-
-                <input
-                  type="text"
-                  maxLength={150}
-                  required
-                  value={form.phuongXa}
-                  onChange={(event) =>
-                    capNhatForm("phuongXa", event.target.value)
-                  }
-                  placeholder="Phường 1"
-                  className="w-full border-b border-gray-300 bg-transparent py-3 text-sm outline-none focus:border-black"
-                />
-              </div>
-
-              {/* ĐỊA CHỈ CHI TIẾT */}
+              <Input
+                id="addr-phuongXa"
+                label="Phường / Xã"
+                required
+                maxLength={150}
+                value={form.phuongXa}
+                onChange={(e) => capNhatForm("phuongXa", e.target.value)}
+                placeholder="Phường Bến Nghé"
+              />
 
               <div className="sm:col-span-2">
-                <label className="mb-2 block text-sm font-medium">
-                  Địa chỉ chi tiết *
+                <label
+                  htmlFor="addr-diaChiChiTiet"
+                  className="mb-1.5 block text-xs font-semibold tracking-wide text-ink-secondary"
+                >
+                  Địa chỉ chi tiết
+                  <span className="ml-0.5 text-danger" aria-hidden="true">*</span>
                 </label>
-
                 <textarea
+                  id="addr-diaChiChiTiet"
                   rows={3}
                   maxLength={300}
                   required
                   value={form.diaChiChiTiet}
-                  onChange={(event) =>
-                    capNhatForm("diaChiChiTiet", event.target.value)
-                  }
+                  onChange={(e) => capNhatForm("diaChiChiTiet", e.target.value)}
                   placeholder="Số nhà, tên đường, tòa nhà..."
-                  className="w-full resize-none border-b border-gray-300 bg-transparent py-3 text-sm outline-none focus:border-black"
+                  className="field-control resize-none"
                 />
               </div>
             </div>
 
-            {/* ĐỊA CHỈ MẶC ĐỊNH */}
-
-            <label className="mt-6 flex cursor-pointer items-center gap-3 text-sm">
+            <label className="mt-5 inline-flex cursor-pointer items-center gap-2.5 text-sm text-ink">
               <input
                 type="checkbox"
                 checked={form.laMacDinh}
-                onChange={(event) =>
-                  capNhatForm("laMacDinh", event.target.checked)
-                }
-                className="h-4 w-4 accent-black"
+                onChange={(e) => capNhatForm("laMacDinh", e.target.checked)}
+                className="h-4 w-4 accent-ink"
               />
-              Đặt làm địa chỉ mặc định
+              <span>Đặt làm địa chỉ mặc định</span>
             </label>
 
-            {/* BUTTONS */}
-
-            <div className="mt-8 flex flex-wrap gap-3">
-              <button
-                type="submit"
-                disabled={dangGui}
-                className="bg-black px-7 py-4 text-xs font-semibold uppercase tracking-widest text-white transition-colors hover:bg-gray-800 disabled:opacity-50"
-              >
+            <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-5">
+              <Button type="submit" variant="primary" loading={dangGui}>
                 {dangGui ? "Đang lưu..." : "Lưu địa chỉ"}
-              </button>
-
-              <button
-                type="button"
-                onClick={dongForm}
-                className="border border-gray-300 px-7 py-4 text-xs font-semibold uppercase tracking-widest hover:border-black"
-              >
+              </Button>
+              <Button type="button" variant="outline" onClick={dongForm}>
                 Hủy
-              </button>
+              </Button>
             </div>
           </form>
         )}
 
-        {/* =================================
-                    DANH SÁCH ĐỊA CHỈ
-                ================================= */}
-
+        {/* ADDRESS LIST */}
         {danhSachDiaChi.length === 0 ? (
-          <div className="flex min-h-80 flex-col items-center justify-center border border-dashed border-gray-300 text-center">
-            <h3 className="text-xl font-semibold">Chưa có địa chỉ giao hàng</h3>
-
-            <p className="mt-3 text-sm text-gray-500">
-              Hãy thêm địa chỉ để có thể đặt hàng.
-            </p>
-
-            <button
-              type="button"
-              onClick={moFormThemMoi}
-              className="mt-6 bg-black px-7 py-4 text-xs font-semibold uppercase tracking-widest text-white"
-            >
-              Thêm địa chỉ
-            </button>
-          </div>
+          <EmptyState
+            icon={MapPin}
+            title="Chưa có địa chỉ giao hàng"
+            description="Hãy thêm địa chỉ nhận hàng để thuận tiện cho việc đặt đơn."
+            action={
+              <Button variant="primary" size="small" onClick={moFormThemMoi}>
+                <Plus size={15} aria-hidden="true" />
+                <span>Thêm địa chỉ</span>
+              </Button>
+            }
+          />
         ) : (
           <div className="space-y-4">
-            {danhSachDiaChi.map(function (diaChi) {
-              return (
-                <article
-                  key={diaChi.id}
-                  className="border border-gray-200 bg-white p-6 sm:p-8"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-5">
-                    {/* THÔNG TIN */}
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <h3 className="text-lg font-semibold">
-                          {diaChi.tenNguoiNhan}
-                        </h3>
-
-                        {diaChi.laMacDinh && (
-                          <span className="border border-black px-3 py-1 text-[10px] font-semibold uppercase tracking-widest">
-                            Mặc định
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="mt-3 text-sm text-gray-500">
-                        {diaChi.soDienThoai}
-                      </p>
-
-                      <p className="mt-3 text-sm leading-7 text-gray-600">
-                        {diaChi.diaChiChiTiet}, {diaChi.phuongXa},{" "}
-                        {diaChi.quanHuyen && `${diaChi.quanHuyen}, `}
-                        {diaChi.tinhThanh}
-                      </p>
+            {danhSachDiaChi.map((diaChi) => (
+              <article key={diaChi.id} className="surface-card p-5 sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h3 className="text-base font-semibold text-ink-strong">
+                        {diaChi.tenNguoiNhan}
+                      </h3>
+                      {diaChi.laMacDinh && (
+                        <StatusBadge
+                          label="Mặc định"
+                          tone="accent"
+                          showDot={false}
+                        />
+                      )}
                     </div>
-
-                    {/* ACTIONS */}
-
-                    <div className="flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        onClick={() => moFormCapNhat(diaChi)}
-                        className="text-xs font-semibold underline underline-offset-4 hover:text-gray-500"
-                      >
-                        Sửa
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => xuLyXoa(diaChi)}
-                        className="text-xs font-semibold text-red-500 underline underline-offset-4 hover:text-red-700"
-                      >
-                        Xóa
-                      </button>
-                    </div>
+                    <p className="mt-1.5 text-sm text-muted">
+                      {diaChi.soDienThoai}
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+                      {diaChi.diaChiChiTiet}, {diaChi.phuongXa},{" "}
+                      {diaChi.quanHuyen && `${diaChi.quanHuyen}, `}
+                      {diaChi.tinhThanh}
+                    </p>
                   </div>
 
-                  {/* ĐẶT MẶC ĐỊNH */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="small"
+                      onClick={() => moFormCapNhat(diaChi)}
+                    >
+                      <Pencil size={14} aria-hidden="true" />
+                      <span>Sửa</span>
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="small"
+                      onClick={() => setDiaChiCanXoa(diaChi)}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                      <span>Xóa</span>
+                    </Button>
+                  </div>
+                </div>
 
-                  {!diaChi.laMacDinh && (
-                    <button
-                      type="button"
+                {!diaChi.laMacDinh && (
+                  <div className="mt-4 border-t border-line pt-4">
+                    <Button
+                      variant="outline"
+                      size="small"
                       onClick={() => xuLyDatMacDinh(diaChi)}
-                      className="mt-6 border border-gray-300 px-5 py-3 text-[10px] font-semibold uppercase tracking-widest transition-colors hover:border-black"
                     >
                       Đặt làm mặc định
-                    </button>
-                  )}
-                </article>
-              );
-            })}
+                    </Button>
+                  </div>
+                )}
+              </article>
+            ))}
           </div>
         )}
 
-        {/* QUAY LẠI CHECKOUT */}
-
-        <div className="mt-10">
+        <div className="mt-8">
           <Link
             to="/thanh-toan"
-            className="text-xs font-semibold uppercase tracking-widest text-gray-500 underline underline-offset-4 hover:text-black"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-ink"
           >
-            Quay lại thanh toán
+            <ArrowLeft size={14} aria-hidden="true" />
+            <span>Quay lại thanh toán</span>
           </Link>
         </div>
       </div>
-    </main>
+
+      <ConfirmModal
+        isOpen={Boolean(diaChiCanXoa)}
+        onClose={() => setDiaChiCanXoa(null)}
+        onConfirm={xacNhanXoaDiaChi}
+        title="Xóa địa chỉ giao hàng?"
+        description={
+          diaChiCanXoa
+            ? `Bạn có chắc chắn muốn xóa địa chỉ của ${diaChiCanXoa.tenNguoiNhan}?`
+            : ""
+        }
+        confirmLabel="Xóa địa chỉ"
+        loading={dangXoa}
+      />
+    </div>
   );
 }

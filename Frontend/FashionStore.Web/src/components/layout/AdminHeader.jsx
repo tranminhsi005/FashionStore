@@ -20,26 +20,56 @@ function AdminHeader() {
   }
 
   return (
-    <header className="admin-topbar sticky top-0 z-30 flex min-h-[76px] items-center justify-between gap-4 px-4 py-3 md:px-8">
+    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b border-line bg-surface/95 px-4 py-2.5 backdrop-blur-md md:px-7">
       <div className="min-w-0">
-        <p className="admin-overline"><span /> FASHIONSTORE / CONTROL ROOM</p>
-        <h1 className="mt-1 font-display text-base font-bold tracking-tight text-white md:text-lg">Không gian quản trị</h1>
+        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent">
+          FashionStore · Control Panel
+        </p>
+        <p className="truncate text-sm font-semibold text-ink-strong">
+          Không gian quản trị
+        </p>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-        <div className="admin-role-pill hidden items-center gap-2 rounded-full px-3 py-2 text-[11px] font-semibold text-purple-200 lg:flex">
-          <ShieldCheck size={14} /> Quản trị viên
+      <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        <div className="hidden items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft/50 px-3 py-1 text-xs font-medium text-accent-dark lg:flex">
+          <ShieldCheck size={14} aria-hidden="true" />
+          <span>Quản trị viên</span>
         </div>
-        <div className="admin-user-chip hidden items-center gap-2.5 rounded-full px-2.5 py-1.5 sm:flex">
-          <div className="admin-avatar"><UserRound size={16} /></div>
-          <div className="max-w-[160px]">
-            <p className="truncate text-[11px] font-semibold text-white">{nguoiDung?.hoTen || "Quản trị viên"}</p>
-            <p className="truncate text-[10px] text-white/45">{nguoiDung?.email || ""}</p>
+
+        <div className="hidden items-center gap-2 rounded-full border border-line bg-paper-dark px-2.5 py-1 sm:flex">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-white">
+            <UserRound size={14} aria-hidden="true" />
+          </span>
+          <div className="max-w-[150px] pr-1">
+            <p className="truncate text-xs font-semibold leading-tight text-ink">
+              {nguoiDung?.hoTen || "Quản trị viên"}
+            </p>
+            <p className="truncate text-[11px] leading-tight text-muted">
+              {nguoiDung?.email || ""}
+            </p>
           </div>
         </div>
-        <Link to="/" className="admin-header-action"><span className="hidden sm:inline">Xem Website</span><ExternalLink size={14} /></Link>
-        <button type="button" onClick={xuLyDangXuat} disabled={dangXuLyDangXuat} className="admin-logout-button" title="Đăng xuất" aria-label="Đăng xuất">
-          <LogOut size={15} /><span className="hidden md:inline">{dangXuLyDangXuat ? "Đang thoát..." : "Đăng xuất"}</span>
+
+        <Link
+          to="/"
+          className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-xs font-medium text-ink transition-colors hover:border-ink hover:bg-paper-dark"
+        >
+          <span className="hidden sm:inline">Xem Website</span>
+          <ExternalLink size={14} aria-hidden="true" />
+        </Link>
+
+        <button
+          type="button"
+          onClick={xuLyDangXuat}
+          disabled={dangXuLyDangXuat}
+          title="Đăng xuất"
+          aria-label="Đăng xuất"
+          className="inline-flex h-9 items-center gap-1.5 rounded-control border border-danger-border bg-danger-bg px-3 text-xs font-medium text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-50"
+        >
+          <LogOut size={14} aria-hidden="true" />
+          <span className="hidden md:inline">
+            {dangXuLyDangXuat ? "Đang thoát..." : "Đăng xuất"}
+          </span>
         </button>
       </div>
     </header>

@@ -8,6 +8,7 @@ function Input({
   error = "",
   hint = "",
   className = "",
+  required = false,
   ...rest
 }) {
   const generatedId = useId();
@@ -17,21 +18,34 @@ function Input({
   return (
     <div className={`w-full ${className}`}>
       {label && (
-        <label htmlFor={inputId} className="mb-2 block text-sm font-semibold text-white/85">
+        <label
+          htmlFor={inputId}
+          className="mb-1.5 block text-xs font-semibold tracking-wide text-ink-secondary"
+        >
           {label}
+          {required && <span className="ml-0.5 text-danger" aria-hidden="true">*</span>}
         </label>
       )}
       <input
         id={inputId}
         type={type}
         placeholder={placeholder}
+        required={required}
         aria-invalid={Boolean(error)}
         aria-describedby={error || hint ? messageId : undefined}
-        className={`w-full rounded-control border bg-white/[0.045] px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/30 focus:border-purple-300/60 focus:bg-white/[0.065] focus:ring-2 focus:ring-purple-300/10 ${error ? "border-rose-400/60" : "border-white/10"}`}
+        className={`field-control ${error ? "!border-danger focus:!ring-danger/15" : ""}`}
         {...rest}
       />
-      {error && <p id={messageId} className="mt-2 text-xs text-rose-300">{error}</p>}
-      {!error && hint && <p id={messageId} className="mt-2 text-xs text-white/40">{hint}</p>}
+      {error && (
+        <p id={messageId} role="alert" className="mt-1.5 text-xs font-medium text-danger">
+          {error}
+        </p>
+      )}
+      {!error && hint && (
+        <p id={messageId} className="mt-1.5 text-xs text-muted">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

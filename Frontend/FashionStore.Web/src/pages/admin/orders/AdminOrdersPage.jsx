@@ -14,10 +14,14 @@ import {
 
 import Button from "../../../components/common/Button";
 import Loading from "../../../components/common/Loading";
+import StatusBadge from "../../../components/common/StatusBadge";
+import AlertBanner from "../../../components/common/AlertBanner";
 
 import { layDanhSachDonHangAdmin } from "../../../services/adminOrderService";
 
 import { dinhDangTienVietNam } from "../../../utils/formatCurrency";
+import { formatDateTime } from "../../../utils/formatDate";
+import { getOrderStatusInfo, getPaymentStatusInfo } from "../../../utils/statusConfig";
 import { layThongBaoLoi } from "../../../utils/apiError";
 
 // =====================================================
@@ -54,68 +58,6 @@ const cacTrangThaiDonHang = [
     label: "Đã hủy",
   },
 ];
-
-// =====================================================
-// TÊN TRẠNG THÁI
-// =====================================================
-
-function layTenTrangThai(trangThai) {
-  const item = cacTrangThaiDonHang.find((x) => x.value === trangThai);
-
-  return item?.label || trangThai || "Chưa xác định";
-}
-
-// =====================================================
-// MÀU TRẠNG THÁI
-// =====================================================
-
-function layMauTrangThai(trangThai) {
-  const cacMau = {
-    cho_xac_nhan: "bg-amber-50 text-amber-700",
-    da_xac_nhan: "bg-blue-50 text-blue-700",
-    dang_chuan_bi: "bg-indigo-50 text-indigo-700",
-    dang_giao: "bg-purple-50 text-purple-700",
-    da_giao: "bg-green-50 text-green-700",
-    da_huy: "bg-red-50 text-red-700",
-  };
-
-  return cacMau[trangThai] || "bg-gray-100 text-gray-600";
-}
-
-// =====================================================
-// TRẠNG THÁI THANH TOÁN
-// =====================================================
-
-function layTenThanhToan(trangThai) {
-  const cacTrangThai = {
-    cho_thanh_toan: "Chờ thanh toán",
-    da_thanh_toan: "Đã thanh toán",
-    that_bai: "Thất bại",
-    thanh_cong: "Thành công",
-    da_hoan_tien: "Đã hoàn tiền",
-    hoan_tien_mot_phan: "Hoàn tiền một phần",
-  };
-
-  return cacTrangThai[trangThai] || trangThai || "Chưa xác định";
-}
-
-// =====================================================
-// FORMAT NGÀY
-// =====================================================
-
-function dinhDangNgay(ngay) {
-  if (!ngay) {
-    return "—";
-  }
-
-  const giaTriNgay = new Date(ngay);
-
-  if (Number.isNaN(giaTriNgay.getTime())) {
-    return "—";
-  }
-
-  return giaTriNgay.toLocaleString("vi-VN");
-}
 
 // =====================================================
 // COMPONENT
@@ -272,32 +214,32 @@ function AdminOrdersPage({ cheDoVanChuyen = false }) {
       {/* THỐNG KÊ */}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="border border-line bg-white p-5">
+        <div className="surface-card p-5">
           <p className="text-xs font-semibold text-muted">
             Tổng đơn theo bộ lọc
           </p>
 
-          <p className="mt-4 font-display text-3xl font-extrabold">
+          <p className="mt-3 font-display text-3xl font-semibold text-ink-strong tabular-nums">
             {tongSoBanGhi.toLocaleString("vi-VN")}
           </p>
         </div>
 
-        <div className="border border-line bg-white p-5">
+        <div className="surface-card p-5">
           <p className="text-xs font-semibold text-muted">
             Chờ xác nhận trên trang
           </p>
 
-          <p className="mt-4 font-display text-3xl font-extrabold text-amber-600">
+          <p className="mt-3 font-display text-3xl font-semibold text-warning tabular-nums">
             {soDonChoXacNhan}
           </p>
         </div>
 
-        <div className="border border-line bg-white p-5">
+        <div className="surface-card p-5">
           <p className="text-xs font-semibold text-muted">
             Đang giao trên trang
           </p>
 
-          <p className="mt-4 font-display text-3xl font-extrabold text-purple-600">
+          <p className="mt-3 font-display text-3xl font-semibold text-info tabular-nums">
             {soDonDangGiao}
           </p>
         </div>
@@ -305,41 +247,50 @@ function AdminOrdersPage({ cheDoVanChuyen = false }) {
 
       {/* BỘ LỌC */}
 
-      <section className="border border-line bg-white p-5">
+      <section className="surface-card p-5">
         <form
           onSubmit={xuLyTimKiem}
           className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_240px_auto]"
         >
           <div>
-            <label className="mb-2 block text-sm font-semibold">
+            <label
+              htmlFor="admin-order-search"
+              className="mb-1.5 block text-xs font-semibold text-ink-secondary"
+            >
               Tìm kiếm đơn hàng
             </label>
 
             <div className="relative">
               <Search
-                size={18}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+                size={17}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
               />
 
               <input
+                id="admin-order-search"
                 type="text"
                 value={tuKhoa}
                 onChange={(event) => setTuKhoa(event.target.value)}
                 placeholder="Mã đơn, tên khách, email hoặc số điện thoại..."
-                className="w-full rounded-control border border-line bg-white py-3 pl-11 pr-4 text-sm outline-none focus:border-ink"
+                className="field-control !pl-10"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold">
+            <label
+              htmlFor="admin-order-status"
+              className="mb-1.5 block text-xs font-semibold text-ink-secondary"
+            >
               Trạng thái đơn hàng
             </label>
 
             <select
+              id="admin-order-status"
               value={trangThai}
               onChange={xuLyLocTrangThai}
-              className="w-full rounded-control border border-line bg-white px-4 py-3 text-sm outline-none focus:border-ink"
+              className="field-control"
             >
               {cacTrangThaiDonHang.map((item) => (
                 <option key={item.value} value={item.value}>
@@ -351,7 +302,7 @@ function AdminOrdersPage({ cheDoVanChuyen = false }) {
 
           <div className="flex items-end">
             <Button type="submit" className="w-full md:w-auto">
-              <Search size={16} />
+              <Search size={15} aria-hidden="true" />
               Tìm kiếm
             </Button>
           </div>
@@ -361,22 +312,23 @@ function AdminOrdersPage({ cheDoVanChuyen = false }) {
       {/* LỖI */}
 
       {loi && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border border-danger/20 bg-red-50 p-4 text-sm text-danger">
-          <span>{loi}</span>
-
-          <button
-            type="button"
-            onClick={() => setLanTaiLai((giaTri) => giaTri + 1)}
-            className="font-semibold underline underline-offset-4"
-          >
-            Thử lại
-          </button>
+        <div className="flex flex-col gap-2">
+          <AlertBanner variant="error" message={loi} />
+          <div>
+            <Button
+              variant="outline"
+              size="small"
+              onClick={() => setLanTaiLai((giaTri) => giaTri + 1)}
+            >
+              Thử lại
+            </Button>
+          </div>
         </div>
       )}
 
       {/* BẢNG ĐƠN HÀNG */}
 
-      <section className="overflow-hidden border border-line bg-white">
+      <section className="surface-card overflow-hidden">
         <div className="border-b border-line p-5">
           <div className="flex items-center gap-2">
             {cheDoVanChuyen ? <Truck size={19} /> : <ClipboardList size={19} />}
@@ -466,29 +418,21 @@ function AdminOrdersPage({ cheDoVanChuyen = false }) {
                       </td>
 
                       <td className="px-5 py-4">
-                        <p className="text-xs font-semibold">
-                          {layTenThanhToan(donHang.trangThaiThanhToan)}
-                        </p>
+                        <StatusBadge
+                          label={getPaymentStatusInfo(donHang.trangThaiThanhToan).label}
+                          tone={getPaymentStatusInfo(donHang.trangThaiThanhToan).tone}
+                        />
                       </td>
 
                       <td className="px-5 py-4">
-                        <span
-                          className={`
-                            inline-flex
-                            rounded-pill
-                            px-3
-                            py-1.5
-                            text-[10px]
-                            font-semibold
-                            ${layMauTrangThai(donHang.trangThai)}
-                          `}
-                        >
-                          {layTenTrangThai(donHang.trangThai)}
-                        </span>
+                        <StatusBadge
+                          label={getOrderStatusInfo(donHang.trangThai).label}
+                          tone={getOrderStatusInfo(donHang.trangThai).tone}
+                        />
                       </td>
 
-                      <td className="px-5 py-4 text-xs text-muted">
-                        {dinhDangNgay(donHang.ngayTao)}
+                      <td className="px-5 py-4 text-xs text-muted tabular-nums">
+                        {formatDateTime(donHang.ngayTao)}
                       </td>
 
                       <td className="px-5 py-4 text-right">

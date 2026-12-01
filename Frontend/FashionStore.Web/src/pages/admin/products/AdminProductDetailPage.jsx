@@ -27,6 +27,7 @@ import { dinhDangTienVietNam } from "../../../utils/formatCurrency";
 import { layThongBaoLoi } from "../../../utils/apiError";
 
 import AdminProductImages from "../../../components/admin/products/AdminProductImages";
+import ConfirmModal from "../../../components/common/ConfirmModal";
 
 // =============================================
 // TRẠNG THÁI SẢN PHẨM
@@ -162,6 +163,7 @@ export default function AdminProductDetailPage() {
   const [thongBao, setThongBao] = useState("");
 
   const [lanTaiLai, setLanTaiLai] = useState(0);
+  const [bienTheCanNgung, setBienTheCanNgung] = useState(null);
 
   // =============================================
   // TRẠNG THÁI SẢN PHẨM
@@ -511,30 +513,27 @@ export default function AdminProductDetailPage() {
   // NGỪNG KINH DOANH BIẾN THỂ
   // =============================================
 
-  async function xuLyNgungBienThe(bienThe) {
+  function xuLyNgungBienThe(bienThe) {
     if (dangNgungBienTheId) {
       return;
     }
+    setBienTheCanNgung(bienThe);
+  }
 
-    const dongY = window.confirm(
-      `Bạn có chắc chắn muốn ngừng kinh doanh biến thể ${bienThe.sku}?`,
-    );
-
-    if (!dongY) {
+  async function xacNhanNgungBienThe() {
+    if (!bienTheCanNgung || dangNgungBienTheId) {
       return;
     }
 
+    const bienThe = bienTheCanNgung;
     setLoiThaoTac("");
-
     setThongBao("");
-
     setDangNgungBienTheId(bienThe.id);
 
     try {
       await ngungBienTheAdmin(bienThe.id);
-
+      setBienTheCanNgung(null);
       setThongBao(`Đã ngừng kinh doanh biến thể ${bienThe.sku}.`);
-
       taiLaiThongTin();
     } catch (error) {
       setLoiThaoTac(layThongBaoLoi(error));
@@ -639,7 +638,7 @@ export default function AdminProductDetailPage() {
 
         <Link
           to={`/admin-preview/san-pham/${id}/chinh-sua`}
-          className="inline-flex shrink-0 items-center gap-2 bg-ink px-5 py-3 text-xs font-semibold uppercase tracking-widest text-white hover:bg-ink-light"
+          className="inline-flex shrink-0 items-center gap-2 bg-ink px-5 py-3 text-xs font-semibold uppercase tracking-widest text-white hover:bg-primary-hover"
         >
           <Pencil size={15} />
           Chỉnh sửa
@@ -819,7 +818,7 @@ export default function AdminProductDetailPage() {
             disabled={
               dangCapNhatTrangThai || trangThaiMoi === sanPham.trangThai
             }
-            className="inline-flex items-center justify-center gap-2 bg-ink px-6 py-3 text-xs font-semibold uppercase tracking-widest text-white hover:bg-ink-light disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center justify-center gap-2 bg-ink px-6 py-3 text-xs font-semibold uppercase tracking-widest text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Save size={15} />
 
@@ -1007,7 +1006,7 @@ export default function AdminProductDetailPage() {
               <button
                 type="submit"
                 disabled={dangThemBienThe}
-                className="bg-ink px-6 py-3 text-xs font-semibold uppercase tracking-widest text-white hover:bg-ink-light disabled:opacity-50"
+                className="bg-ink px-6 py-3 text-xs font-semibold uppercase tracking-widest text-white hover:bg-primary-hover disabled:opacity-50"
               >
                 {dangThemBienThe ? "Đang thêm..." : "Lưu biến thể"}
               </button>
@@ -1298,18 +1297,32 @@ export default function AdminProductDetailPage() {
       <div className="flex flex-wrap gap-3">
         <Link
           to="/admin-preview/san-pham"
-          className="bg-ink px-6 py-4 text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-ink-light"
+          className="bg-ink px-6 py-4 text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-hover"
         >
           Danh sách sản phẩm
         </Link>
 
         <Link
           to={`/admin-preview/san-pham/${id}/chinh-sua`}
-          className="border border-line bg-white px-6 py-4 text-xs font-semibold uppercase tracking-widest hover:border-ink"
+          className="inline-flex h-11 items-center rounded-control border border-line-strong bg-surface px-5 text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-paper-dark"
         >
           Chỉnh sửa thông tin
         </Link>
       </div>
+
+      <ConfirmModal
+        isOpen={Boolean(bienTheCanNgung)}
+        onClose={() => setBienTheCanNgung(null)}
+        onConfirm={xacNhanNgungBienThe}
+        title="Ngừng kinh doanh biến thể?"
+        description={
+          bienTheCanNgung
+            ? `Bạn có chắc chắn muốn ngừng kinh doanh biến thể ${bienTheCanNgung.sku}?`
+            : ""
+        }
+        confirmLabel="Ngừng kinh doanh"
+        loading={Boolean(dangNgungBienTheId)}
+      />
     </div>
   );
 }

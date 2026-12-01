@@ -1,321 +1,213 @@
 import { useEffect, useState } from "react";
-
 import { Link } from "react-router-dom";
-
+import { Package, ArrowRight } from "lucide-react";
 import { layDanhSachDonHang } from "../../services/orderService";
-
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
-
+import { formatDateTime } from "../../utils/formatDate";
+import { getOrderStatusInfo } from "../../utils/statusConfig";
 import { layThongBaoLoi } from "../../utils/apiError";
+import StatusBadge from "../../components/common/StatusBadge";
+import AlertBanner from "../../components/common/AlertBanner";
+import EmptyState from "../../components/common/EmptyState";
+import Pagination from "../../components/common/Pagination";
+import Skeleton from "../../components/common/Skeleton";
+import Button from "../../components/common/Button";
 
 const CAC_TRANG_THAI = [
-  {
-    value: "",
-    label: "Tất cả đơn hàng",
-  },
-
-  {
-    value: "cho_xac_nhan",
-    label: "Chờ xác nhận",
-  },
-
-  {
-    value: "da_xac_nhan",
-    label: "Đã xác nhận",
-  },
-
-  {
-    value: "dang_chuan_bi",
-    label: "Đang chuẩn bị",
-  },
-
-  {
-    value: "dang_giao",
-    label: "Đang giao",
-  },
-
-  {
-    value: "da_giao",
-    label: "Đã giao",
-  },
-
-  {
-    value: "da_huy",
-    label: "Đã hủy",
-  },
+  { value: "", label: "Tất cả đơn hàng" },
+  { value: "cho_xac_nhan", label: "Chờ xác nhận" },
+  { value: "da_xac_nhan", label: "Đã xác nhận" },
+  { value: "dang_chuan_bi", label: "Đang chuẩn bị" },
+  { value: "dang_giao", label: "Đang giao" },
+  { value: "da_giao", label: "Đã giao" },
+  { value: "da_huy", label: "Đã hủy" },
 ];
-
-function layTenTrangThai(trangThai) {
-  const ketQua = CAC_TRANG_THAI.find(function (item) {
-    return item.value === trangThai;
-  });
-
-  return ketQua?.label || trangThai;
-}
-
-function layMauTrangThai(trangThai) {
-  switch (trangThai) {
-    case "cho_xac_nhan":
-      return "bg-yellow-50 text-yellow-700";
-
-    case "da_xac_nhan":
-      return "bg-blue-50 text-blue-700";
-
-    case "dang_chuan_bi":
-      return "bg-indigo-50 text-indigo-700";
-
-    case "dang_giao":
-      return "bg-purple-50 text-purple-700";
-
-    case "da_giao":
-      return "bg-green-50 text-green-700";
-
-    case "da_huy":
-      return "bg-red-50 text-red-700";
-
-    default:
-      return "bg-gray-100 text-gray-600";
-  }
-}
-
-function dinhDangNgay(ngay) {
-  if (!ngay) {
-    return "Chưa xác định";
-  }
-
-  return new Date(ngay).toLocaleString("vi-VN");
-}
 
 export default function OrdersPage() {
   const [danhSachDonHang, setDanhSachDonHang] = useState([]);
-
   const [trangThai, setTrangThai] = useState("");
-
   const [trang, setTrang] = useState(1);
-
   const [tongSoTrang, setTongSoTrang] = useState(0);
-
   const [tongSoBanGhi, setTongSoBanGhi] = useState(0);
-
   const [dangTai, setDangTai] = useState(true);
-
   const [loi, setLoi] = useState("");
-
   const [taiLai, setTaiLai] = useState(0);
 
-  // =============================================
-  // TẢI DANH SÁCH ĐƠN HÀNG
-  // =============================================
+  useEffect(() => {
+    let componentConTonTai = true;
 
-  useEffect(
-    function () {
-      let componentConTonTai = true;
-
-      async function taiDonHang() {
-        setDangTai(true);
-
-        setLoi("");
-
-        try {
-          const ketQua = await layDanhSachDonHang({
-            trang: trang,
-
-            kichThuocTrang: 10,
-
-            trangThai: trangThai,
-          });
-
-          if (!componentConTonTai) {
-            return;
-          }
-
-          setDanhSachDonHang(ketQua.items || []);
-
-          setTongSoTrang(ketQua.tongSoTrang || 0);
-
-          setTongSoBanGhi(ketQua.tongSoBanGhi || 0);
-        } catch (error) {
-          if (componentConTonTai) {
-            setLoi(layThongBaoLoi(error));
-          }
-        } finally {
-          if (componentConTonTai) {
-            setDangTai(false);
-          }
+    async function taiDonHang() {
+      setDangTai(true);
+      setLoi("");
+      try {
+        const ketQua = await layDanhSachDonHang({
+          trang,
+          kichThuocTrang: 10,
+          trangThai,
+        });
+        if (!componentConTonTai) return;
+        setDanhSachDonHang(ketQua.items || []);
+        setTongSoTrang(ketQua.tongSoTrang || 0);
+        setTongSoBanGhi(ketQua.tongSoBanGhi || 0);
+      } catch (error) {
+        if (componentConTonTai) {
+          setLoi(layThongBaoLoi(error));
         }
+      } finally {
+        if (componentConTonTai) setDangTai(false);
       }
+    }
 
-      taiDonHang();
-
-      return function () {
-        componentConTonTai = false;
-      };
-    },
-    [trang, trangThai, taiLai],
-  );
-
-  // =============================================
-  // ĐỔI BỘ LỌC
-  // =============================================
+    taiDonHang();
+    return () => {
+      componentConTonTai = false;
+    };
+  }, [trang, trangThai, taiLai]);
 
   function xuLyDoiTrangThai(giaTri) {
     setTrangThai(giaTri);
-
     setTrang(1);
   }
 
-  // =============================================
-  // GIAO DIỆN
-  // =============================================
-
   return (
-    <main className="min-h-screen customer-dark-page bg-void text-white">
-      <div className="mx-auto max-w-[1200px] px-5 py-12 sm:px-8 lg:px-12">
+    <div className="bg-paper py-10 md:py-14">
+      <div className="container-shell max-w-5xl">
+        {/* BREADCRUMB */}
+        <nav
+          aria-label="Đường dẫn"
+          className="mb-6 flex items-center gap-2 text-xs text-muted"
+        >
+          <Link to="/" className="transition-colors hover:text-ink">
+            Trang chủ
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link to="/tai-khoan" className="transition-colors hover:text-ink">
+            Tài khoản
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className="font-medium text-ink">Đơn hàng của tôi</span>
+        </nav>
+
         {/* HEADER */}
-
-        <div className="mb-10 border-b border-gray-200 pb-8">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.3em] text-gray-400">
-            Order history
-          </p>
-
-          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-            Đơn hàng của tôi
-          </h1>
-
-          <p className="mt-4 text-sm text-gray-500">
-            Theo dõi các đơn hàng bạn đã đặt tại FashionStore.
+        <div className="mb-8 border-b border-line pb-6">
+          <p className="eyebrow">Lịch sử mua sắm</p>
+          <h1 className="section-heading mt-2">Đơn hàng của tôi</h1>
+          <p className="mt-2 text-sm text-muted">
+            Theo dõi trạng thái xử lý và chi tiết các đơn hàng bạn đã đặt.
           </p>
         </div>
 
         {/* FILTER */}
-
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-5">
-          <p className="text-sm text-gray-500">
-            Tổng cộng <strong className="text-black">{tongSoBanGhi}</strong> đơn
+        <div className="surface-card mb-6 flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
+          <p className="text-sm text-muted tabular-nums">
+            Tổng cộng{" "}
+            <strong className="font-semibold text-ink">{tongSoBanGhi}</strong> đơn
             hàng
           </p>
 
-          <select
-            value={trangThai}
-            onChange={(event) => xuLyDoiTrangThai(event.target.value)}
-            className="min-w-48 border-b border-gray-300 bg-transparent px-2 py-3 text-sm outline-none focus:border-black"
-          >
-            {CAC_TRANG_THAI.map(function (item) {
-              return (
+          <div className="flex items-center gap-2">
+            <label htmlFor="order-status-filter" className="text-xs text-muted">
+              Trạng thái:
+            </label>
+            <select
+              id="order-status-filter"
+              value={trangThai}
+              onChange={(event) => xuLyDoiTrangThai(event.target.value)}
+              className="field-control !w-auto !py-1.5 !text-xs"
+            >
+              {CAC_TRANG_THAI.map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
                 </option>
-              );
-            })}
-          </select>
+              ))}
+            </select>
+          </div>
         </div>
 
         {/* ERROR */}
-
         {loi && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-600">
-            <span>{loi}</span>
-
-            <button
-              type="button"
-              onClick={() => setTaiLai(taiLai + 1)}
-              className="font-semibold underline underline-offset-4"
-            >
-              Thử lại
-            </button>
+          <div className="mb-6 flex flex-col gap-2">
+            <AlertBanner variant="error" message={loi} />
+            <div>
+              <Button
+                variant="outline"
+                size="small"
+                onClick={() => setTaiLai((c) => c + 1)}
+              >
+                Thử lại
+              </Button>
+            </div>
           </div>
         )}
 
         {/* LOADING */}
-
         {dangTai && (
           <div className="space-y-4">
-            {Array.from({ length: 3 }).map(function (_, index) {
-              return (
-                <div key={index} className="h-36 animate-pulse bg-gray-200" />
-              );
-            })}
+            <Skeleton variant="card" count={3} className="h-40" />
           </div>
         )}
 
         {/* EMPTY */}
-
         {!dangTai && !loi && danhSachDonHang.length === 0 && (
-          <div className="flex min-h-80 flex-col items-center justify-center border border-dashed border-gray-300 text-center">
-            <h2 className="text-2xl font-semibold">Chưa có đơn hàng</h2>
-
-            <p className="mt-3 text-sm text-gray-500">
-              Bạn chưa có đơn hàng phù hợp với trạng thái đã chọn.
-            </p>
-
-            <Link
-              to="/san-pham"
-              className="mt-7 bg-black px-7 py-4 text-xs font-semibold uppercase tracking-widest text-white"
-            >
-              Khám phá sản phẩm
-            </Link>
-          </div>
+          <EmptyState
+            icon={Package}
+            title="Chưa có đơn hàng nào"
+            description="Bạn chưa có đơn hàng phù hợp với trạng thái đã chọn."
+            action={
+              <Link
+                to="/san-pham"
+                className="inline-flex h-11 items-center gap-2 rounded-control bg-ink px-6 text-sm font-medium text-white hover:bg-primary-hover"
+              >
+                <span>Khám phá sản phẩm</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            }
+          />
         )}
 
         {/* LIST */}
-
         {!dangTai && !loi && danhSachDonHang.length > 0 && (
-          <div className="space-y-5">
-            {danhSachDonHang.map(function (donHang) {
+          <div className="space-y-4">
+            {danhSachDonHang.map((donHang) => {
+              const status = getOrderStatusInfo(donHang.trangThai);
               return (
                 <article
                   key={donHang.id}
-                  className="border border-gray-200 bg-white p-5 transition-colors hover:border-gray-400 sm:p-7"
+                  className="surface-card p-5 transition-colors hover:border-line-strong sm:p-6"
                 >
-                  {/* TOP */}
-
-                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-gray-100 pb-5">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
                     <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
                         Mã đơn hàng
                       </p>
-
-                      <h3 className="mt-2 text-sm font-bold tracking-wide">
+                      <h2 className="mt-1 font-mono text-sm font-bold text-ink-strong">
                         {donHang.maDonHang}
-                      </h3>
-
-                      <p className="mt-2 text-xs text-gray-400">
-                        {dinhDangNgay(donHang.ngayTao)}
+                      </h2>
+                      <p className="mt-1 text-xs text-muted tabular-nums">
+                        {formatDateTime(donHang.ngayTao)}
                       </p>
                     </div>
 
-                    <span
-                      className={`px-3 py-2 text-[10px] font-semibold uppercase tracking-wider ${layMauTrangThai(donHang.trangThai)}`}
-                    >
-                      {layTenTrangThai(donHang.trangThai)}
-                    </span>
+                    <StatusBadge label={status.label} tone={status.tone} />
                   </div>
 
-                  {/* BODY */}
-
-                  <div className="grid grid-cols-1 gap-5 py-6 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 py-4 text-sm sm:grid-cols-3">
                     <div>
-                      <p className="text-xs text-gray-400">Người nhận</p>
-
-                      <p className="mt-2 text-sm font-medium">
+                      <p className="text-xs text-muted">Người nhận</p>
+                      <p className="mt-1 font-medium text-ink">
                         {donHang.tenNguoiNhan}
                       </p>
                     </div>
-
                     <div>
-                      <p className="text-xs text-gray-400">Sản phẩm</p>
-
-                      <p className="mt-2 text-sm font-medium">
-                        {donHang.soLoaiSanPham} loại
-                        {" · "}
+                      <p className="text-xs text-muted">Sản phẩm</p>
+                      <p className="mt-1 font-medium text-ink tabular-nums">
+                        {donHang.soLoaiSanPham} loại ·{" "}
                         {donHang.tongSoLuongSanPham} sản phẩm
                       </p>
                     </div>
-
                     <div>
-                      <p className="text-xs text-gray-400">Thanh toán</p>
-
-                      <p className="mt-2 text-sm font-medium">
+                      <p className="text-xs text-muted">Thanh toán</p>
+                      <p className="mt-1 font-medium text-ink">
                         {donHang.trangThaiThanhToan === "da_thanh_toan"
                           ? "Đã thanh toán"
                           : "Thanh toán khi nhận hàng"}
@@ -323,22 +215,20 @@ export default function OrdersPage() {
                     </div>
                   </div>
 
-                  {/* BOTTOM */}
-
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-gray-100 pt-5">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
                     <div>
-                      <p className="text-xs text-gray-400">Tổng thanh toán</p>
-
-                      <p className="mt-1 text-lg font-semibold">
+                      <p className="text-xs text-muted">Tổng thanh toán</p>
+                      <p className="mt-0.5 text-lg font-bold text-ink-strong tabular-nums">
                         {dinhDangTienVietNam(donHang.tongThanhToan)}
                       </p>
                     </div>
 
                     <Link
                       to={`/don-hang/${donHang.id}`}
-                      className="border border-black px-6 py-3 text-xs font-semibold uppercase tracking-widest transition-colors hover:bg-black hover:text-white"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-control border border-ink px-4 text-xs font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
                     >
-                      Xem chi tiết
+                      <span>Xem chi tiết</span>
+                      <ArrowRight size={14} aria-hidden="true" />
                     </Link>
                   </div>
                 </article>
@@ -348,33 +238,17 @@ export default function OrdersPage() {
         )}
 
         {/* PAGINATION */}
-
         {!dangTai && tongSoTrang > 1 && (
-          <div className="mt-10 flex items-center justify-center gap-5">
-            <button
-              type="button"
-              disabled={trang <= 1}
-              onClick={() => setTrang(trang - 1)}
-              className="border border-gray-300 px-5 py-3 text-xs disabled:opacity-30"
-            >
-              ← Trước
-            </button>
-
-            <span className="text-sm text-gray-500">
-              Trang {trang} / {tongSoTrang}
-            </span>
-
-            <button
-              type="button"
-              disabled={trang >= tongSoTrang}
-              onClick={() => setTrang(trang + 1)}
-              className="border border-gray-300 px-5 py-3 text-xs disabled:opacity-30"
-            >
-              Tiếp →
-            </button>
+          <div className="mt-8">
+            <Pagination
+              trang={trang}
+              tongSoTrang={tongSoTrang}
+              tongSoBanGhi={tongSoBanGhi}
+              onChangeTrang={setTrang}
+            />
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

@@ -1,10 +1,12 @@
-import { useEffect, useId } from "react";
-
-import { AnimatePresence, motion } from "motion/react";
-
+import { useEffect, useId, useRef } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
 
-import Button from "./Button";
+const sizes = {
+  small: "max-w-sm",
+  medium: "max-w-lg",
+  large: "max-w-2xl",
+};
 
 function Modal({
   isOpen,
@@ -16,21 +18,18 @@ function Modal({
   size = "medium",
 }) {
   const titleId = useId();
-
   const descriptionId = useId();
-
-  const sizes = {
-    small: "max-w-sm",
-
-    medium: "max-w-lg",
-
-    large: "max-w-2xl",
-  };
+  const closeButtonRef = useRef(null);
+  const previousActiveRef = useRef(null);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
+    if (!isOpen) return;
+
+    previousActiveRef.current = document.activeElement;
+    const frameId = requestAnimationFrame(() => {
+      closeButtonRef.current?.focus();
+    });
 
     function handleKeyDown(event) {
       if (event.key === "Escape") {
@@ -39,15 +38,16 @@ function Modal({
     }
 
     const previousOverflow = document.body.style.overflow;
-
     document.body.style.overflow = "hidden";
-
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
+      cancelAnimationFrame(frameId);
       document.body.style.overflow = previousOverflow;
-
       window.removeEventListener("keydown", handleKeyDown);
+      if (previousActiveRef.current instanceof HTMLElement) {
+        previousActiveRef.current.focus();
+      }
     };
   }, [isOpen, onClose]);
 
@@ -55,20 +55,11 @@ function Modal({
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          initial={{ opacity: 0 }}
+          initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="
-                        fixed
-                        inset-0
-                        z-[100]
-                        flex
-                        items-center
-                        justify-center
-                        bg-black/50
-                        p-4
-                        backdrop-blur-sm
-                    "
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-ink-strong/45 p-4 backdrop-blur-[2px]"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               onClose();
@@ -76,67 +67,46 @@ function Modal({
           }}
         >
           <motion.div
-            initial={{
-              opacity: 0,
-              y: 20,
-              scale: 0.97,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-              scale: 1,
-            }}
-            exit={{
-              opacity: 0,
-              y: 10,
-              scale: 0.98,
-            }}
-            transition={{ type: "spring", stiffness: 260, damping: 25 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.99 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
             aria-describedby={description ? descriptionId : undefined}
-            className={`w-full ${sizes[size] || sizes.medium} overflow-hidden rounded-[22px] border border-white/10 bg-[#171320] text-white shadow-dialog`}
+            className={`w-full ${sizes[size] || sizes.medium} max-h-[90vh] flex flex-col overflow-hidden rounded-dialog border border-line bg-surface text-ink shadow-dialog`}
           >
-            {/* HEADER */}
-
-            <div className="flex items-start justify-between border-b border-line px-6 py-5">
-              <div>
+            <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+              <div className="min-w-0">
                 <h2
                   id={titleId}
-                  className="font-display text-xl font-bold tracking-tight"
+                  className="font-display text-2xl font-semibold leading-tight text-ink-strong"
                 >
                   {title}
                 </h2>
-
                 {description && (
-                  <p
-                    id={descriptionId}
-                    className="mt-2 text-sm leading-6 text-muted"
-                  >
+                  <p id={descriptionId} className="mt-1 text-sm text-muted">
                     {description}
                   </p>
                 )}
               </div>
 
-              <Button
-                variant="ghost"
-                size="small"
+              <button
+                ref={closeButtonRef}
+                type="button"
                 onClick={onClose}
                 aria-label="Đóng hộp thoại"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-paper-dark hover:text-ink"
               >
-                <X size={18} />
-              </Button>
+                <X size={18} aria-hidden="true" />
+              </button>
             </div>
 
-            {/* BODY */}
-
-            <div className="px-6 py-6">{children}</div>
-
-            {/* FOOTER */}
+            <div className="overflow-y-auto px-6 py-5">{children}</div>
 
             {footer && (
-              <div className="flex justify-end gap-3 border-t border-line px-6 py-4">
+              <div className="flex flex-wrap justify-end gap-2.5 border-t border-line bg-paper-dark/60 px-6 py-3.5">
                 {footer}
               </div>
             )}

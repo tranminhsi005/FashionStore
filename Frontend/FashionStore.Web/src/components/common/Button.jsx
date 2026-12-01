@@ -2,17 +2,24 @@ import { LoaderCircle } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 
 const buttonVariants = {
-  primary: "liquid-button-primary text-white",
-  secondary: "liquid-button-secondary text-white",
-  outline: "border border-white/15 bg-white/[0.035] text-white/85 hover:border-purple-200/40 hover:bg-white/[0.075]",
-  ghost: "bg-transparent text-white/70 hover:bg-white/[0.06] hover:text-white",
-  danger: "border border-rose-400/25 bg-rose-500/12 text-rose-200 hover:bg-rose-500/20",
+  primary:
+    "bg-ink text-white border border-ink hover:bg-primary-hover shadow-subtle",
+  accent:
+    "bg-accent text-white border border-accent hover:bg-accent-dark shadow-subtle",
+  secondary:
+    "bg-paper-dark text-ink border border-line hover:bg-surface-subtle hover:border-line-strong",
+  outline:
+    "bg-surface text-ink border border-line-strong hover:border-ink hover:bg-paper-dark",
+  ghost:
+    "bg-transparent text-ink-secondary border border-transparent hover:bg-paper-dark hover:text-ink",
+  danger:
+    "bg-danger-bg text-danger border border-danger-border hover:bg-danger hover:text-white hover:border-danger",
 };
 
 const buttonSizes = {
-  small: "px-3.5 py-2 text-xs",
-  medium: "px-5 py-3 text-sm",
-  large: "px-7 py-4 text-sm",
+  small: "h-8 px-3 text-xs",
+  medium: "h-10 px-4.5 text-sm",
+  large: "h-12 px-6 text-sm",
 };
 
 function Button({
@@ -31,13 +38,15 @@ function Button({
     <motion.button
       type={type}
       disabled={disabled || loading}
-      whileTap={disabled || loading || reduceMotion ? undefined : { scale: 0.975 }}
-      transition={{ type: "spring", stiffness: 520, damping: 30 }}
-      className={`inline-flex items-center justify-center gap-2 rounded-full font-semibold interactive-transition disabled:cursor-not-allowed disabled:opacity-50 ${buttonVariants[variant] || buttonVariants.primary} ${buttonSizes[size] || buttonSizes.medium} ${className}`}
+      whileTap={disabled || loading || reduceMotion ? undefined : { scale: 0.985 }}
+      transition={{ duration: 0.12 }}
+      className={`inline-flex items-center justify-center gap-2 rounded-control font-medium tracking-[0.01em] transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
+        buttonVariants[variant] || buttonVariants.primary
+      } ${buttonSizes[size] || buttonSizes.medium} ${className}`}
       {...rest}
     >
-      {loading && <LoaderCircle size={16} className="animate-spin" />}
-      <span className="relative z-10 inline-flex items-center gap-2">{children}</span>
+      {loading && <LoaderCircle size={15} className="animate-spin" aria-hidden="true" />}
+      <span className="inline-flex items-center gap-2">{children}</span>
     </motion.button>
   );
 }

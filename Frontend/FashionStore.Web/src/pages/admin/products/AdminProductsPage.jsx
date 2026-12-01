@@ -245,9 +245,9 @@ export default function AdminProductsPage() {
 
         <Link
           to="/admin-preview/san-pham/them"
-          className="inline-flex items-center gap-2 bg-ink px-5 py-3 text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-ink-light"
+          className="inline-flex h-10 items-center gap-2 rounded-control bg-ink px-4 text-xs font-semibold text-white transition-colors hover:bg-primary-hover"
         >
-          <Plus size={16} />
+          <Plus size={16} aria-hidden="true" />
           Thêm sản phẩm
         </Link>
       </div>
@@ -274,7 +274,7 @@ export default function AdminProductsPage() {
 
       {/* BỘ LỌC */}
 
-      <section className="border border-line bg-white p-5 md:p-6">
+      <section className="surface-card p-5 md:p-6">
         <form
           onSubmit={xuLyTimKiem}
           className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_240px_auto] md:items-end"
@@ -282,21 +282,29 @@ export default function AdminProductsPage() {
           {/* TÌM KIẾM */}
 
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted">
+            <label
+              htmlFor="admin-products-search"
+              className="mb-1.5 block text-xs font-semibold text-ink-secondary"
+            >
               Tìm kiếm sản phẩm
             </label>
 
-            <div className="flex items-center border border-line px-4">
-              <Search size={17} className="shrink-0 text-muted" />
+            <div className="relative">
+              <Search
+                size={16}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+              />
 
               <input
+                id="admin-products-search"
                 type="text"
                 value={tuKhoa}
                 onChange={function (event) {
                   setTuKhoa(event.target.value);
                 }}
                 placeholder="Tên sản phẩm hoặc SKU..."
-                className="w-full bg-transparent px-3 py-3 text-sm outline-none"
+                className="field-control !pl-10"
               />
             </div>
           </div>
@@ -304,17 +312,21 @@ export default function AdminProductsPage() {
           {/* TRẠNG THÁI */}
 
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted">
+            <label
+              htmlFor="admin-products-status"
+              className="mb-1.5 block text-xs font-semibold text-ink-secondary"
+            >
               Trạng thái
             </label>
 
             <select
+              id="admin-products-status"
               value={trangThaiLoc}
               onChange={function (event) {
                 setTrangThaiLoc(event.target.value);
                 setTrang(1);
               }}
-              className="w-full border border-line bg-white px-4 py-3 text-sm outline-none focus:border-ink"
+              className="field-control"
             >
               {CAC_TRANG_THAI.map(function (item) {
                 return (
@@ -331,15 +343,16 @@ export default function AdminProductsPage() {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="inline-flex flex-1 items-center justify-center gap-2 bg-ink px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white hover:bg-ink-light"
+              className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-control bg-ink px-5 text-xs font-semibold text-white transition-colors hover:bg-primary-hover"
             >
-              <Search size={15} />
+              <Search size={15} aria-hidden="true" />
               Tìm kiếm
             </button>
 
             <button
               type="button"
               title="Tải lại"
+              aria-label="Tải lại danh sách sản phẩm"
               onClick={function () {
                 setTuKhoa("");
                 setTuKhoaDangTim("");
@@ -350,9 +363,9 @@ export default function AdminProductsPage() {
                   return cu + 1;
                 });
               }}
-              className="flex h-11 w-11 items-center justify-center border border-line transition hover:border-ink"
+              className="flex h-10 w-10 items-center justify-center rounded-control border border-line-strong bg-surface text-ink transition-colors hover:border-ink hover:bg-paper-dark"
             >
-              <RefreshCw size={16} />
+              <RefreshCw size={15} aria-hidden="true" />
             </button>
           </div>
         </form>

@@ -864,7 +864,7 @@ export default function AdminProductFormPage() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link
             to="/admin-preview/san-pham"
-            className="border border-line bg-white px-6 py-4 text-xs font-semibold uppercase tracking-widest transition hover:border-ink"
+            className="inline-flex h-11 items-center rounded-control border border-line-strong bg-surface px-5 text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-paper-dark"
           >
             Hủy
           </Link>
@@ -872,9 +872,9 @@ export default function AdminProductFormPage() {
           <button
             type="submit"
             disabled={dangLuu}
-            className="inline-flex items-center gap-2 bg-ink px-7 py-4 text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-ink-light disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-11 items-center gap-2 rounded-control bg-ink px-6 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Save size={16} />
+            <Save size={15} aria-hidden="true" />
 
             {dangLuu
               ? "Đang lưu..."

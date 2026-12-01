@@ -19,6 +19,7 @@ import {
 } from "../../../services/adminCatalogService";
 
 import { layThongBaoLoi } from "../../../utils/apiError";
+import ConfirmModal from "../../../components/common/ConfirmModal";
 
 // =============================================
 // CẤU HÌNH CÁC NHÓM DỮ LIỆU
@@ -219,6 +220,7 @@ export default function AdminCatalogPage({ loai }) {
   // =============================================
 
   const [dangNgungId, setDangNgungId] = useState(null);
+  const [itemCanNgung, setItemCanNgung] = useState(null);
 
   // =============================================
   // TẢI DANH SÁCH
@@ -504,30 +506,28 @@ export default function AdminCatalogPage({ loai }) {
   // NGỪNG HOẠT ĐỘNG
   // =============================================
 
-  async function xuLyNgung(item) {
+  function xuLyNgung(item) {
     if (dangNgungId) {
       return;
     }
+    setItemCanNgung(item);
+  }
 
-    const ten = item.ten || item.tenHienThi || item.ma;
-
-    const dongY = window.confirm(
-      `Bạn có chắc chắn muốn ngừng hoạt động "${ten}"?`,
-    );
-
-    if (!dongY) {
+  async function xacNhanNgung() {
+    if (!itemCanNgung || dangNgungId) {
       return;
     }
 
+    const item = itemCanNgung;
+    const ten = item.ten || item.tenHienThi || item.ma;
+
     setLoi("");
-
     setThongBao("");
-
     setDangNgungId(item.id);
 
     try {
       await ngungCatalogAdmin(loai, item.id);
-
+      setItemCanNgung(null);
       setThongBao(`Đã ngừng hoạt động "${ten}".`);
 
       if (dangSuaId === item.id) {
@@ -729,9 +729,9 @@ export default function AdminCatalogPage({ loai }) {
         <button
           type="button"
           onClick={moFormThem}
-          className="inline-flex items-center gap-2 bg-ink px-5 py-3 text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-ink-light"
+          className="inline-flex h-10 items-center gap-2 rounded-control bg-ink px-4 text-xs font-semibold text-white transition-colors hover:bg-primary-hover"
         >
-          <Plus size={16} />
+          <Plus size={16} aria-hidden="true" />
           Thêm mới
         </button>
       </div>
@@ -787,9 +787,9 @@ export default function AdminCatalogPage({ loai }) {
               <button
                 type="submit"
                 disabled={dangLuu}
-                className="inline-flex items-center gap-2 bg-ink px-7 py-4 text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-ink-light disabled:opacity-50"
+                className="inline-flex h-10 items-center gap-2 rounded-control bg-ink px-6 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-50"
               >
-                <Save size={15} />
+                <Save size={15} aria-hidden="true" />
 
                 {dangLuu
                   ? "Đang lưu..."
@@ -1019,25 +1019,27 @@ export default function AdminCatalogPage({ loai }) {
                           <button
                             type="button"
                             title="Chỉnh sửa"
+                            aria-label={`Chỉnh sửa ${item.ten || item.tenHienThi || item.ma}`}
                             onClick={function () {
                               moFormSua(item);
                             }}
-                            className="flex h-9 w-9 items-center justify-center border border-line hover:border-ink"
+                            className="flex h-9 w-9 items-center justify-center rounded-control border border-line hover:border-ink"
                           >
-                            <Pencil size={15} />
+                            <Pencil size={15} aria-hidden="true" />
                           </button>
 
                           {item.dangHoatDong && (
                             <button
                               type="button"
                               title="Ngừng hoạt động"
+                              aria-label={`Ngừng hoạt động ${item.ten || item.tenHienThi || item.ma}`}
                               disabled={dangNgungId === item.id}
                               onClick={function () {
                                 xuLyNgung(item);
                               }}
-                              className="flex h-9 w-9 items-center justify-center border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-40"
+                              className="flex h-9 w-9 items-center justify-center rounded-control border border-danger-border text-danger hover:bg-danger-bg disabled:opacity-40"
                             >
-                              <Trash2 size={15} />
+                              <Trash2 size={15} aria-hidden="true" />
                             </button>
                           )}
                         </div>
@@ -1057,6 +1059,20 @@ export default function AdminCatalogPage({ loai }) {
         Lưu ý: thao tác ngừng hoạt động không xóa dữ liệu khỏi cơ sở dữ liệu. Dữ
         liệu cũ vẫn được giữ lại để bảo toàn quan hệ với sản phẩm đã phát sinh.
       </p>
+
+      <ConfirmModal
+        isOpen={Boolean(itemCanNgung)}
+        onClose={() => setItemCanNgung(null)}
+        onConfirm={xacNhanNgung}
+        title="Ngừng hoạt động mục này?"
+        description={
+          itemCanNgung
+            ? `Bạn có chắc chắn muốn ngừng hoạt động "${itemCanNgung.ten || itemCanNgung.tenHienThi || itemCanNgung.ma}"?`
+            : ""
+        }
+        confirmLabel="Ngừng hoạt động"
+        loading={Boolean(dangNgungId)}
+      />
     </div>
   );
 }

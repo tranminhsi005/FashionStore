@@ -1,49 +1,34 @@
-import { motion } from "motion/react";
 import { useState } from "react";
-
 import { Link, useLocation, useNavigate } from "react-router-dom";
-
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
-
 import { layThongBaoLoi } from "../../utils/apiError";
+import AlertBanner from "../../components/common/AlertBanner";
+import Button from "../../components/common/Button";
+import Input from "../../components/common/Input";
 
 export default function DangNhapPage() {
   const navigate = useNavigate();
-
   const location = useLocation();
-
   const { dangNhap } = useAuth();
 
   const [email, setEmail] = useState("");
-
   const [matKhau, setMatKhau] = useState("");
-
   const [hienMatKhau, setHienMatKhau] = useState(false);
-
   const [loi, setLoi] = useState("");
-
   const [dangGui, setDangGui] = useState(false);
 
-  // Thông báo được chuyển từ trang đăng ký
   const thongBao = location.state?.message;
 
   async function xuLySubmit(event) {
     event.preventDefault();
-
     setLoi("");
-
     setDangGui(true);
 
     try {
       await dangNhap(email, matKhau);
-
-      // Nếu người dùng trước đó bị chuyển đến trang đăng nhập
-      // thì quay lại trang cũ.
       const duongDanQuayLai = location.state?.from?.pathname || "/";
-
-      navigate(duongDanQuayLai, {
-        replace: true,
-      });
+      navigate(duongDanQuayLai, { replace: true });
     } catch (error) {
       setLoi(layThongBaoLoi(error));
     } finally {
@@ -52,267 +37,67 @@ export default function DangNhapPage() {
   }
 
   return (
-    <motion.main
-      className="auth-screen"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.45 }}
-      style={{
-        minHeight: "100vh",
-        backgroundColor: "transparent",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        position: "relative",
-        overflow: "hidden",
-        fontFamily: "inherit",
-      }}
-    >
-      {/* Ambient glow orb – cyan, top-right */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          top: "-10%",
-          right: "-5%",
-          width: "520px",
-          height: "520px",
-          borderRadius: "50%",
-          background:
-            "radial-gradient(circle, rgba(139,216,232,0.11) 0%, transparent 70%)",
-          filter: "blur(60px)",
-          pointerEvents: "none",
-        }}
-      />
-
-      {/* Ambient glow orb – purple, bottom-left */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          bottom: "-10%",
-          left: "-5%",
-          width: "480px",
-          height: "480px",
-          borderRadius: "50%",
-          background:
-            "radial-gradient(circle, rgba(182,140,255,0.17) 0%, transparent 70%)",
-          filter: "blur(60px)",
-          pointerEvents: "none",
-        }}
-      />
-
-      {/* Glass card */}
-      <motion.div
-        className="auth-card"
-        initial={{ opacity: 0, y: 22, scale: 0.975, filter: "blur(8px)" }}
-        animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-        transition={{ type: "spring", stiffness: 170, damping: 23, delay: 0.08 }}
-        style={{
-          position: "relative",
-          zIndex: 10,
-          width: "100%",
-          maxWidth: "440px",
-          margin: "24px",
-          background: "rgba(18,15,26,0.78)",
-          border: "1px solid rgba(255,255,255,0.1)",
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(20px)",
-          borderRadius: "26px",
-          padding: "48px",
-          boxShadow: "0 25px 80px rgba(0,0,0,0.5)",
-        }}
-      >
-        {/* Logo */}
+    <main className="flex min-h-screen items-center justify-center bg-paper px-4 py-12 text-ink">
+      <div className="surface-card w-full max-w-[440px] p-7 sm:p-10">
+        {/* Brand */}
         <Link
           to="/"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "6px",
-            textDecoration: "none",
-            marginBottom: "36px",
-          }}
+          className="inline-flex items-center gap-2.5"
+          aria-label="FashionStore - Trang chủ"
         >
-          <span
-            style={{
-              fontSize: "18px",
-              fontWeight: 900,
-              letterSpacing: "0.18em",
-              background: "linear-gradient(135deg, #c084fc, #a855f7, #6366f1)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-            }}
-          >
+          <span className="grid h-8 w-8 place-items-center rounded-control bg-ink font-display text-lg font-semibold text-white">
+            F<span className="text-accent-soft">.</span>
+          </span>
+          <span className="font-display text-lg font-semibold tracking-[0.14em] text-ink-strong">
             FASHIONSTORE
           </span>
-          <span
-            style={{
-              width: "7px",
-              height: "7px",
-              borderRadius: "50%",
-              backgroundColor: "#a855f7",
-              flexShrink: 0,
-            }}
-          />
         </Link>
 
         {/* Heading */}
-        <p
-          style={{
-            margin: "0 0 6px",
-            fontSize: "11px",
-            fontWeight: 600,
-            letterSpacing: "0.3em",
-            textTransform: "uppercase",
-            color: "rgba(240,240,245,0.4)",
-          }}
-        >
-          Welcome back
-        </p>
+        <div className="mt-8">
+          <p className="eyebrow">Chào mừng trở lại</p>
+          <h1 className="mt-2 font-display text-3xl font-semibold text-ink-strong sm:text-4xl">
+            Đăng nhập
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            Đăng nhập để tiếp tục mua sắm và theo dõi đơn hàng của bạn.
+          </p>
+        </div>
 
-        <h1
-          style={{
-            margin: "0 0 10px",
-            fontSize: "30px",
-            fontWeight: 700,
-            color: "#f0f0f5",
-            letterSpacing: "-0.02em",
-          }}
-        >
-          Đăng nhập
-        </h1>
-
-        <p
-          style={{
-            margin: "0 0 24px",
-            fontSize: "13px",
-            lineHeight: "1.7",
-            color: "rgba(240,240,245,0.45)",
-          }}
-        >
-          Đăng nhập để tiếp tục khám phá và mua sắm những sản phẩm thời trang
-          yêu thích.
-        </p>
-
-        {/* Thông báo đăng ký thành công */}
+        {/* Alerts */}
         {thongBao && (
-          <div
-            style={{
-              marginBottom: "16px",
-              padding: "12px 16px",
-              borderRadius: "8px",
-              background: "rgba(34,197,94,0.1)",
-              border: "1px solid rgba(34,197,94,0.3)",
-              fontSize: "13px",
-              color: "#4ade80",
-            }}
-          >
-            {thongBao}
-          </div>
+          <AlertBanner variant="success" message={thongBao} className="mt-6" />
         )}
-
-        {/* Lỗi */}
         {loi && (
-          <div
-            style={{
-              marginBottom: "16px",
-              padding: "12px 16px",
-              borderRadius: "8px",
-              background: "rgba(239,68,68,0.1)",
-              border: "1px solid rgba(239,68,68,0.3)",
-              fontSize: "13px",
-              color: "#f87171",
-            }}
-          >
-            {loi}
-          </div>
+          <AlertBanner
+            variant="error"
+            message={loi}
+            onClose={() => setLoi("")}
+            className="mt-6"
+          />
         )}
 
         {/* Form */}
-        <form onSubmit={xuLySubmit} style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
-          {/* Email */}
-          <div>
-            <label
-              htmlFor="email"
-              style={{
-                display: "block",
-                marginBottom: "8px",
-                fontSize: "12px",
-                fontWeight: 500,
-                letterSpacing: "0.08em",
-                color: "rgba(240,240,245,0.6)",
-                textTransform: "uppercase",
-              }}
-            >
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="example@gmail.com"
-              autoComplete="email"
-              required
-              style={{
-                width: "100%",
-                padding: "14px 16px",
-                background: "rgba(255,255,255,0.05)",
-                border: "1px solid rgba(255,255,255,0.1)",
-                borderRadius: "8px",
-                color: "#f0f0f5",
-                fontSize: "14px",
-                outline: "none",
-                boxSizing: "border-box",
-                transition: "border-color 0.2s, box-shadow 0.2s",
-              }}
-              onFocus={(e) => {
-                e.target.style.borderColor = "#a855f7";
-                e.target.style.boxShadow = "0 0 0 3px rgba(168,85,247,0.15)";
-              }}
-              onBlur={(e) => {
-                e.target.style.borderColor = "rgba(255,255,255,0.1)";
-                e.target.style.boxShadow = "none";
-              }}
-            />
-          </div>
+        <form onSubmit={xuLySubmit} className="mt-6 space-y-5">
+          <Input
+            id="email"
+            label="Email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="example@gmail.com"
+            autoComplete="email"
+            required
+          />
 
-          {/* Mật khẩu */}
           <div>
             <label
               htmlFor="matKhau"
-              style={{
-                display: "block",
-                marginBottom: "8px",
-                fontSize: "12px",
-                fontWeight: 500,
-                letterSpacing: "0.08em",
-                color: "rgba(240,240,245,0.6)",
-                textTransform: "uppercase",
-              }}
+              className="mb-1.5 block text-xs font-semibold tracking-wide text-ink-secondary"
             >
-              Mật khẩu
+              Mật khẩu<span className="ml-0.5 text-danger" aria-hidden="true">*</span>
             </label>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                background: "rgba(255,255,255,0.05)",
-                border: "1px solid rgba(255,255,255,0.1)",
-                borderRadius: "8px",
-                transition: "border-color 0.2s, box-shadow 0.2s",
-              }}
-              onFocus={(e) => {
-                e.currentTarget.style.borderColor = "#a855f7";
-                e.currentTarget.style.boxShadow = "0 0 0 3px rgba(168,85,247,0.15)";
-              }}
-              onBlur={(e) => {
-                e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)";
-                e.currentTarget.style.boxShadow = "none";
-              }}
-            >
+            <div className="relative">
               <input
                 id="matKhau"
                 type={hienMatKhau ? "text" : "password"}
@@ -321,110 +106,50 @@ export default function DangNhapPage() {
                 placeholder="Nhập mật khẩu"
                 autoComplete="current-password"
                 required
-                style={{
-                  flex: 1,
-                  padding: "14px 16px",
-                  background: "transparent",
-                  border: "none",
-                  color: "#f0f0f5",
-                  fontSize: "14px",
-                  outline: "none",
-                  minWidth: 0,
-                }}
+                className="field-control !pr-11"
               />
               <button
                 type="button"
-                onClick={() => setHienMatKhau(!hienMatKhau)}
-                style={{
-                  padding: "0 16px",
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                  fontSize: "12px",
-                  color: "rgba(240,240,245,0.4)",
-                  whiteSpace: "nowrap",
-                  transition: "color 0.2s",
-                }}
-                onMouseEnter={(e) => (e.target.style.color = "#a855f7")}
-                onMouseLeave={(e) => (e.target.style.color = "rgba(240,240,245,0.4)")}
+                onClick={() => setHienMatKhau((prev) => !prev)}
+                aria-label={hienMatKhau ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                aria-pressed={hienMatKhau}
+                className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-control text-muted transition-colors hover:bg-paper-dark hover:text-ink"
               >
-                {hienMatKhau ? "Ẩn" : "Hiện"}
+                {hienMatKhau ? (
+                  <EyeOff size={16} aria-hidden="true" />
+                ) : (
+                  <Eye size={16} aria-hidden="true" />
+                )}
               </button>
             </div>
           </div>
 
-          {/* Submit button */}
-          <button
+          <Button
             type="submit"
-            disabled={dangGui}
-            style={{
-              width: "100%",
-              padding: "15px 24px",
-              marginTop: "8px",
-              background: dangGui
-                ? "rgba(255,255,255,0.05)"
-                : "linear-gradient(135deg, #a855f7 0%, #7c3aed 50%, #6366f1 100%)",
-              border: "none",
-              borderRadius: "9999px",
-              color: dangGui ? "rgba(240,240,245,0.4)" : "#fff",
-              fontSize: "13px",
-              fontWeight: 700,
-              letterSpacing: "0.12em",
-              textTransform: "uppercase",
-              cursor: dangGui ? "not-allowed" : "pointer",
-              transition: "opacity 0.2s, transform 0.15s",
-              opacity: dangGui ? 0.6 : 1,
-              boxShadow: dangGui ? "none" : "0 0 28px rgba(168,85,247,0.4)",
-            }}
-            onMouseEnter={(e) => {
-              if (!dangGui) e.target.style.opacity = "0.9";
-            }}
-            onMouseLeave={(e) => {
-              if (!dangGui) e.target.style.opacity = "1";
-            }}
+            variant="primary"
+            size="large"
+            loading={dangGui}
+            className="w-full"
           >
-            {dangGui ? "Đang đăng nhập..." : "Đăng nhập →"}
-          </button>
+            <span>{dangGui ? "Đang đăng nhập..." : "Đăng nhập"}</span>
+            {!dangGui && <ArrowRight size={16} aria-hidden="true" />}
+          </Button>
         </form>
 
-        {/* Link đăng ký */}
-        <p
-          style={{
-            marginTop: "24px",
-            textAlign: "center",
-            fontSize: "13px",
-            color: "rgba(240,240,245,0.4)",
-          }}
-        >
+        <p className="mt-6 text-center text-sm text-muted">
           Chưa có tài khoản?{" "}
           <Link
             to="/dang-ky"
-            style={{
-              color: "#c084fc",
-              textDecoration: "none",
-              fontWeight: 600,
-              transition: "opacity 0.2s",
-            }}
-            onMouseEnter={(e) => (e.target.style.opacity = "0.75")}
-            onMouseLeave={(e) => (e.target.style.opacity = "1")}
+            className="font-semibold text-ink underline decoration-accent underline-offset-4 transition-colors hover:text-accent"
           >
             Đăng ký ngay
           </Link>
         </p>
 
-        {/* Footer copyright */}
-        <p
-          style={{
-            marginTop: "32px",
-            textAlign: "center",
-            fontSize: "11px",
-            color: "rgba(240,240,245,0.2)",
-            letterSpacing: "0.08em",
-          }}
-        >
+        <p className="mt-8 border-t border-line pt-5 text-center text-[11px] tracking-wider text-muted-light">
           © 2026 FASHIONSTORE. ALL RIGHTS RESERVED.
         </p>
-      </motion.div>
-    </motion.main>
+      </div>
+    </main>
   );
 }

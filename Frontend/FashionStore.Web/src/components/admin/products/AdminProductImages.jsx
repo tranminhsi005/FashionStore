@@ -10,6 +10,7 @@ import {
 } from "../../../services/adminImageService";
 
 import { layThongBaoLoi } from "../../../utils/apiError";
+import ConfirmModal from "../../common/ConfirmModal";
 
 // =============================================
 // CẤU HÌNH FILE ẢNH
@@ -89,6 +90,7 @@ export default function AdminProductImages({ sanPhamId }) {
   const [dangDatAnhChinhId, setDangDatAnhChinhId] = useState(null);
 
   const [dangXoaId, setDangXoaId] = useState(null);
+  const [anhCanXoa, setAnhCanXoa] = useState(null);
 
   const [loi, setLoi] = useState("");
 
@@ -304,34 +306,31 @@ export default function AdminProductImages({ sanPhamId }) {
   // XÓA ẢNH
   // =============================================
 
-  async function xuLyXoaAnh(anh) {
+  function xuLyXoaAnh(anh) {
     if (dangXoaId || dangDatAnhChinhId) {
       return;
     }
+    setAnhCanXoa(anh);
+  }
 
-    const dongY = window.confirm(
-      `Bạn có chắc chắn muốn xóa hình ảnh này${
-        anh.laAnhChinh ? " (đang là ảnh chính)" : ""
-      }?`,
-    );
-
-    if (!dongY) {
+  async function xacNhanXoaAnh() {
+    if (!anhCanXoa || dangXoaId || dangDatAnhChinhId) {
       return;
     }
 
+    const anh = anhCanXoa;
     setLoi("");
     setThongBao("");
     setDangXoaId(anh.id);
 
     try {
       await xoaAnhSanPhamAdmin(anh.id);
-
+      setAnhCanXoa(null);
       setThongBao(
         anh.laAnhChinh
-          ? "Đã xóa ảnh chính. Backend sẽ tự chọn ảnh thay thế nếu còn ảnh khác."
+          ? "Đã xóa ảnh chính. Hệ thống sẽ tự chọn ảnh thay thế nếu còn ảnh khác."
           : "Đã xóa hình ảnh sản phẩm.",
       );
-
       taiLaiDanhSach();
     } catch (error) {
       setLoi(layThongBaoLoi(error));
@@ -529,9 +528,9 @@ export default function AdminProductImages({ sanPhamId }) {
           <button
             type="submit"
             disabled={dangUpload || !file}
-            className="inline-flex items-center gap-2 bg-ink px-7 py-4 text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-ink-light disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-10 items-center gap-2 rounded-control bg-ink px-6 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <Upload size={15} />
+            <Upload size={15} aria-hidden="true" />
 
             {dangUpload ? "Đang upload..." : "Upload hình ảnh"}
           </button>
@@ -642,6 +641,20 @@ export default function AdminProductImages({ sanPhamId }) {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={Boolean(anhCanXoa)}
+        onClose={() => setAnhCanXoa(null)}
+        onConfirm={xacNhanXoaAnh}
+        title="Xóa hình ảnh sản phẩm?"
+        description={
+          anhCanXoa
+            ? `Bạn có chắc chắn muốn xóa hình ảnh này${anhCanXoa.laAnhChinh ? " (đang là ảnh chính)" : ""}?`
+            : ""
+        }
+        confirmLabel="Xóa hình ảnh"
+        loading={Boolean(dangXoaId)}
+      />
     </section>
   );
 }

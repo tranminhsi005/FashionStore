@@ -1,18 +1,19 @@
 import { useState } from "react";
-
 import { Link } from "react-router-dom";
-
+import { ArrowLeft, ArrowRight, Minus, Plus, ShoppingBag, Trash2, ImageOff } from "lucide-react";
 import { useCart } from "../../contexts/CartContext";
-
 import {
   capNhatSoLuong,
   xoaSanPhamKhoiGioHang,
   xoaTatCaGioHang,
 } from "../../services/cartService";
-
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
-
 import { layThongBaoLoi } from "../../utils/apiError";
+import Loading from "../../components/common/Loading";
+import AlertBanner from "../../components/common/AlertBanner";
+import EmptyState from "../../components/common/EmptyState";
+import Button from "../../components/common/Button";
+import ConfirmModal from "../../components/common/ConfirmModal";
 
 export default function CartPage() {
   const {
@@ -20,60 +21,38 @@ export default function CartPage() {
     dangTaiGioHang,
     loiTaiGioHang,
     capNhatGioHang,
-    taiGioHang
-    } = useCart();
+    taiGioHang,
+  } = useCart();
 
   const [dangXuLyId, setDangXuLyId] = useState(null);
-
   const [loi, setLoi] = useState("");
-
   const [thongBao, setThongBao] = useState("");
-
-  // =============================================
-  // CẬP NHẬT DỮ LIỆU GIỎ HÀNG
-  // =============================================
+  const [moXacNhanXoaTatCa, setMoXacNhanXoaTatCa] = useState(false);
 
   async function capNhatDuLieuSauApi(ketQua) {
-    // API trả về giỏ hàng mới
     if (ketQua && Array.isArray(ketQua.items)) {
       capNhatGioHang(ketQua);
     } else {
-      // Nếu API không trả body thì tải lại giỏ hàng
       await taiGioHang();
     }
   }
 
-  // =============================================
-  // CẬP NHẬT SỐ LƯỢNG
-  // =============================================
-
   async function xuLyCapNhatSoLuong(item, soLuongMoi) {
-    if (dangXuLyId !== null) {
-      return;
-    }
+    if (dangXuLyId !== null || soLuongMoi < 1) return;
 
-    if (soLuongMoi < 1) {
-      return;
-    }
-
-    // Không cho tăng vượt tồn kho đã biết
     if (soLuongMoi > item.soLuongTon) {
       setLoi(
         `Sản phẩm "${item.tenSanPham}" chỉ còn ${item.soLuongTon} sản phẩm trong kho.`,
       );
-
       return;
     }
 
     setLoi("");
-
     setThongBao("");
-
     setDangXuLyId(item.id);
 
     try {
       const ketQua = await capNhatSoLuong(item.id, soLuongMoi);
-
       await capNhatDuLieuSauApi(ketQua);
     } catch (error) {
       setLoi(layThongBaoLoi(error));
@@ -82,26 +61,16 @@ export default function CartPage() {
     }
   }
 
-  // =============================================
-  // XÓA MỘT SẢN PHẨM
-  // =============================================
-
   async function xuLyXoaSanPham(item) {
-    if (dangXuLyId !== null) {
-      return;
-    }
+    if (dangXuLyId !== null) return;
 
     setLoi("");
-
     setThongBao("");
-
     setDangXuLyId(item.id);
 
     try {
       const ketQua = await xoaSanPhamKhoiGioHang(item.id);
-
       await capNhatDuLieuSauApi(ketQua);
-
       setThongBao(`Đã xóa "${item.tenSanPham}" khỏi giỏ hàng.`);
     } catch (error) {
       setLoi(layThongBaoLoi(error));
@@ -110,33 +79,18 @@ export default function CartPage() {
     }
   }
 
-  // =============================================
-  // XÓA TOÀN BỘ GIỎ HÀNG
-  // =============================================
-
-  async function xuLyXoaTatCa() {
-    if (dangXuLyId !== null) {
-      return;
-    }
-
-    const dongY = window.confirm("Bạn có chắc chắn muốn xóa toàn bộ giỏ hàng?");
-
-    if (!dongY) {
-      return;
-    }
+  async function xacNhanXoaTatCa() {
+    if (dangXuLyId !== null) return;
 
     setLoi("");
-
     setThongBao("");
-
     setDangXuLyId("tat-ca");
 
     try {
       const ketQua = await xoaTatCaGioHang();
-
       await capNhatDuLieuSauApi(ketQua);
-
       setThongBao("Đã xóa toàn bộ giỏ hàng.");
+      setMoXacNhanXoaTatCa(false);
     } catch (error) {
       setLoi(layThongBaoLoi(error));
     } finally {
@@ -144,302 +98,213 @@ export default function CartPage() {
     }
   }
 
-  // =============================================
-  // ĐANG TẢI GIỎ HÀNG
-  // =============================================
-
   if (dangTaiGioHang) {
     return (
-      <main className="flex min-h-[70vh] items-center justify-center bg-[#060608] text-[#f0f0f5]">
-        <div className="text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-white/10 border-t-purple-500"></div>
-
-          <p className="mt-4 text-sm text-purple-300/60">Đang tải giỏ hàng...</p>
-        </div>
-      </main>
+      <div className="container-shell py-20">
+        <Loading label="Đang tải giỏ hàng..." />
+      </div>
     );
   }
-
-  // =============================================
-  // LỖI TẢI GIỎ HÀNG
-  // =============================================
 
   if (!gioHang && loiTaiGioHang) {
     return (
-      <main className="flex min-h-[70vh] flex-col items-center justify-center bg-[#060608] px-5 text-center text-[#f0f0f5]">
-        <h2 className="text-2xl font-bold">Không thể tải giỏ hàng</h2>
-
-        <p className="mt-3 text-sm text-white/50">{loiTaiGioHang}</p>
-
-        <button
-          type="button"
-          onClick={function () {
-            taiGioHang().catch(() => {});
-          }}
-          className="mt-6 rounded-full border border-purple-500/50 bg-purple-500/10 px-7 py-3 text-xs font-semibold uppercase tracking-widest text-purple-300 transition-all hover:bg-purple-600 hover:text-white hover:shadow-[0_0_25px_rgba(168,85,247,0.4)]"
-        >
-          Thử tải lại
-        </button>
-      </main>
+      <div className="container-shell py-20">
+        <EmptyState
+          icon={ShoppingBag}
+          title="Không thể tải giỏ hàng"
+          description={loiTaiGioHang}
+          action={
+            <Button
+              variant="primary"
+              onClick={() => {
+                taiGioHang().catch(() => {});
+              }}
+            >
+              Thử tải lại
+            </Button>
+          }
+        />
+      </div>
     );
   }
 
-  // =============================================
-  // DỮ LIỆU GIỎ HÀNG
-  // =============================================
-
   const items = gioHang?.items || [];
-
   const dangCoSanPham = items.length > 0;
 
-  // =============================================
-  // GIAO DIỆN
-  // =============================================
-
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#060608] text-[#f0f0f5]">
-      {/* Top purple aurora glow */}
-      <div className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 h-[450px] w-full max-w-5xl bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.18)_0%,transparent_70%)] blur-[100px]" />
-      <div className="pointer-events-none absolute -bottom-40 -left-40 h-[600px] w-[600px] rounded-full bg-[rgba(139,92,246,0.1)] blur-[140px]" />
-
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 py-12 sm:px-8 lg:px-12">
+    <div className="bg-paper py-10 md:py-14">
+      <div className="container-shell">
         {/* BREADCRUMB */}
-
-        <div className="mb-8 flex items-center gap-2 text-xs text-white/40">
-          <Link to="/" className="transition-colors hover:text-purple-400">
+        <nav
+          aria-label="Đường dẫn"
+          className="mb-6 flex items-center gap-2 text-xs text-muted"
+        >
+          <Link to="/" className="transition-colors hover:text-ink">
             Trang chủ
           </Link>
+          <span aria-hidden="true">/</span>
+          <span className="font-medium text-ink">Giỏ hàng</span>
+        </nav>
 
-          <span>/</span>
-
-          <span className="text-white/80">Giỏ hàng</span>
-        </div>
-
-        {/* TIÊU ĐỀ */}
-
-        <div className="mb-10 border-b border-white/10 pb-8">
-          <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-purple-500/30 bg-purple-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-purple-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-pulse" />
-            Your selection
+        {/* HEADER */}
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+          <div>
+            <p className="eyebrow">Lựa chọn của bạn</p>
+            <h1 className="section-heading mt-2">Giỏ hàng</h1>
+          </div>
+          <p className="text-sm text-muted tabular-nums">
+            <strong className="font-semibold text-ink">
+              {gioHang?.tongSoLuong || 0}
+            </strong>{" "}
+            sản phẩm
           </p>
-
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
-              Giỏ hàng
-            </h1>
-
-            <p className="text-sm text-purple-300/60">
-              {gioHang?.tongSoLuong || 0} sản phẩm
-            </p>
-          </div>
         </div>
 
-        {/* THÔNG BÁO LỖI */}
-
+        {/* ALERTS */}
         {loi && (
-          <div className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-500/30 bg-red-950/40 px-5 py-4 text-sm text-red-300 backdrop-blur-md">
-            <span>{loi}</span>
-
-            <button
-              type="button"
-              onClick={() => setLoi("")}
-              className="shrink-0 font-semibold"
-            >
-              ✕
-            </button>
-          </div>
+          <AlertBanner
+            variant="error"
+            message={loi}
+            onClose={() => setLoi("")}
+            className="mb-6"
+          />
         )}
-
-        {/* THÔNG BÁO THÀNH CÔNG */}
-
         {thongBao && (
-          <div className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-emerald-500/30 bg-emerald-950/40 px-5 py-4 text-sm text-emerald-300 backdrop-blur-md">
-            <span>{thongBao}</span>
-
-            <button
-              type="button"
-              onClick={() => setThongBao("")}
-              className="shrink-0 font-semibold"
-            >
-              ✕
-            </button>
-          </div>
+          <AlertBanner
+            variant="success"
+            message={thongBao}
+            onClose={() => setThongBao("")}
+            className="mb-6"
+          />
         )}
 
-        {/* =================================
-                    GIỎ HÀNG TRỐNG
-                ================================= */}
-
+        {/* EMPTY CART */}
         {!dangCoSanPham && (
-          <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#0c0a14]/80 p-12 text-center backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
-            <div className="text-7xl font-extralight text-purple-500/30">0</div>
-
-            <h2 className="mt-6 text-2xl font-bold text-white">Giỏ hàng đang trống</h2>
-
-            <p className="mt-3 max-w-sm text-sm leading-7 text-white/50">
-              Bạn chưa thêm sản phẩm nào vào giỏ hàng. Hãy khám phá bộ sưu tập
-              của FashionStore.
-            </p>
-
-            <Link
-              to="/san-pham"
-              className="mt-8 rounded-full border border-purple-500/50 bg-gradient-to-r from-purple-600 to-indigo-600 px-8 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-white shadow-[0_0_25px_rgba(168,85,247,0.4)] transition-all hover:scale-105 hover:shadow-[0_0_35px_rgba(168,85,247,0.6)]"
-            >
-              Tiếp tục mua sắm
-            </Link>
-          </div>
+          <EmptyState
+            icon={ShoppingBag}
+            title="Giỏ hàng đang trống"
+            description="Bạn chưa thêm sản phẩm nào vào giỏ hàng. Hãy khám phá bộ sưu tập mới nhất của FashionStore."
+            action={
+              <Link
+                to="/san-pham"
+                className="inline-flex h-11 items-center gap-2 rounded-control bg-ink px-6 text-sm font-medium text-white hover:bg-primary-hover"
+              >
+                <span>Khám phá sản phẩm</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            }
+          />
         )}
 
-        {/* =================================
-                    DANH SÁCH SẢN PHẨM
-                ================================= */}
-
+        {/* CART CONTENT */}
         {dangCoSanPham && (
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_360px]">
-            {/* DANH SÁCH */}
-
-            <section>
-              {/* TIÊU ĐỀ CỘT */}
-
-              <div className="mb-5 hidden grid-cols-[minmax(0,1fr)_120px_130px] gap-5 border-b border-white/10 pb-4 text-[10px] font-semibold uppercase tracking-widest text-purple-400 sm:grid">
+          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+            {/* ITEMS */}
+            <section className="surface-card overflow-hidden">
+              <div className="hidden grid-cols-[minmax(0,1fr)_130px_130px] gap-4 border-b border-line bg-paper-dark/60 px-6 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted sm:grid">
                 <span>Sản phẩm</span>
-
                 <span className="text-center">Số lượng</span>
-
                 <span className="text-right">Thành tiền</span>
               </div>
 
-              {/* CÁC DÒNG SẢN PHẨM */}
-
-              <div className="divide-y divide-white/10">
-                {items.map(function (item) {
+              <div className="divide-y divide-line">
+                {items.map((item) => {
                   const dangXuLy =
                     dangXuLyId === item.id || dangXuLyId === "tat-ca";
 
                   return (
                     <article
                       key={item.id}
-                      className="grid grid-cols-1 gap-5 py-6 sm:grid-cols-[minmax(0,1fr)_120px_130px] sm:items-center"
+                      className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_130px_130px] sm:items-center sm:px-6"
                     >
-                      {/* THÔNG TIN SẢN PHẨM */}
-
                       <div className="flex min-w-0 gap-4">
                         <Link
                           to={`/san-pham/${item.slug}`}
-                          className="h-32 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#0c0a14] sm:h-40 sm:w-28"
+                          className="h-28 w-20 shrink-0 overflow-hidden rounded-control border border-line bg-paper-dark sm:h-32 sm:w-24"
                         >
                           {item.duongDanAnh ? (
                             <img
                               src={item.duongDanAnh}
                               alt={item.tenSanPham}
-                              className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                              className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                             />
                           ) : (
-                            <div className="flex h-full items-center justify-center text-xs text-white/30">
-                              No image
+                            <div className="flex h-full items-center justify-center text-muted-light">
+                              <ImageOff size={18} aria-hidden="true" />
                             </div>
                           )}
                         </Link>
 
-                        <div className="flex min-w-0 flex-col items-start">
-                          {/* TÊN SẢN PHẨM */}
-
+                        <div className="flex min-w-0 flex-1 flex-col">
                           <Link
                             to={`/san-pham/${item.slug}`}
-                            className="line-clamp-2 text-sm font-semibold text-white transition-colors hover:text-purple-400"
+                            className="line-clamp-2 text-sm font-semibold text-ink-strong transition-colors hover:text-accent"
                           >
                             {item.tenSanPham}
                           </Link>
 
-                          {/* SKU */}
-
-                          <p className="mt-2 text-xs text-white/40">
+                          <p className="mt-1 font-mono text-[11px] text-muted">
                             SKU: {item.sku}
                           </p>
 
-                          {/* SIZE VÀ MÀU */}
-
-                          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-white/60">
-                            {item.tenKichCo && (
-                              <span>Size: {item.tenKichCo}</span>
-                            )}
-
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                            {item.tenKichCo && <span>Size: {item.tenKichCo}</span>}
                             {item.tenMauSac && (
-                              <span>Màu: {item.tenMauSac}</span>
+                              <span className="inline-flex items-center gap-1.5">
+                                {item.maHex && (
+                                  <span
+                                    className="h-3 w-3 rounded-full border border-line-strong"
+                                    style={{ backgroundColor: item.maHex }}
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                <span>{item.tenMauSac}</span>
+                              </span>
                             )}
                           </div>
 
-                          {/* MÀU SẮC */}
-
-                          {item.maHex && (
-                            <div className="mt-3 flex items-center gap-2">
-                              <span
-                                className="h-4 w-4 rounded-full border border-white/20"
-                                style={{
-                                  backgroundColor: item.maHex,
-                                }}
-                              />
-
-                              <span className="text-[10px] text-white/50">
-                                {item.tenMauSac}
-                              </span>
-                            </div>
-                          )}
-
-                          {/* GIÁ TRÊN MOBILE */}
-
-                          <p className="mt-4 text-sm font-semibold text-purple-400 sm:hidden">
-                            {dinhDangTienVietNam(item.giaBan)}
+                          <p className="mt-2 text-sm font-semibold text-ink-strong tabular-nums sm:hidden">
+                            {dinhDangTienVietNam(item.thanhTien)}
                           </p>
 
-                          {/* TÌNH TRẠNG */}
-
                           {!item.conTheMua && (
-                            <p className="mt-3 text-xs font-medium text-red-400">
+                            <p className="mt-2 text-xs font-medium text-danger">
                               Sản phẩm hiện không thể mua
                             </p>
                           )}
-
-                          {/* XÓA SẢN PHẨM */}
 
                           <button
                             type="button"
                             disabled={dangXuLy}
                             onClick={() => xuLyXoaSanPham(item)}
-                            className="mt-auto pt-4 text-xs text-white/40 underline underline-offset-4 transition-colors hover:text-red-400 disabled:opacity-40"
+                            className="mt-auto inline-flex w-fit items-center gap-1 pt-3 text-xs font-medium text-muted transition-colors hover:text-danger disabled:opacity-40"
                           >
-                            {dangXuLy ? "Đang xử lý..." : "Xóa sản phẩm"}
+                            <Trash2 size={13} aria-hidden="true" />
+                            <span>{dangXuLy ? "Đang xử lý..." : "Xóa"}</span>
                           </button>
                         </div>
                       </div>
 
-                      {/* SỐ LƯỢNG */}
-
+                      {/* QUANTITY */}
                       <div className="flex items-center justify-start sm:justify-center">
-                        <div className="flex items-center rounded-xl border border-white/15 bg-white/[0.04]">
-                          {/* GIẢM */}
-
+                        <div className="inline-flex items-center rounded-control border border-line-strong bg-surface">
                           <button
                             type="button"
+                            aria-label={`Giảm số lượng ${item.tenSanPham}`}
                             disabled={dangXuLy || item.soLuong <= 1}
                             onClick={() =>
                               xuLyCapNhatSoLuong(item, item.soLuong - 1)
                             }
-                            className="px-3 py-2 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                            className="grid h-8 w-8 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:opacity-35"
                           >
-                            −
+                            <Minus size={14} aria-hidden="true" />
                           </button>
-
-                          {/* SỐ LƯỢNG HIỆN TẠI */}
-
-                          <span className="min-w-10 text-center text-sm font-semibold text-white">
+                          <span className="min-w-9 text-center text-sm font-semibold text-ink tabular-nums">
                             {item.soLuong}
                           </span>
-
-                          {/* TĂNG */}
-
                           <button
                             type="button"
+                            aria-label={`Tăng số lượng ${item.tenSanPham}`}
                             disabled={
                               dangXuLy ||
                               !item.conTheMua ||
@@ -448,22 +313,20 @@ export default function CartPage() {
                             onClick={() =>
                               xuLyCapNhatSoLuong(item, item.soLuong + 1)
                             }
-                            className="px-3 py-2 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                            className="grid h-8 w-8 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:opacity-35"
                           >
-                            +
+                            <Plus size={14} aria-hidden="true" />
                           </button>
                         </div>
                       </div>
 
-                      {/* THÀNH TIỀN */}
-
+                      {/* SUBTOTAL */}
                       <div className="hidden text-right sm:block">
-                        <p className="text-sm font-bold text-purple-300">
+                        <p className="text-sm font-bold text-ink-strong tabular-nums">
                           {dinhDangTienVietNam(item.thanhTien)}
                         </p>
-
                         {item.giaNiemYet && item.giaNiemYet > item.giaBan && (
-                          <p className="mt-1 text-xs text-white/40 line-through">
+                          <p className="mt-1 text-xs text-muted-light line-through tabular-nums">
                             {dinhDangTienVietNam(
                               item.giaNiemYet * item.soLuong,
                             )}
@@ -475,105 +338,84 @@ export default function CartPage() {
                 })}
               </div>
 
-              {/* =================================
-                                HÀNH ĐỘNG GIỎ HÀNG
-                            ================================= */}
-
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-                {/* TIẾP TỤC MUA SẮM */}
-
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line bg-paper-dark/40 px-6 py-4">
                 <Link
                   to="/san-pham"
-                  className="text-xs font-semibold uppercase tracking-widest text-white/60 underline underline-offset-4 transition-colors hover:text-purple-400"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:text-ink"
                 >
-                  ← Tiếp tục mua sắm
+                  <ArrowLeft size={14} aria-hidden="true" />
+                  <span>Tiếp tục mua sắm</span>
                 </Link>
-
-                {/* XÓA TOÀN BỘ */}
 
                 <button
                   type="button"
                   disabled={dangXuLyId !== null}
-                  onClick={xuLyXoaTatCa}
-                  className="text-xs text-red-400 underline underline-offset-4 transition-colors hover:text-red-300 disabled:opacity-40"
+                  onClick={() => setMoXacNhanXoaTatCa(true)}
+                  className="text-xs font-medium text-danger underline underline-offset-4 transition-opacity hover:opacity-80 disabled:opacity-40"
                 >
                   Xóa toàn bộ giỏ hàng
                 </button>
               </div>
             </section>
 
-            {/* =================================
-                            TÓM TẮT ĐƠN HÀNG
-                        ================================= */}
+            {/* SUMMARY */}
+            <aside className="surface-card p-6 sm:p-7 lg:sticky lg:top-28">
+              <p className="eyebrow">Tóm tắt đơn hàng</p>
+              <h2 className="mt-2 font-display text-2xl font-semibold text-ink-strong">
+                Chi tiết thanh toán
+              </h2>
 
-            <aside className="h-fit rounded-2xl border border-white/10 bg-[#0c0a14]/80 p-6 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] sm:p-8">
-              <p className="inline-flex items-center gap-2 rounded-full border border-purple-500/30 bg-purple-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-purple-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-pulse" />
-                Order summary
-              </p>
-
-              <h2 className="mt-3 text-2xl font-bold text-white">Tóm tắt giỏ hàng</h2>
-
-              {/* THÔNG TIN */}
-
-              <div className="mt-8 space-y-5 border-b border-white/10 pb-6">
-                {/* SỐ LƯỢNG */}
-
-                <div className="flex justify-between gap-4 text-sm">
-                  <span className="text-white/50">Số lượng</span>
-
-                  <span className="font-medium text-white">
+              <div className="mt-6 space-y-3.5 border-b border-line pb-5 text-sm">
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted">Số lượng</span>
+                  <span className="font-medium text-ink tabular-nums">
                     {gioHang.tongSoLuong} sản phẩm
                   </span>
                 </div>
-
-                {/* TẠM TÍNH */}
-
-                <div className="flex justify-between gap-4 text-sm">
-                  <span className="text-white/50">Tạm tính</span>
-
-                  <span className="font-semibold text-white">
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted">Tạm tính</span>
+                  <span className="font-semibold text-ink tabular-nums">
                     {dinhDangTienVietNam(gioHang.tongTien)}
                   </span>
                 </div>
-
-                {/* PHÍ VẬN CHUYỂN */}
-
-                <div className="flex justify-between gap-4 text-sm">
-                  <span className="text-white/50">Phí vận chuyển</span>
-
-                  <span className="font-medium text-white/70">Tính tại bước thanh toán</span>
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted">Phí vận chuyển</span>
+                  <span className="text-muted">Tính tại bước thanh toán</span>
                 </div>
               </div>
 
-              {/* TỔNG CỘNG */}
-
-              <div className="flex items-center justify-between gap-4 py-6">
-                <span className="text-sm font-semibold text-white">Tổng cộng</span>
-
-                <span className="text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-300 via-fuchsia-300 to-indigo-300">
+              <div className="flex items-baseline justify-between gap-4 py-5">
+                <span className="text-sm font-semibold text-ink">Tổng cộng</span>
+                <span className="text-xl font-bold text-ink-strong tabular-nums">
                   {dinhDangTienVietNam(gioHang.tongTien)}
                 </span>
               </div>
 
-              {/* THANH TOÁN */}
+              <Link
+                to="/thanh-toan"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-control bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+              >
+                <span>Tiến hành thanh toán</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
 
-              <div className="border-t border-white/10 pt-6">
-                <Link
-                  to="/thanh-toan"
-                  className="block w-full rounded-full border border-purple-500/50 bg-gradient-to-r from-purple-600 via-fuchsia-600 to-indigo-600 px-6 py-4 text-center text-xs font-bold uppercase tracking-[0.15em] text-white shadow-[0_0_25px_rgba(168,85,247,0.4)] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(168,85,247,0.6)]"
-                >
-                  Tiến hành thanh toán →
-                </Link>
-
-                <p className="mt-3 text-center text-xs leading-6 text-white/40">
-                  Thanh toán tiền mặt khi nhận hàng (COD).
-                </p>
-              </div>
+              <p className="mt-3 text-center text-xs text-muted">
+                Hỗ trợ thanh toán tiền mặt khi nhận hàng (COD).
+              </p>
             </aside>
           </div>
         )}
       </div>
-    </main>
+
+      <ConfirmModal
+        isOpen={moXacNhanXoaTatCa}
+        onClose={() => setMoXacNhanXoaTatCa(false)}
+        onConfirm={xacNhanXoaTatCa}
+        title="Xóa toàn bộ giỏ hàng?"
+        description="Tất cả sản phẩm hiện có trong giỏ hàng của bạn sẽ bị xóa và không thể hoàn tác."
+        confirmLabel="Xóa tất cả"
+        loading={dangXuLyId === "tat-ca"}
+      />
+    </div>
   );
 }
