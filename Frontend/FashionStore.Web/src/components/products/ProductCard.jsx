@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ImageOff } from "lucide-react";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
+import { Tilt3DCard } from "../ui";
 
 export default function ProductCard({ sanPham }) {
   const giaThapNhat = Number(sanPham.giaThapNhat || 0);
@@ -11,76 +12,86 @@ export default function ProductCard({ sanPham }) {
       : `${dinhDangTienVietNam(giaThapNhat)} – ${dinhDangTienVietNam(giaCaoNhat)}`;
 
   return (
-    <Link
-      to={`/san-pham/${sanPham.slug}`}
-      className="group flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-line-strong hover:shadow-card"
-    >
-      <article className="flex h-full flex-col">
-        <div className="relative aspect-[3/4] overflow-hidden bg-paper-dark">
-          {sanPham.duongDanAnhChinh ? (
-            <img
-              src={sanPham.duongDanAnhChinh}
-              alt={sanPham.ten}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-              onError={(event) => {
-                event.currentTarget.style.opacity = "0";
-              }}
-            />
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
-              <ImageOff size={24} strokeWidth={1.4} aria-hidden="true" />
-              <span className="text-[11px] uppercase tracking-[0.14em]">
-                Chưa có hình ảnh
+    <Tilt3DCard maxTilt={6} className="rounded-card">
+      <Link
+        to={`/san-pham/${sanPham.slug}`}
+        style={{ transformStyle: "preserve-3d" }}
+        className="group flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface transition-shadow duration-300 hover:border-line-strong hover:shadow-elevated"
+      >
+        <article className="flex h-full flex-col">
+          <div className="relative aspect-[3/4] overflow-hidden bg-paper-dark">
+            {sanPham.duongDanAnhChinh ? (
+              <img
+                src={sanPham.duongDanAnhChinh}
+                alt={sanPham.ten}
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                onError={(event) => {
+                  event.currentTarget.style.opacity = "0";
+                }}
+              />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
+                <ImageOff size={24} strokeWidth={1.4} aria-hidden="true" />
+                <span className="text-[11px] uppercase tracking-[0.14em]">
+                  Chưa có hình ảnh
+                </span>
+              </div>
+            )}
+
+            <div className="absolute left-3 top-3 flex flex-col gap-1.5">
+              {sanPham.noiBat && (
+                <span className="rounded-full bg-ink px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white shadow-subtle">
+                  Nổi bật
+                </span>
+              )}
+              {!sanPham.conHang && (
+                <span className="rounded-full border border-line bg-surface/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted backdrop-blur-xs">
+                  Hết hàng
+                </span>
+              )}
+            </div>
+
+            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-1.5 rounded-control bg-surface/95 py-2 text-xs font-semibold text-ink opacity-0 shadow-subtle backdrop-blur-xs transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+              <span>Xem chi tiết</span>
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </div>
+          </div>
+
+          <div
+            style={{ transform: "translateZ(12px)" }}
+            className="flex flex-1 flex-col p-4"
+          >
+            <div className="flex items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
+              <span className="truncate">
+                {sanPham.tenThuongHieu || "FashionStore"}
+              </span>
+              {sanPham.tenDanhMuc && (
+                <span className="truncate text-muted-light">
+                  {sanPham.tenDanhMuc}
+                </span>
+              )}
+            </div>
+
+            <h3 className="mt-1.5 line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-ink transition-colors group-hover:text-accent">
+              {sanPham.ten}
+            </h3>
+
+            <div className="mt-auto flex items-baseline justify-between gap-2 pt-3">
+              <p className="text-sm font-bold text-ink-strong tabular-nums">
+                {hienThiGia}
+              </p>
+              <span
+                className={`shrink-0 text-[11px] font-medium ${
+                  sanPham.conHang ? "text-success" : "text-danger"
+                }`}
+              >
+                {sanPham.conHang ? "Còn hàng" : "Hết hàng"}
               </span>
             </div>
-          )}
-
-          <div className="absolute left-3 top-3 flex flex-col gap-1.5">
-            {sanPham.noiBat && (
-              <span className="rounded-full bg-ink px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
-                Nổi bật
-              </span>
-            )}
-            {!sanPham.conHang && (
-              <span className="rounded-full border border-line bg-surface/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted backdrop-blur-xs">
-                Hết hàng
-              </span>
-            )}
           </div>
-
-          <div className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-1.5 rounded-control bg-surface/95 py-2 text-xs font-semibold text-ink opacity-0 shadow-subtle backdrop-blur-xs transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
-            <span>Xem chi tiết</span>
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </div>
-        </div>
-
-        <div className="flex flex-1 flex-col p-4">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
-            <span className="truncate">{sanPham.tenThuongHieu || "FashionStore"}</span>
-            {sanPham.tenDanhMuc && (
-              <span className="truncate text-muted-light">{sanPham.tenDanhMuc}</span>
-            )}
-          </div>
-
-          <h3 className="mt-1.5 line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-ink transition-colors group-hover:text-accent">
-            {sanPham.ten}
-          </h3>
-
-          <div className="mt-auto flex items-baseline justify-between gap-2 pt-3">
-            <p className="text-sm font-bold text-ink-strong tabular-nums">
-              {hienThiGia}
-            </p>
-            <span
-              className={`shrink-0 text-[11px] font-medium ${
-                sanPham.conHang ? "text-success" : "text-danger"
-              }`}
-            >
-              {sanPham.conHang ? "Còn hàng" : "Hết hàng"}
-            </span>
-          </div>
-        </div>
-      </article>
-    </Link>
+        </article>
+      </Link>
+    </Tilt3DCard>
   );
 }

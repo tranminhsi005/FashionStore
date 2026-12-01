@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { huyDonHang } from "../../services/orderService";
 import { layThongBaoLoi } from "../../utils/apiError";
 import AlertBanner from "../common/AlertBanner";
 import Button from "../common/Button";
 
 export default function CancelOrderSection({ donHangId, onHuyThanhCong }) {
+  const reduceMotion = useReducedMotion();
   const [hienForm, setHienForm] = useState(false);
   const [lyDoHuy, setLyDoHuy] = useState("");
   const [dangHuy, setDangHuy] = useState(false);
@@ -77,8 +79,17 @@ export default function CancelOrderSection({ donHangId, onHuyThanhCong }) {
         />
       )}
 
-      {hienForm && (
-        <form onSubmit={xuLyHuyDon} className="mt-5 border-t border-line pt-5">
+      <AnimatePresence initial={false}>
+        {hienForm && (
+          <motion.form
+            key="cancel-order-form"
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: -6 }}
+            animate={{ opacity: 1, height: "auto", y: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: -6 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            onSubmit={xuLyHuyDon}
+            className="mt-5 overflow-hidden border-t border-line pt-5"
+          >
           <label
             htmlFor="lyDoHuyDon"
             className="mb-1.5 block text-xs font-semibold text-ink-secondary"
@@ -121,8 +132,9 @@ export default function CancelOrderSection({ donHangId, onHuyThanhCong }) {
               Đóng
             </Button>
           </div>
-        </form>
-      )}
+          </motion.form>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

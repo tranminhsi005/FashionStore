@@ -1,4 +1,3 @@
-import { Outlet } from "react-router-dom";
 import AdminSidebar from "./AdminSidebar";
 import AdminHeader from "./AdminHeader";
 import { PageMotion } from "../ui";
@@ -11,9 +10,7 @@ function AdminLayout() {
         <AdminHeader />
         <main className="flex-1 p-4 md:p-7 lg:p-8">
           <div className="mx-auto w-full max-w-[1440px]">
-            <PageMotion>
-              <Outlet />
-            </PageMotion>
+            <PageMotion />
           </div>
         </main>
       </div>

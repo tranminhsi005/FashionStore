@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Minus, Plus, ShoppingBag, ImageOff } from "lucide-react";
+import { Tilt3DCard } from "../../components/ui";
 import { layChiTietSanPham } from "../../services/productService";
 import { themVaoGioHang } from "../../services/cartService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
@@ -16,6 +18,7 @@ export default function ProductDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const reduceMotion = useReducedMotion();
   const { daDangNhap, coVaiTro } = useAuth();
   const { capNhatGioHang } = useCart();
 
@@ -250,20 +253,35 @@ export default function ProductDetailPage() {
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-14">
           {/* GALLERY */}
           <section aria-label="Hình ảnh sản phẩm">
-            <div className="aspect-[4/5] overflow-hidden rounded-card border border-line bg-paper-dark">
-              {anhDangChon ? (
-                <img
-                  src={anhDangChon}
-                  alt={sanPham.ten}
-                  className="h-full w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
-                />
-              ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
-                  <ImageOff size={28} strokeWidth={1.4} aria-hidden="true" />
-                  <span className="text-sm">Chưa có hình ảnh sản phẩm</span>
-                </div>
-              )}
-            </div>
+            <Tilt3DCard maxTilt={4} glare={false} className="rounded-card">
+              <div className="relative aspect-[4/5] overflow-hidden rounded-card border border-line bg-paper-dark shadow-card">
+                <AnimatePresence mode="wait">
+                  {anhDangChon ? (
+                    <motion.img
+                      key={anhDangChon}
+                      src={anhDangChon}
+                      alt={sanPham.ten}
+                      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 1.03 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+                      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <motion.div
+                      key="no-image"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="flex h-full flex-col items-center justify-center gap-2 text-muted-light"
+                    >
+                      <ImageOff size={28} strokeWidth={1.4} aria-hidden="true" />
+                      <span className="text-sm">Chưa có hình ảnh sản phẩm</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </Tilt3DCard>
 
             {anhSanPhams.length > 1 && (
               <div className="mt-4 grid grid-cols-5 gap-3">

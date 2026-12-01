@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Reveal, Tilt3DCard } from "../../components/ui";
 
 const primaryModules = [
   {
@@ -92,43 +93,50 @@ function DashboardPage() {
         </h2>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {primaryModules.map((item) => {
+          {primaryModules.map((item, index) => {
             const Icon = item.icon;
             return (
-              <Link
-                key={item.title}
-                to={item.href}
-                className="group surface-card flex flex-col justify-between p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-ink hover:shadow-card"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="grid h-10 w-10 place-items-center rounded-control border border-line bg-paper-dark text-ink transition-colors group-hover:border-accent/40 group-hover:text-accent">
-                      <Icon size={19} aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
-                      {item.tag}
-                    </span>
-                  </div>
+              <Reveal key={item.title} delay={index * 0.06} className="h-full">
+                <Tilt3DCard maxTilt={5.5} className="rounded-card">
+                  <Link
+                    to={item.href}
+                    style={{ transformStyle: "preserve-3d" }}
+                    className="group surface-card flex h-full flex-col justify-between p-5 transition-shadow duration-200 hover:border-ink hover:shadow-elevated"
+                  >
+                    <div style={{ transform: "translateZ(14px)" }}>
+                      <div className="flex items-center justify-between">
+                        <span className="grid h-10 w-10 place-items-center rounded-control border border-line bg-paper-dark text-ink transition-colors group-hover:border-accent/40 group-hover:text-accent">
+                          <Icon size={19} aria-hidden="true" />
+                        </span>
+                        <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
+                          {item.tag}
+                        </span>
+                      </div>
 
-                  <div className="mt-5 flex items-center justify-between gap-2">
-                    <h3 className="font-display text-2xl font-semibold text-ink-strong">
-                      {item.title}
-                    </h3>
-                    <ArrowUpRight
-                      size={16}
-                      aria-hidden="true"
-                      className="text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
-                    />
-                  </div>
-                  <p className="mt-2 text-xs leading-relaxed text-muted">
-                    {item.description}
-                  </p>
-                </div>
+                      <div className="mt-5 flex items-center justify-between gap-2">
+                        <h3 className="font-display text-2xl font-semibold text-ink-strong">
+                          {item.title}
+                        </h3>
+                        <ArrowUpRight
+                          size={16}
+                          aria-hidden="true"
+                          className="text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
+                        />
+                      </div>
+                      <p className="mt-2 text-xs leading-relaxed text-muted">
+                        {item.description}
+                      </p>
+                    </div>
 
-                <div className="mt-5 border-t border-line pt-3 text-xs font-semibold text-ink group-hover:text-accent">
-                  Mở phân hệ →
-                </div>
-              </Link>
+                    <div
+                      style={{ transform: "translateZ(10px)" }}
+                      className="mt-5 border-t border-line pt-3 text-xs font-semibold text-ink group-hover:text-accent"
+                    >
+                      Mở phân hệ →
+                    </div>
+                  </Link>
+                </Tilt3DCard>
+              </Reveal>
             );
           })}
         </div>

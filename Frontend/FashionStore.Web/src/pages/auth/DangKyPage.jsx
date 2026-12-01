@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { layThongBaoLoi } from "../../utils/apiError";
 import AlertBanner from "../../components/common/AlertBanner";
 import Button from "../../components/common/Button";
 import Input from "../../components/common/Input";
+import { Tilt3DCard } from "../../components/ui";
 
 export default function DangKyPage() {
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
   const { dangKy } = useAuth();
 
   const [hoTen, setHoTen] = useState("");
@@ -63,8 +66,27 @@ export default function DangKyPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper px-4 py-12 text-ink">
-      <div className="surface-card w-full max-w-[460px] p-7 sm:p-10">
+    <main
+      style={{ perspective: "1200px" }}
+      className="flex min-h-screen items-center justify-center bg-paper px-4 py-12 text-ink"
+    >
+      <motion.div
+        initial={
+          reduceMotion
+            ? { opacity: 0 }
+            : { opacity: 0, y: 24, rotateX: 6, scale: 0.97 }
+        }
+        animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+        exit={
+          reduceMotion
+            ? { opacity: 0 }
+            : { opacity: 0, y: -14, rotateX: -4, scale: 0.97 }
+        }
+        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-[460px]"
+      >
+        <Tilt3DCard maxTilt={4} className="rounded-card">
+          <div className="surface-card w-full p-7 shadow-card sm:p-10">
         {/* Brand */}
         <Link
           to="/"
@@ -209,7 +231,9 @@ export default function DangKyPage() {
         <p className="mt-8 border-t border-line pt-5 text-center text-[11px] tracking-wider text-muted-light">
           © 2026 FASHIONSTORE. ALL RIGHTS RESERVED.
         </p>
-      </div>
+          </div>
+        </Tilt3DCard>
+      </motion.div>
     </main>
   );
 }

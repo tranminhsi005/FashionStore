@@ -55,11 +55,12 @@ function Modal({
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          initial={reduceMotion ? false : { opacity: 0 }}
+          initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={reduceMotion ? { opacity: 0 } : { opacity: 0 }}
-          transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-ink-strong/45 p-4 backdrop-blur-[2px]"
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          style={{ perspective: "1100px" }}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-ink-strong/45 p-4 backdrop-blur-[3px]"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               onClose();
@@ -67,15 +68,23 @@ function Modal({
           }}
         >
           <motion.div
-            initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.99 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            initial={
+              reduceMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 24, scale: 0.95, rotateX: 8 }
+            }
+            animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+            exit={
+              reduceMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 14, scale: 0.96, rotateX: -6 }
+            }
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
             aria-describedby={description ? descriptionId : undefined}
-            className={`w-full ${sizes[size] || sizes.medium} max-h-[90vh] flex flex-col overflow-hidden rounded-dialog border border-line bg-surface text-ink shadow-dialog`}
+            className={`w-full ${sizes[size] || sizes.medium} flex max-h-[90vh] flex-col overflow-hidden rounded-dialog border border-line bg-surface text-ink shadow-dialog`}
           >
             <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
               <div className="min-w-0">

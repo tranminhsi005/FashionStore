@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Search, SlidersHorizontal, X, ShoppingBag } from "lucide-react";
 import ProductCard from "../../components/products/ProductCard";
 import AlertBanner from "../../components/common/AlertBanner";
@@ -17,6 +18,7 @@ import {
 import { layThongBaoLoi } from "../../utils/apiError";
 
 export default function ProductsPage() {
+  const reduceMotion = useReducedMotion();
   const [sanPhams, setSanPhams] = useState([]);
   const [danhMucs, setDanhMucs] = useState([]);
   const [thuongHieus, setThuongHieus] = useState([]);
@@ -392,24 +394,35 @@ export default function ProductsPage() {
           </aside>
 
           {/* MOBILE COLLAPSIBLE FILTER */}
-          {moBoLocMobile && (
-            <div className="surface-card p-5 lg:hidden">
-              <div className="mb-4 flex items-center justify-between">
-                <span className="text-sm font-semibold text-ink-strong">
-                  Lọc sản phẩm
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setMoBoLocMobile(false)}
-                  aria-label="Đóng bộ lọc"
-                  className="rounded-control p-1 text-muted hover:bg-paper-dark hover:text-ink"
-                >
-                  <X size={18} aria-hidden="true" />
-                </button>
-              </div>
-              {filterContent}
-            </div>
-          )}
+          <AnimatePresence initial={false}>
+            {moBoLocMobile && (
+              <motion.div
+                key="mobile-filter"
+                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: -8 }}
+                animate={{ opacity: 1, height: "auto", y: 0 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: -8 }}
+                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                className="overflow-hidden lg:hidden"
+              >
+                <div className="surface-card p-5">
+                  <div className="mb-4 flex items-center justify-between">
+                    <span className="text-sm font-semibold text-ink-strong">
+                      Lọc sản phẩm
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setMoBoLocMobile(false)}
+                      aria-label="Đóng bộ lọc"
+                      className="rounded-control p-1 text-muted hover:bg-paper-dark hover:text-ink"
+                    >
+                      <X size={18} aria-hidden="true" />
+                    </button>
+                  </div>
+                  {filterContent}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* PRODUCT LIST */}
           <section aria-label="Danh sách sản phẩm">
@@ -496,9 +509,33 @@ export default function ProductsPage() {
             {/* PRODUCTS GRID */}
             {!dangTai && !loi && sanPhams.length > 0 && (
               <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-                {sanPhams.map((sp) => (
-                  <ProductCard key={sp.id} sanPham={sp} />
-                ))}
+                <AnimatePresence mode="popLayout">
+                  {sanPhams.map((sp, index) => (
+                    <motion.div
+                      key={sp.id}
+                      layout
+                      initial={
+                        reduceMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, y: 18, scale: 0.97 }
+                      }
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={
+                        reduceMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, y: -10, scale: 0.96 }
+                      }
+                      transition={{
+                        duration: 0.32,
+                        delay: Math.min(index * 0.035, 0.28),
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      className="h-full"
+                    >
+                      <ProductCard sanPham={sp} />
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
               </div>
             )}
 
