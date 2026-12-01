@@ -234,6 +234,8 @@ export default function CartPage() {
                             <img
                               src={item.duongDanAnh}
                               alt={item.tenSanPham}
+                              loading="lazy"
+                              decoding="async"
                               className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                             />
                           ) : (

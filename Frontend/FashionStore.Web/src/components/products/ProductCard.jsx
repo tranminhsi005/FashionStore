@@ -25,6 +25,7 @@ export default function ProductCard({ sanPham }) {
                 src={sanPham.duongDanAnhChinh}
                 alt={sanPham.ten}
                 loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
                 onError={(event) => {
                   event.currentTarget.style.opacity = "0";

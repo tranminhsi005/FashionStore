@@ -303,6 +303,8 @@ export default function ProductDetailPage() {
                       <img
                         src={anh.duongDanAnh}
                         alt={anh.moTaAnh || sanPham.ten}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                     </button>

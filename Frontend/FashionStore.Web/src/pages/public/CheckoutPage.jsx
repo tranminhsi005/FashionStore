@@ -362,6 +362,8 @@ export default function CheckoutPage() {
                       <img
                         src={item.duongDanAnh}
                         alt={item.tenSanPham}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                     )}

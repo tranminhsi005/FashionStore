@@ -649,16 +649,71 @@ export default function AdminCatalogPage({ loai }) {
       );
     }
 
-    // TEXT / HEX
+    // COLOR PICKER + HEX
+
+    if (truong.type === "colorText") {
+      const hexHopLe = /^#[0-9a-fA-F]{6}$/.test(String(giaTri).trim())
+        ? String(giaTri).trim()
+        : "#000000";
+
+      return (
+        <div key={truong.name}>
+          <label
+            htmlFor={`catalog-${truong.name}`}
+            className="mb-2 block text-xs font-semibold"
+          >
+            {truong.label}
+            {truong.required ? " *" : ""}
+          </label>
+
+          <div className="flex items-center gap-2.5">
+            <input
+              type="color"
+              aria-label="Chọn màu từ bảng màu"
+              value={hexHopLe}
+              disabled={dangLuu}
+              onChange={function (event) {
+                capNhatForm(truong.name, event.target.value.toUpperCase());
+              }}
+              className="h-11 w-14 shrink-0 cursor-pointer rounded-control border border-line-strong bg-surface p-1 disabled:cursor-not-allowed disabled:opacity-50"
+            />
+
+            <input
+              id={`catalog-${truong.name}`}
+              type="text"
+              required={Boolean(truong.required)}
+              maxLength={7}
+              value={giaTri}
+              onChange={function (event) {
+                capNhatForm(truong.name, event.target.value);
+              }}
+              placeholder={truong.placeholder || "#000000"}
+              disabled={dangLuu}
+              className="field-control font-mono uppercase"
+            />
+          </div>
+
+          <p className="mt-2 text-xs text-muted">
+            Bấm vào ô màu bên trái để chọn trực tiếp hoặc nhập mã HEX (ví dụ: #1C1917).
+          </p>
+        </div>
+      );
+    }
+
+    // TEXT
 
     return (
       <div key={truong.name}>
-        <label className="mb-2 block text-xs font-semibold">
+        <label
+          htmlFor={`catalog-${truong.name}`}
+          className="mb-2 block text-xs font-semibold"
+        >
           {truong.label}
           {truong.required ? " *" : ""}
         </label>
 
         <input
+          id={`catalog-${truong.name}`}
           type="text"
           required={Boolean(truong.required)}
           minLength={truong.minLength}
@@ -669,14 +724,8 @@ export default function AdminCatalogPage({ loai }) {
           }}
           placeholder={truong.placeholder || ""}
           disabled={dangLuu}
-          className="w-full border border-line px-4 py-3 text-sm outline-none focus:border-ink disabled:bg-paper"
+          className="field-control"
         />
-
-        {truong.type === "colorText" && (
-          <p className="mt-2 text-xs text-muted">
-            Ví dụ: #000000, #FFFFFF, #FF0000.
-          </p>
-        )}
       </div>
     );
   }
