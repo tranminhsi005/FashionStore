@@ -1,4 +1,4 @@
-﻿
+
 using FashionStore.API.Data;
 using FashionStore.API.DTOs.Common;
 using FashionStore.API.DTOs.Orders;
@@ -229,12 +229,38 @@ namespace FashionStore.API.Services
 
 
                 // Lấy danh sách ID biến thể trong giỏ hàng.
-                // Chưa Include biến thể ở bước này vì cần khóa
-                // các dòng tồn kho trước khi đọc giá và số lượng.
+                // Nếu khách chỉ chọn một số dòng sản phẩm (GioHangChiTietIds),
+                // chỉ khóa và đặt hàng các dòng đã chọn.
 
-                var danhSachBienTheId = await _context.GioHangChiTiets
+                List<Guid>? danhSachIdDuocChon = null;
+
+                if (request.GioHangChiTietIds != null)
+                {
+                    danhSachIdDuocChon = request.GioHangChiTietIds
+                        .Where(id => id != Guid.Empty)
+                        .Distinct()
+                        .ToList();
+
+                    if (danhSachIdDuocChon.Count == 0)
+                    {
+                        throw new DonHangServiceException(
+                            400,
+                            "Vui lòng chọn ít nhất một sản phẩm để đặt hàng."
+                        );
+                    }
+                }
+
+                var queryDongGioHang = _context.GioHangChiTiets
+                    .Where(x => x.GioHangId == gioHang.Id);
+
+                if (danhSachIdDuocChon != null)
+                {
+                    queryDongGioHang = queryDongGioHang
+                        .Where(x => danhSachIdDuocChon.Contains(x.Id));
+                }
+
+                var danhSachBienTheId = await queryDongGioHang
                     .AsNoTracking()
-                    .Where(x => x.GioHangId == gioHang.Id)
                     .Select(x => x.BienTheSanPhamId)
                     .Distinct()
                     .OrderBy(x => x)
@@ -244,7 +270,9 @@ namespace FashionStore.API.Services
                 {
                     throw new DonHangServiceException(
                         400,
-                        "Giỏ hàng của bạn đang trống."
+                        danhSachIdDuocChon != null
+                            ? "Các sản phẩm bạn chọn không còn trong giỏ hàng."
+                            : "Giỏ hàng của bạn đang trống."
                     );
                 }
 
@@ -269,9 +297,17 @@ namespace FashionStore.API.Services
                 // BUOC 6: DOC LAI CHI TIET GIO HANG
                 // -------------------------------------------------
 
+                var queryChiTietDaKhoa = _context.GioHangChiTiets
+                    .Where(x => x.GioHangId == gioHang.Id);
+
+                if (danhSachIdDuocChon != null)
+                {
+                    queryChiTietDaKhoa = queryChiTietDaKhoa
+                        .Where(x => danhSachIdDuocChon.Contains(x.Id));
+                }
+
                 var danhSachDongGioHang =
-                    await _context.GioHangChiTiets
-                        .Where(x => x.GioHangId == gioHang.Id)
+                    await queryChiTietDaKhoa
 
                         .Include(x => x.BienTheSanPham)
                             .ThenInclude(x => x.SanPham)
@@ -288,7 +324,18 @@ namespace FashionStore.API.Services
                 {
                     throw new DonHangServiceException(
                         400,
-                        "Giỏ hàng của bạn đang trống."
+                        danhSachIdDuocChon != null
+                            ? "Các sản phẩm bạn chọn không còn trong giỏ hàng."
+                            : "Giỏ hàng của bạn đang trống."
+                    );
+                }
+
+                if (danhSachIdDuocChon != null &&
+                    danhSachDongGioHang.Count != danhSachIdDuocChon.Count)
+                {
+                    throw new DonHangServiceException(
+                        409,
+                        "Một hoặc nhiều sản phẩm bạn chọn không còn trong giỏ hàng. Vui lòng kiểm tra lại."
                     );
                 }
 

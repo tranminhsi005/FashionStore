@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { MapPin, CreditCard, ShoppingBag, ArrowLeft } from "lucide-react";
 import { useCart } from "../../contexts/CartContext";
 import { layDanhSachDiaChi } from "../../services/addressService";
@@ -11,6 +11,22 @@ import AlertBanner from "../../components/common/AlertBanner";
 import EmptyState from "../../components/common/EmptyState";
 import StatusBadge from "../../components/common/StatusBadge";
 import Button from "../../components/common/Button";
+
+const STORAGE_SELECTED_KEY = "fashionstore_selected_cart_ids";
+
+function docDanhSachIdDuocChon(stateIds) {
+  if (Array.isArray(stateIds)) {
+    return stateIds;
+  }
+  try {
+    const raw = sessionStorage.getItem(STORAGE_SELECTED_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 function taoKhoaIdempotent() {
   if (crypto.randomUUID) {
@@ -25,7 +41,12 @@ function taoKhoaIdempotent() {
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { gioHang, dangTaiGioHang, taiGioHang } = useCart();
+
+  const [danhSachIdDuocChon] = useState(() =>
+    docDanhSachIdDuocChon(location.state?.selectedCartItemIds),
+  );
 
   const [danhSachDiaChi, setDanhSachDiaChi] = useState([]);
   const [diaChiDuocChon, setDiaChiDuocChon] = useState("");
@@ -67,6 +88,20 @@ export default function CheckoutPage() {
     };
   }, [taiGioHang]);
 
+  const tatCaSanPhamGio = gioHang?.items || [];
+  const sanPhamDatHang = Array.isArray(danhSachIdDuocChon)
+    ? tatCaSanPhamGio.filter((item) => danhSachIdDuocChon.includes(item.id))
+    : tatCaSanPhamGio;
+
+  const tongSoLuongDat = sanPhamDatHang.reduce(
+    (tong, item) => tong + Number(item.soLuong || 0),
+    0,
+  );
+  const tongTienDat = sanPhamDatHang.reduce(
+    (tong, item) => tong + Number(item.thanhTien || 0),
+    0,
+  );
+
   const diaChiHienTai = danhSachDiaChi.find((dc) => dc.id === diaChiDuocChon);
 
   async function xuLyDatHang(event) {
@@ -75,8 +110,8 @@ export default function CheckoutPage() {
 
     setLoi("");
 
-    if (!gioHang || !gioHang.items || gioHang.items.length === 0) {
-      setLoi("Giỏ hàng của bạn đang trống.");
+    if (sanPhamDatHang.length === 0) {
+      setLoi("Vui lòng chọn ít nhất một sản phẩm trong giỏ hàng để đặt hàng.");
       return;
     }
 
@@ -85,10 +120,10 @@ export default function CheckoutPage() {
       return;
     }
 
-    const coSanPhamKhongTheMua = gioHang.items.some((item) => !item.conTheMua);
+    const coSanPhamKhongTheMua = sanPhamDatHang.some((item) => !item.conTheMua);
     if (coSanPhamKhongTheMua) {
       setLoi(
-        "Giỏ hàng có sản phẩm không còn khả dụng. Vui lòng quay lại kiểm tra.",
+        "Có sản phẩm đã chọn không còn khả dụng. Vui lòng quay lại giỏ hàng kiểm tra.",
       );
       return;
     }
@@ -110,9 +145,11 @@ export default function CheckoutPage() {
         phuongThucThanhToan: "cod",
         ghiChuKhachHang: ghiChuKhachHang.trim(),
         khoaIdempotent: khoaIdempotentRef.current,
+        gioHangChiTietIds: sanPhamDatHang.map((item) => item.id),
       });
 
       sessionStorage.removeItem("fashionstore_checkout_key");
+      sessionStorage.removeItem(STORAGE_SELECTED_KEY);
       khoaIdempotentRef.current = null;
 
       if (!donHang || !donHang.id) {
@@ -144,19 +181,29 @@ export default function CheckoutPage() {
     );
   }
 
-  if (!gioHang || !gioHang.items || gioHang.items.length === 0) {
+  if (sanPhamDatHang.length === 0) {
     return (
       <div className="container-shell py-20">
         <EmptyState
           icon={ShoppingBag}
-          title="Giỏ hàng đang trống"
-          description="Vui lòng chọn sản phẩm trước khi tiến hành thanh toán."
+          title={
+            tatCaSanPhamGio.length > 0
+              ? "Chưa chọn sản phẩm để thanh toán"
+              : "Giỏ hàng đang trống"
+          }
+          description={
+            tatCaSanPhamGio.length > 0
+              ? "Vui lòng quay lại giỏ hàng và tick chọn các sản phẩm bạn muốn đặt mua."
+              : "Vui lòng chọn sản phẩm trước khi tiến hành thanh toán."
+          }
           action={
             <Link
-              to="/san-pham"
+              to={tatCaSanPhamGio.length > 0 ? "/gio-hang" : "/san-pham"}
               className="inline-flex h-11 items-center rounded-control bg-ink px-6 text-sm font-medium text-white hover:bg-primary-hover"
             >
-              Tiếp tục mua sắm
+              {tatCaSanPhamGio.length > 0
+                ? "Quay lại giỏ hàng"
+                : "Tiếp tục mua sắm"}
             </Link>
           }
         />
@@ -188,7 +235,8 @@ export default function CheckoutPage() {
           <p className="eyebrow">Thanh toán an toàn</p>
           <h1 className="section-heading mt-2">Xác nhận đơn hàng</h1>
           <p className="mt-2 text-sm text-muted">
-            Kiểm tra địa chỉ nhận hàng và phương thức thanh toán trước khi đặt hàng.
+            Kiểm tra địa chỉ nhận hàng và {sanPhamDatHang.length} mục sản phẩm bạn
+            đã chọn trước khi đặt hàng.
           </p>
         </div>
 
@@ -355,7 +403,7 @@ export default function CheckoutPage() {
             </h2>
 
             <div className="mt-5 max-h-[340px] space-y-4 overflow-y-auto border-b border-line pb-5 pr-1">
-              {gioHang.items.map((item) => (
+              {sanPhamDatHang.map((item) => (
                 <div key={item.id} className="flex gap-3.5">
                   <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-control border border-line bg-paper-dark">
                     {item.duongDanAnh && (
@@ -391,13 +439,13 @@ export default function CheckoutPage() {
               <div className="flex justify-between gap-4">
                 <span className="text-muted">Số lượng sản phẩm</span>
                 <span className="font-medium text-ink tabular-nums">
-                  {gioHang.tongSoLuong}
+                  {tongSoLuongDat}
                 </span>
               </div>
               <div className="flex justify-between gap-4">
                 <span className="text-muted">Tiền hàng</span>
                 <span className="font-medium text-ink tabular-nums">
-                  {dinhDangTienVietNam(gioHang.tongTien)}
+                  {dinhDangTienVietNam(tongTienDat)}
                 </span>
               </div>
               <div className="flex justify-between gap-4">
@@ -409,7 +457,7 @@ export default function CheckoutPage() {
             <div className="flex items-baseline justify-between gap-4 py-5">
               <span className="text-sm font-semibold text-ink">Tạm tính</span>
               <span className="text-xl font-bold text-ink-strong tabular-nums">
-                {dinhDangTienVietNam(gioHang.tongTien)}
+                {dinhDangTienVietNam(tongTienDat)}
               </span>
             </div>
 
@@ -425,7 +473,7 @@ export default function CheckoutPage() {
             </Button>
 
             <p className="mt-3 text-center text-xs text-muted">
-              Bạn sẽ thanh toán bằng tiền mặt khi nhận hàng.
+              Chỉ các sản phẩm đã chọn mới được đặt và xóa khỏi giỏ hàng.
             </p>
 
             <Link

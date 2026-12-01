@@ -6,12 +6,18 @@ import axiosClient from "../api/axiosClient";
 // =============================================
 
 export async function taoDonHang(thongTin) {
-  const response = await axiosClient.post("/don-hang/checkout", {
+  const payload = {
     diaChiGiaoHangId: thongTin.diaChiGiaoHangId,
     phuongThucThanhToan: "cod",
     ghiChuKhachHang: thongTin.ghiChuKhachHang || null,
     khoaIdempotent: thongTin.khoaIdempotent,
-  });
+  };
+
+  if (Array.isArray(thongTin.gioHangChiTietIds)) {
+    payload.gioHangChiTietIds = thongTin.gioHangChiTietIds;
+  }
+
+  const response = await axiosClient.post("/don-hang/checkout", payload);
 
   return response.data?.data ?? response.data;
 }

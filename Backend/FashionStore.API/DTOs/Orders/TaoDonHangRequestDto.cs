@@ -1,4 +1,4 @@
-﻿
+
 using System.ComponentModel.DataAnnotations;
 
 namespace FashionStore.API.DTOs.Orders
@@ -19,5 +19,7 @@ namespace FashionStore.API.DTOs.Orders
 
         [Required]
         public Guid KhoaIdempotent { get; set; }
+
+        public List<Guid>? GioHangChiTietIds { get; set; }
     }
 }

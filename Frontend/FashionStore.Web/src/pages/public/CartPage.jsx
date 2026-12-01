@@ -1,7 +1,15 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, ArrowRight, Minus, Plus, ShoppingBag, Trash2, ImageOff } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Trash2,
+  ImageOff,
+} from "lucide-react";
 import { useCart } from "../../contexts/CartContext";
 import {
   capNhatSoLuong,
@@ -16,7 +24,29 @@ import EmptyState from "../../components/common/EmptyState";
 import Button from "../../components/common/Button";
 import ConfirmModal from "../../components/common/ConfirmModal";
 
+const STORAGE_SELECTED_KEY = "fashionstore_selected_cart_ids";
+
+function docDanhSachDaChon() {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_SELECTED_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function luuDanhSachDaChon(ids) {
+  try {
+    sessionStorage.setItem(STORAGE_SELECTED_KEY, JSON.stringify(ids));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export default function CartPage() {
+  const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
   const {
     gioHang,
@@ -26,6 +56,7 @@ export default function CartPage() {
     taiGioHang,
   } = useCart();
 
+  const [daChonIds, setDaChonIds] = useState(() => docDanhSachDaChon());
   const [dangXuLyId, setDangXuLyId] = useState(null);
   const [loi, setLoi] = useState("");
   const [thongBao, setThongBao] = useState("");
@@ -73,6 +104,12 @@ export default function CartPage() {
     try {
       const ketQua = await xoaSanPhamKhoiGioHang(item.id);
       await capNhatDuLieuSauApi(ketQua);
+      setDaChonIds((prev) => {
+        if (!Array.isArray(prev)) return prev;
+        const next = prev.filter((id) => id !== item.id);
+        luuDanhSachDaChon(next);
+        return next;
+      });
       setThongBao(`Đã xóa "${item.tenSanPham}" khỏi giỏ hàng.`);
     } catch (error) {
       setLoi(layThongBaoLoi(error));
@@ -91,6 +128,8 @@ export default function CartPage() {
     try {
       const ketQua = await xoaTatCaGioHang();
       await capNhatDuLieuSauApi(ketQua);
+      setDaChonIds([]);
+      luuDanhSachDaChon([]);
       setThongBao("Đã xóa toàn bộ giỏ hàng.");
       setMoXacNhanXoaTatCa(false);
     } catch (error) {
@@ -132,6 +171,54 @@ export default function CartPage() {
 
   const items = gioHang?.items || [];
   const dangCoSanPham = items.length > 0;
+  const coTheMuaIds = items.filter((item) => item.conTheMua).map((item) => item.id);
+
+  // Mặc định chọn tất cả sản phẩm có thể mua nếu khách chưa tự bỏ chọn
+  const selectedIds =
+    daChonIds === null
+      ? coTheMuaIds
+      : daChonIds.filter((id) => coTheMuaIds.includes(id));
+
+  const selectedSet = new Set(selectedIds);
+  const daChonTatCa =
+    coTheMuaIds.length > 0 && selectedIds.length === coTheMuaIds.length;
+
+  const sanPhamDaChon = items.filter((item) => selectedSet.has(item.id));
+  const tongSoLuongDaChon = sanPhamDaChon.reduce(
+    (tong, item) => tong + Number(item.soLuong || 0),
+    0,
+  );
+  const tongTienDaChon = sanPhamDaChon.reduce(
+    (tong, item) => tong + Number(item.thanhTien || 0),
+    0,
+  );
+
+  function toggleChonSanPham(id) {
+    const next = selectedSet.has(id)
+      ? selectedIds.filter((itemId) => itemId !== id)
+      : [...selectedIds, id];
+    setDaChonIds(next);
+    luuDanhSachDaChon(next);
+  }
+
+  function toggleChonTatCa() {
+    const next = daChonTatCa ? [] : coTheMuaIds;
+    setDaChonIds(next);
+    luuDanhSachDaChon(next);
+  }
+
+  function xuLyTienHanhThanhToan() {
+    if (selectedIds.length === 0) {
+      setLoi("Vui lòng chọn ít nhất một sản phẩm để tiến hành thanh toán.");
+      return;
+    }
+
+    luuDanhSachDaChon(selectedIds);
+    sessionStorage.removeItem("fashionstore_checkout_key");
+    navigate("/thanh-toan", {
+      state: { selectedCartItemIds: selectedIds },
+    });
+  }
 
   return (
     <div className="bg-paper py-10 md:py-14">
@@ -158,7 +245,7 @@ export default function CartPage() {
             <strong className="font-semibold text-ink">
               {gioHang?.tongSoLuong || 0}
             </strong>{" "}
-            sản phẩm
+            sản phẩm trong giỏ
           </p>
         </div>
 
@@ -203,10 +290,27 @@ export default function CartPage() {
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
             {/* ITEMS */}
             <section className="surface-card overflow-hidden">
-              <div className="hidden grid-cols-[minmax(0,1fr)_130px_130px] gap-4 border-b border-line bg-paper-dark/60 px-6 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted sm:grid">
-                <span>Sản phẩm</span>
-                <span className="text-center">Số lượng</span>
-                <span className="text-right">Thành tiền</span>
+              {/* SELECT ALL + HEADER */}
+              <div className="flex items-center justify-between gap-4 border-b border-line bg-paper-dark/60 px-5 py-3.5 sm:grid sm:grid-cols-[minmax(0,1fr)_130px_130px] sm:px-6">
+                <label className="inline-flex cursor-pointer items-center gap-3 text-xs font-semibold text-ink">
+                  <input
+                    type="checkbox"
+                    checked={daChonTatCa}
+                    disabled={coTheMuaIds.length === 0}
+                    onChange={toggleChonTatCa}
+                    className="h-4 w-4 rounded accent-ink"
+                  />
+                  <span>
+                    Chọn tất cả ({selectedIds.length}/{coTheMuaIds.length})
+                  </span>
+                </label>
+
+                <span className="hidden text-center text-[11px] font-semibold uppercase tracking-wider text-muted sm:block">
+                  Số lượng
+                </span>
+                <span className="hidden text-right text-[11px] font-semibold uppercase tracking-wider text-muted sm:block">
+                  Thành tiền
+                </span>
               </div>
 
               <div className="divide-y divide-line">
@@ -214,6 +318,7 @@ export default function CartPage() {
                   {items.map((item) => {
                     const dangXuLy =
                       dangXuLyId === item.id || dangXuLyId === "tat-ca";
+                    const dangChon = selectedSet.has(item.id);
 
                     return (
                       <motion.article
@@ -221,128 +326,143 @@ export default function CartPage() {
                         layout
                         initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -24, height: 0 }}
+                        exit={
+                          reduceMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, x: -24, height: 0 }
+                        }
                         transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                        className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_130px_130px] sm:items-center sm:px-6"
+                        className={`grid grid-cols-1 gap-4 p-5 transition-colors sm:grid-cols-[minmax(0,1fr)_130px_130px] sm:items-center sm:px-6 ${
+                          dangChon ? "bg-surface" : "bg-paper-dark/25 opacity-80"
+                        }`}
                       >
-                      <div className="flex min-w-0 gap-4">
-                        <Link
-                          to={`/san-pham/${item.slug}`}
-                          className="h-28 w-20 shrink-0 overflow-hidden rounded-control border border-line bg-paper-dark sm:h-32 sm:w-24"
-                        >
-                          {item.duongDanAnh ? (
-                            <img
-                              src={item.duongDanAnh}
-                              alt={item.tenSanPham}
-                              loading="lazy"
-                              decoding="async"
-                              className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center text-muted-light">
-                              <ImageOff size={18} aria-hidden="true" />
-                            </div>
-                          )}
-                        </Link>
+                        <div className="flex min-w-0 items-start gap-3.5">
+                          <input
+                            type="checkbox"
+                            aria-label={`Chọn ${item.tenSanPham}`}
+                            checked={dangChon}
+                            disabled={!item.conTheMua || dangXuLy}
+                            onChange={() => toggleChonSanPham(item.id)}
+                            className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded accent-ink disabled:cursor-not-allowed"
+                          />
 
-                        <div className="flex min-w-0 flex-1 flex-col">
                           <Link
                             to={`/san-pham/${item.slug}`}
-                            className="line-clamp-2 text-sm font-semibold text-ink-strong transition-colors hover:text-accent"
+                            className="h-28 w-20 shrink-0 overflow-hidden rounded-control border border-line bg-paper-dark sm:h-32 sm:w-24"
                           >
-                            {item.tenSanPham}
+                            {item.duongDanAnh ? (
+                              <img
+                                src={item.duongDanAnh}
+                                alt={item.tenSanPham}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center text-muted-light">
+                                <ImageOff size={18} aria-hidden="true" />
+                              </div>
+                            )}
                           </Link>
 
-                          <p className="mt-1 font-mono text-[11px] text-muted">
-                            SKU: {item.sku}
-                          </p>
+                          <div className="flex min-w-0 flex-1 flex-col">
+                            <Link
+                              to={`/san-pham/${item.slug}`}
+                              className="line-clamp-2 text-sm font-semibold text-ink-strong transition-colors hover:text-accent"
+                            >
+                              {item.tenSanPham}
+                            </Link>
 
-                          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                            {item.tenKichCo && <span>Size: {item.tenKichCo}</span>}
-                            {item.tenMauSac && (
-                              <span className="inline-flex items-center gap-1.5">
-                                {item.maHex && (
-                                  <span
-                                    className="h-3 w-3 rounded-full border border-line-strong"
-                                    style={{ backgroundColor: item.maHex }}
-                                    aria-hidden="true"
-                                  />
-                                )}
-                                <span>{item.tenMauSac}</span>
-                              </span>
+                            <p className="mt-1 font-mono text-[11px] text-muted">
+                              SKU: {item.sku}
+                            </p>
+
+                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                              {item.tenKichCo && <span>Size: {item.tenKichCo}</span>}
+                              {item.tenMauSac && (
+                                <span className="inline-flex items-center gap-1.5">
+                                  {item.maHex && (
+                                    <span
+                                      className="h-3 w-3 rounded-full border border-line-strong"
+                                      style={{ backgroundColor: item.maHex }}
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  <span>{item.tenMauSac}</span>
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="mt-2 text-sm font-semibold text-ink-strong tabular-nums sm:hidden">
+                              {dinhDangTienVietNam(item.thanhTien)}
+                            </p>
+
+                            {!item.conTheMua && (
+                              <p className="mt-2 text-xs font-medium text-danger">
+                                Sản phẩm hiện không thể mua
+                              </p>
                             )}
-                          </div>
 
-                          <p className="mt-2 text-sm font-semibold text-ink-strong tabular-nums sm:hidden">
+                            <button
+                              type="button"
+                              disabled={dangXuLy}
+                              onClick={() => xuLyXoaSanPham(item)}
+                              className="mt-auto inline-flex w-fit items-center gap-1 pt-3 text-xs font-medium text-muted transition-colors hover:text-danger disabled:opacity-40"
+                            >
+                              <Trash2 size={13} aria-hidden="true" />
+                              <span>{dangXuLy ? "Đang xử lý..." : "Xóa"}</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* QUANTITY */}
+                        <div className="flex items-center justify-start pl-7 sm:justify-center sm:pl-0">
+                          <div className="inline-flex items-center rounded-control border border-line-strong bg-surface">
+                            <button
+                              type="button"
+                              aria-label={`Giảm số lượng ${item.tenSanPham}`}
+                              disabled={dangXuLy || item.soLuong <= 1}
+                              onClick={() =>
+                                xuLyCapNhatSoLuong(item, item.soLuong - 1)
+                              }
+                              className="grid h-8 w-8 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:opacity-35"
+                            >
+                              <Minus size={14} aria-hidden="true" />
+                            </button>
+                            <span className="min-w-9 text-center text-sm font-semibold text-ink tabular-nums">
+                              {item.soLuong}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Tăng số lượng ${item.tenSanPham}`}
+                              disabled={
+                                dangXuLy ||
+                                !item.conTheMua ||
+                                item.soLuong >= item.soLuongTon
+                              }
+                              onClick={() =>
+                                xuLyCapNhatSoLuong(item, item.soLuong + 1)
+                              }
+                              className="grid h-8 w-8 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:opacity-35"
+                            >
+                              <Plus size={14} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* SUBTOTAL */}
+                        <div className="hidden text-right sm:block">
+                          <p className="text-sm font-bold text-ink-strong tabular-nums">
                             {dinhDangTienVietNam(item.thanhTien)}
                           </p>
-
-                          {!item.conTheMua && (
-                            <p className="mt-2 text-xs font-medium text-danger">
-                              Sản phẩm hiện không thể mua
+                          {item.giaNiemYet && item.giaNiemYet > item.giaBan && (
+                            <p className="mt-1 text-xs text-muted-light line-through tabular-nums">
+                              {dinhDangTienVietNam(
+                                item.giaNiemYet * item.soLuong,
+                              )}
                             </p>
                           )}
-
-                          <button
-                            type="button"
-                            disabled={dangXuLy}
-                            onClick={() => xuLyXoaSanPham(item)}
-                            className="mt-auto inline-flex w-fit items-center gap-1 pt-3 text-xs font-medium text-muted transition-colors hover:text-danger disabled:opacity-40"
-                          >
-                            <Trash2 size={13} aria-hidden="true" />
-                            <span>{dangXuLy ? "Đang xử lý..." : "Xóa"}</span>
-                          </button>
                         </div>
-                      </div>
-
-                      {/* QUANTITY */}
-                      <div className="flex items-center justify-start sm:justify-center">
-                        <div className="inline-flex items-center rounded-control border border-line-strong bg-surface">
-                          <button
-                            type="button"
-                            aria-label={`Giảm số lượng ${item.tenSanPham}`}
-                            disabled={dangXuLy || item.soLuong <= 1}
-                            onClick={() =>
-                              xuLyCapNhatSoLuong(item, item.soLuong - 1)
-                            }
-                            className="grid h-8 w-8 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:opacity-35"
-                          >
-                            <Minus size={14} aria-hidden="true" />
-                          </button>
-                          <span className="min-w-9 text-center text-sm font-semibold text-ink tabular-nums">
-                            {item.soLuong}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label={`Tăng số lượng ${item.tenSanPham}`}
-                            disabled={
-                              dangXuLy ||
-                              !item.conTheMua ||
-                              item.soLuong >= item.soLuongTon
-                            }
-                            onClick={() =>
-                              xuLyCapNhatSoLuong(item, item.soLuong + 1)
-                            }
-                            className="grid h-8 w-8 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:opacity-35"
-                          >
-                            <Plus size={14} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* SUBTOTAL */}
-                      <div className="hidden text-right sm:block">
-                        <p className="text-sm font-bold text-ink-strong tabular-nums">
-                          {dinhDangTienVietNam(item.thanhTien)}
-                        </p>
-                        {item.giaNiemYet && item.giaNiemYet > item.giaBan && (
-                          <p className="mt-1 text-xs text-muted-light line-through tabular-nums">
-                            {dinhDangTienVietNam(
-                              item.giaNiemYet * item.soLuong,
-                            )}
-                          </p>
-                        )}
-                      </div>
                       </motion.article>
                     );
                   })}
@@ -373,20 +493,20 @@ export default function CartPage() {
             <aside className="surface-card p-6 sm:p-7 lg:sticky lg:top-28">
               <p className="eyebrow">Tóm tắt đơn hàng</p>
               <h2 className="mt-2 font-display text-2xl font-semibold text-ink-strong">
-                Chi tiết thanh toán
+                Sản phẩm đã chọn
               </h2>
 
               <div className="mt-6 space-y-3.5 border-b border-line pb-5 text-sm">
                 <div className="flex justify-between gap-4">
-                  <span className="text-muted">Số lượng</span>
+                  <span className="text-muted">Số sản phẩm đặt mua</span>
                   <span className="font-medium text-ink tabular-nums">
-                    {gioHang.tongSoLuong} sản phẩm
+                    {tongSoLuongDaChon} sản phẩm
                   </span>
                 </div>
                 <div className="flex justify-between gap-4">
                   <span className="text-muted">Tạm tính</span>
                   <span className="font-semibold text-ink tabular-nums">
-                    {dinhDangTienVietNam(gioHang.tongTien)}
+                    {dinhDangTienVietNam(tongTienDaChon)}
                   </span>
                 </div>
                 <div className="flex justify-between gap-4">
@@ -398,20 +518,27 @@ export default function CartPage() {
               <div className="flex items-baseline justify-between gap-4 py-5">
                 <span className="text-sm font-semibold text-ink">Tổng cộng</span>
                 <span className="text-xl font-bold text-ink-strong tabular-nums">
-                  {dinhDangTienVietNam(gioHang.tongTien)}
+                  {dinhDangTienVietNam(tongTienDaChon)}
                 </span>
               </div>
 
-              <Link
-                to="/thanh-toan"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-control bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+              <Button
+                variant="primary"
+                size="large"
+                disabled={selectedIds.length === 0}
+                onClick={xuLyTienHanhThanhToan}
+                className="w-full"
               >
-                <span>Tiến hành thanh toán</span>
+                <span>
+                  {selectedIds.length > 0
+                    ? `Tiến hành thanh toán (${selectedIds.length})`
+                    : "Chọn sản phẩm để thanh toán"}
+                </span>
                 <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+              </Button>
 
               <p className="mt-3 text-center text-xs text-muted">
-                Hỗ trợ thanh toán tiền mặt khi nhận hàng (COD).
+                Các sản phẩm không chọn sẽ được giữ lại trong giỏ hàng của bạn.
               </p>
             </aside>
           </div>
