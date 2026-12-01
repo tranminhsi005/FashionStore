@@ -37,7 +37,7 @@ export default function Tilt3DCard({
     damping: 26,
   });
 
-  const glareBackground = useMotionTemplate`radial-gradient(360px circle at ${glareX}% ${glareY}%, rgba(255, 251, 240, 0.55), rgba(161, 98, 7, 0.08) 42%, transparent 72%)`;
+  const glareBackground = useMotionTemplate`radial-gradient(340px circle at ${glareX}% ${glareY}%, rgba(255, 255, 255, 0.65), rgba(148, 163, 184, 0.1) 42%, transparent 70%)`;
 
   function handlePointerMove(event) {
     if (reduceMotion || event.pointerType === "touch") return;
