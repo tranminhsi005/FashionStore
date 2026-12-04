@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
 
@@ -51,7 +52,11 @@ function Modal({
     };
   }, [isOpen, onClose]);
 
-  return (
+  if (typeof document === "undefined") {
+    return null;
+  }
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -60,7 +65,7 @@ function Modal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           style={{ perspective: "1100px" }}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-ink-strong/45 p-4 backdrop-blur-[3px]"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-ink-strong/45 p-4 backdrop-blur-[3px]"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               onClose();
@@ -122,7 +127,8 @@ function Modal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
