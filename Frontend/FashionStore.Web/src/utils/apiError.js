@@ -16,10 +16,6 @@ export function layThongBaoLoi(error) {
     return data.message;
   }
 
-  if (data?.title) {
-    return data.title;
-  }
-
   if (data?.detail) {
     return data.detail;
   }
@@ -30,6 +26,10 @@ export function layThongBaoLoi(error) {
     if (Array.isArray(firstError)) {
       return firstError[0];
     }
+  }
+
+  if (data?.title) {
+    return data.title;
   }
 
   switch (error.response.status) {

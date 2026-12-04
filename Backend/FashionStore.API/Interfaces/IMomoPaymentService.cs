@@ -7,7 +7,9 @@ namespace FashionStore.API.Interfaces
         Task<TaoLienKetMomoResponseDto> TaoLienKetThanhToanAsync(
             Guid nguoiDungId,
             Guid donHangId,
-            CancellationToken cancellationToken);
+            CancellationToken cancellationToken,
+            string? redirectUrlOverride = null,
+            string? ipnUrlOverride = null);
 
         Task<XacNhanMomoResponseDto> XacNhanReturnAsync(
             Guid nguoiDungId,
