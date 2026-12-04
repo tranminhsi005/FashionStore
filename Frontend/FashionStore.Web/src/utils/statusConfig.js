@@ -37,18 +37,14 @@ export function getPaymentStatusInfo(trangThai) {
 }
 
 export function getPaymentMethodLabel(phuongThuc, congThanhToan) {
-  if (congThanhToan === "momo" || phuongThuc === "momo") {
-    return "Ví điện tử MoMo";
+  if (phuongThuc === "chuyen_khoan" || congThanhToan === "vietqr") {
+    return "Chuyển khoản ngân hàng (VietQR)";
   }
   switch (phuongThuc) {
     case "cod":
       return "Thanh toán khi nhận hàng (COD)";
     case "cong_thanh_toan":
       return "Cổng thanh toán trực tuyến";
-    case "chuyen_khoan":
-      return "Chuyển khoản ngân hàng";
-    case "vnpay":
-      return "VNPay";
     default:
       return phuongThuc || "—";
   }

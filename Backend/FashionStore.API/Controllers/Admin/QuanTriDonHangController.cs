@@ -1,4 +1,4 @@
-﻿
+
 using FashionStore.API.DTOs.Orders;
 using FashionStore.API.DTOs.Payments;
 using FashionStore.API.Interfaces;
@@ -61,6 +61,45 @@ namespace FashionStore.API.Controllers
                 return Problem(
                     statusCode: ex.StatusCode,
                     title: "Không thể xác nhận giao hàng và thanh toán",
+                    detail: ex.Message
+                );
+            }
+        }
+
+        // =====================================================
+        // PUT: api/v1/admin/don-hang/{donHangId}/xac-nhan-chuyen-khoan
+        // ADMIN XAC NHAN DA NHAN TIEN CHUYEN KHOAN VIETQR
+        // =====================================================
+
+        [HttpPut("{donHangId:guid}/xac-nhan-chuyen-khoan")]
+        public async Task<IActionResult> XacNhanChuyenKhoan(
+            Guid donHangId,
+            [FromBody] XacNhanChuyenKhoanRequestDto request,
+            CancellationToken cancellationToken)
+        {
+            string? sub = User.FindFirst("sub")?.Value;
+
+            if (!Guid.TryParse(sub, out Guid adminId))
+            {
+                return Unauthorized();
+            }
+
+            try
+            {
+                var ketQua = await _thanhToanService.XacNhanChuyenKhoanAsync(
+                    adminId,
+                    donHangId,
+                    request,
+                    cancellationToken
+                );
+
+                return Ok(ketQua);
+            }
+            catch (ThanhToanServiceException ex)
+            {
+                return Problem(
+                    statusCode: ex.StatusCode,
+                    title: "Không thể xác nhận thanh toán chuyển khoản",
                     detail: ex.Message
                 );
             }

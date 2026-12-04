@@ -242,18 +242,9 @@ builder.Services.Configure<SupabaseOptions>(
 
 builder.Services.AddHttpClient<ISupabaseStorageService, SupabaseStorageService>();
 
-builder.Services.Configure<MomoOptions>(
-    builder.Configuration.GetSection("Momo")
+builder.Services.Configure<VietQrOptions>(
+    builder.Configuration.GetSection("VietQr")
 );
-
-builder.Services.AddHttpClient<IMomoPaymentService, MomoPaymentService>(client =>
-{
-    client.Timeout = TimeSpan.FromSeconds(30);
-    client.DefaultRequestHeaders.Accept.Add(
-        new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json")
-    );
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("FashionStore-API/1.0");
-});
 
 
 // 9. BUILD APPLICATION

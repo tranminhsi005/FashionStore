@@ -1,4 +1,4 @@
-﻿
+
 using FashionStore.API.Data;
 using FashionStore.API.DTOs.Payments;
 using FashionStore.API.Interfaces;
@@ -350,7 +350,174 @@ namespace FashionStore.API.Services
 
 
         // =====================================================
-        // 3. TAO RESPONSE
+        // 3. ADMIN XAC NHAN DA NHAN TIEN CHUYEN KHOAN VIETQR
+        // =====================================================
+
+        public async Task<XacNhanChuyenKhoanResponseDto>
+            XacNhanChuyenKhoanAsync(
+                Guid adminId,
+                Guid donHangId,
+                XacNhanChuyenKhoanRequestDto request,
+                CancellationToken cancellationToken)
+        {
+            if (adminId == Guid.Empty)
+            {
+                throw new ThanhToanServiceException(
+                    401,
+                    "Không xác định được tài khoản quản trị."
+                );
+            }
+
+            if (donHangId == Guid.Empty)
+            {
+                throw new ThanhToanServiceException(
+                    400,
+                    "ID đơn hàng không hợp lệ."
+                );
+            }
+
+            if (request == null)
+            {
+                throw new ThanhToanServiceException(
+                    400,
+                    "Dữ liệu xác nhận chuyển khoản không hợp lệ."
+                );
+            }
+
+            if (!request.DaNhanDuTien)
+            {
+                throw new ThanhToanServiceException(
+                    400,
+                    "Vui lòng xác nhận đã nhận đủ tiền chuyển khoản từ khách hàng."
+                );
+            }
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(
+                    cancellationToken
+                );
+
+            try
+            {
+                var donHang = (await _context.DonHangs
+                    .FromSqlInterpolated(
+                        $"SELECT * FROM public.don_hang WHERE id = {donHangId} FOR UPDATE"
+                    )
+                    .ToListAsync(cancellationToken))
+                    .FirstOrDefault();
+
+                if (donHang == null)
+                {
+                    throw new ThanhToanServiceException(
+                        404,
+                        "Không tìm thấy đơn hàng."
+                    );
+                }
+
+                if (donHang.PhuongThucThanhToan != "chuyen_khoan")
+                {
+                    throw new ThanhToanServiceException(
+                        409,
+                        "Đơn hàng này không sử dụng phương thức chuyển khoản ngân hàng."
+                    );
+                }
+
+                if (donHang.TrangThai == "da_huy")
+                {
+                    throw new ThanhToanServiceException(
+                        409,
+                        "Không thể xác nhận thanh toán cho đơn hàng đã hủy."
+                    );
+                }
+
+                var thanhToan = await _context.ThanhToans
+                    .Where(x => x.DonHangId == donHangId)
+                    .OrderByDescending(x => x.NgayTao)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (donHang.TrangThaiThanhToan == "da_thanh_toan" ||
+                    thanhToan?.TrangThai == "thanh_cong")
+                {
+                    await transaction.CommitAsync(cancellationToken);
+
+                    return new XacNhanChuyenKhoanResponseDto
+                    {
+                        DonHangId = donHang.Id,
+                        MaDonHang = donHang.MaDonHang,
+                        TrangThaiDonHang = donHang.TrangThai,
+                        TrangThaiThanhToan = donHang.TrangThaiThanhToan,
+                        TrangThaiGiaoDich = thanhToan?.TrangThai ?? "thanh_cong",
+                        PhuongThucThanhToan = donHang.PhuongThucThanhToan,
+                        SoTienDaNhan = thanhToan?.SoTien ?? donHang.TongThanhToan,
+                        MaGiaoDichNganHang = thanhToan?.MaGiaoDichNhaCungCap,
+                        ThoiDiemThanhToan = thanhToan?.ThoiDiemThanhToan,
+                        DaXacNhanTruocDo = true
+                    };
+                }
+
+                DateTimeOffset hienTai = DateTimeOffset.UtcNow;
+                string? maGiaoDich = string.IsNullOrWhiteSpace(request.MaGiaoDichNganHang)
+                    ? null
+                    : request.MaGiaoDichNganHang.Trim();
+
+                if (thanhToan == null)
+                {
+                    thanhToan = new ThanhToan
+                    {
+                        Id = Guid.NewGuid(),
+                        DonHangId = donHang.Id,
+                        CongThanhToan = "vietqr",
+                        PhuongThuc = "chuyen_khoan",
+                        SoTien = donHang.TongThanhToan,
+                        TienTe = "VND",
+                        TrangThai = "thanh_cong",
+                        MaGiaoDichNhaCungCap = maGiaoDich,
+                        ThoiDiemThanhToan = hienTai,
+                        NgayTao = hienTai,
+                        NgayCapNhat = hienTai
+                    };
+                    _context.ThanhToans.Add(thanhToan);
+                }
+                else
+                {
+                    thanhToan.CongThanhToan = "vietqr";
+                    thanhToan.PhuongThuc = "chuyen_khoan";
+                    thanhToan.TrangThai = "thanh_cong";
+                    thanhToan.MaGiaoDichNhaCungCap = maGiaoDich;
+                    thanhToan.ThoiDiemThanhToan = hienTai;
+                    thanhToan.NgayCapNhat = hienTai;
+                }
+
+                donHang.TrangThaiThanhToan = "da_thanh_toan";
+                donHang.NgayCapNhat = hienTai;
+
+                await _context.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+
+                return new XacNhanChuyenKhoanResponseDto
+                {
+                    DonHangId = donHang.Id,
+                    MaDonHang = donHang.MaDonHang,
+                    TrangThaiDonHang = donHang.TrangThai,
+                    TrangThaiThanhToan = donHang.TrangThaiThanhToan,
+                    TrangThaiGiaoDich = thanhToan.TrangThai,
+                    PhuongThucThanhToan = donHang.PhuongThucThanhToan,
+                    SoTienDaNhan = thanhToan.SoTien,
+                    MaGiaoDichNganHang = thanhToan.MaGiaoDichNhaCungCap,
+                    ThoiDiemThanhToan = thanhToan.ThoiDiemThanhToan,
+                    DaXacNhanTruocDo = false
+                };
+            }
+            catch
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+                throw;
+            }
+        }
+
+
+        // =====================================================
+        // 4. TAO RESPONSE
         // =====================================================
 
         private static XacNhanDaGiaoCODResponseDto TaoResponse(

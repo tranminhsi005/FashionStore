@@ -8,6 +8,7 @@ import {
   capNhatVanChuyenAdmin,
   adminHuyDonHang,
   xacNhanDaGiaoCODAdmin,
+  xacNhanChuyenKhoanAdmin,
 } from "../../../services/adminOrderService";
 
 import { layThongBaoLoi } from "../../../utils/apiError";
@@ -70,6 +71,12 @@ const cauHinhHanhDong = {
     moTa: "Đơn hàng đã được thanh toán trực tuyến. Xác nhận khách hàng đã nhận hàng thành công.",
     nutXacNhan: "Xác nhận đã giao",
   },
+
+  xac_nhan_chuyen_khoan: {
+    tieuDe: "Xác nhận đã nhận tiền chuyển khoản",
+    moTa: "Kiểm tra sao kê Vietcombank (1060862045) và xác nhận đã nhận đủ tiền cho đơn hàng này.",
+    nutXacNhan: "Xác nhận đã nhận tiền",
+  },
 };
 
 // =====================================================
@@ -93,6 +100,8 @@ function AdminOrderActionModal({
 
   const [daThuDuTien, setDaThuDuTien] = useState(false);
 
+  const [maGiaoDichNganHang, setMaGiaoDichNganHang] = useState("");
+
   const [dangXuLy, setDangXuLy] = useState(false);
 
   const [loi, setLoi] = useState("");
@@ -106,6 +115,8 @@ function AdminOrderActionModal({
 
   const laXacNhanCOD = loaiHanhDong === "xac_nhan_da_giao";
 
+  const laXacNhanChuyenKhoan = loaiHanhDong === "xac_nhan_chuyen_khoan";
+
   // ===================================================
   // RESET FORM KHI MỞ MODAL
   // ===================================================
@@ -117,6 +128,7 @@ function AdminOrderActionModal({
       setDonViVanChuyen(donHang?.donViVanChuyen || "");
       setMaVanDon(donHang?.maVanDon || "");
       setDaThuDuTien(false);
+      setMaGiaoDichNganHang("");
       setLoi("");
       setDangXuLy(false);
     }
@@ -269,6 +281,23 @@ function AdminOrderActionModal({
         });
       }
 
+      // -----------------------------------------------
+      // XÁC NHẬN ĐÃ NHẬN TIỀN CHUYỂN KHOẢN
+      // -----------------------------------------------
+      else if (loaiHanhDong === "xac_nhan_chuyen_khoan") {
+        if (!daThuDuTien) {
+          setLoi("Vui lòng tích xác nhận đã nhận đủ tiền chuyển khoản.");
+          setDangXuLy(false);
+          return;
+        }
+
+        ketQua = await xacNhanChuyenKhoanAdmin(donHang.id, {
+          daNhanDuTien: true,
+          maGiaoDichNganHang: maGiaoDichNganHang.trim() || null,
+          ghiChu: ghiChu.trim() || null,
+        });
+      }
+
       if (onSuccess) {
         onSuccess(ketQua);
       }
@@ -397,23 +426,45 @@ function AdminOrderActionModal({
           </>
         )}
 
-        {/* XÁC NHẬN THU COD */}
+        {/* XÁC NHẬN THU COD / CHUYỂN KHOẢN */}
 
-        {laXacNhanCOD && (
-          <div className="border border-amber-200 bg-amber-50 p-4">
-            <label className="flex cursor-pointer items-start gap-3">
-              <input
-                type="checkbox"
-                checked={daThuDuTien}
-                onChange={(event) => setDaThuDuTien(event.target.checked)}
-                className="mt-1 h-4 w-4 accent-black"
-              />
+        {(laXacNhanCOD || laXacNhanChuyenKhoan) && (
+          <div className="space-y-4">
+            <div className="border border-amber-200 bg-amber-50 p-4">
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={daThuDuTien}
+                  onChange={(event) => setDaThuDuTien(event.target.checked)}
+                  className="mt-1 h-4 w-4 accent-black"
+                />
 
-              <span className="text-sm leading-6">
-                Tôi xác nhận khách hàng đã nhận đủ hàng và đã thanh toán đầy đủ
-                số tiền COD của đơn hàng.
-              </span>
-            </label>
+                <span className="text-sm leading-6">
+                  {laXacNhanChuyenKhoan
+                    ? "Tôi xác nhận đã nhận đủ số tiền chuyển khoản VietQR của đơn hàng vào tài khoản ngân hàng."
+                    : "Tôi xác nhận khách hàng đã nhận đủ hàng và đã thanh toán đầy đủ số tiền COD của đơn hàng."}
+                </span>
+              </label>
+            </div>
+
+            {laXacNhanChuyenKhoan && (
+              <div>
+                <label className="mb-2 block text-sm font-semibold">
+                  Mã giao dịch ngân hàng (không bắt buộc)
+                </label>
+
+                <input
+                  type="text"
+                  value={maGiaoDichNganHang}
+                  onChange={(event) =>
+                    setMaGiaoDichNganHang(event.target.value)
+                  }
+                  maxLength={120}
+                  placeholder="Ví dụ: FT26338..."
+                  className="w-full rounded-control border border-line bg-white px-4 py-3 text-sm outline-none focus:border-ink"
+                />
+              </div>
+            )}
           </div>
         )}
 

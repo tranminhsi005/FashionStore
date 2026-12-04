@@ -1,10 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useLocation } from "react-router-dom";
-import { CheckCircle2, ArrowLeft, ShoppingBag, Wallet } from "lucide-react";
 import {
-  layChiTietDonHang,
-  taoLienKetThanhToanMomo,
-} from "../../services/orderService";
+  CheckCircle2,
+  ArrowLeft,
+  ShoppingBag,
+  QrCode,
+  Copy,
+  Check,
+  RefreshCw,
+} from "lucide-react";
+import { layChiTietDonHang } from "../../services/orderService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { formatDateTime } from "../../utils/formatDate";
 import {
@@ -18,16 +23,13 @@ import Loading from "../../components/common/Loading";
 import StatusBadge from "../../components/common/StatusBadge";
 import EmptyState from "../../components/common/EmptyState";
 import Button from "../../components/common/Button";
-import AlertBanner from "../../components/common/AlertBanner";
 
 export default function OrderDetailPage() {
   const { id } = useParams();
   const location = useLocation();
   const vuaDatHang = location.state?.vuaDatHang === true;
-  const [loiMomo, setLoiMomo] = useState(
-    location.state?.loiKhoiTaoMomo || "",
-  );
-  const [dangMoMomo, setDangMoMomo] = useState(false);
+  const [daSaoChep, setDaSaoChep] = useState("");
+  const copyTimerRef = useRef(null);
 
   const [donHang, setDonHang] = useState(null);
   const [dangTai, setDangTai] = useState(true);
@@ -60,23 +62,31 @@ export default function OrderDetailPage() {
     };
   }, [id, lanTaiLai]);
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   function xuLySauKhiHuy() {
     setLanTaiLai((giaTriCu) => giaTriCu + 1);
   }
 
-  async function xuLyThanhToanMomo() {
-    if (!donHang?.id || dangMoMomo) return;
-    setDangMoMomo(true);
-    setLoiMomo("");
+  async function xuLySaoChep(nhan, giaTri) {
+    if (!giaTri) return;
     try {
-      const lienKet = await taoLienKetThanhToanMomo(donHang.id);
-      if (!lienKet?.payUrl) {
-        throw new Error("Không nhận được đường dẫn thanh toán từ MoMo.");
+      await navigator.clipboard.writeText(String(giaTri));
+      setDaSaoChep(nhan);
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
       }
-      window.location.href = lienKet.payUrl;
-    } catch (error) {
-      setLoiMomo(layThongBaoLoi(error));
-      setDangMoMomo(false);
+      copyTimerRef.current = setTimeout(() => {
+        setDaSaoChep("");
+      }, 2000);
+    } catch {
+      // Trình duyệt không cho phép clipboard API
     }
   }
 
@@ -115,11 +125,20 @@ export default function OrderDetailPage() {
     ["cho_xac_nhan", "da_xac_nhan"].includes(donHang.trangThai) &&
     donHang.trangThaiThanhToan !== "da_thanh_toan" &&
     donHang.trangThaiThanhToan !== "da_hoan_tien";
-  const canThanhToanMomo =
-    donHang.phuongThucThanhToan === "cong_thanh_toan" &&
+  const canThanhToanVietQr =
+    donHang.phuongThucThanhToan === "chuyen_khoan" &&
     donHang.trangThaiThanhToan !== "da_thanh_toan" &&
     donHang.trangThai !== "da_huy" &&
     donHang.trangThai !== "da_giao";
+  const vietQr = donHang.thongTinVietQr || {
+    maNganHang: "VCB",
+    tenNganHang: "Vietcombank",
+    soTaiKhoan: "1060862045",
+    chuTaiKhoan: "TRAN MINH SI",
+    soTien: Math.round(Number(donHang.tongThanhToan || 0)),
+    noiDungChuyenKhoan: donHang.maDonHang,
+    qrUrl: `https://img.vietqr.io/image/VCB-1060862045-compact2.png?amount=${Math.round(Number(donHang.tongThanhToan || 0))}&addInfo=${encodeURIComponent(donHang.maDonHang || "")}&accountName=${encodeURIComponent("TRAN MINH SI")}`,
+  };
   const orderStatus = getOrderStatusInfo(donHang.trangThai);
   const paymentStatus = getPaymentStatusInfo(donHang.trangThaiThanhToan);
 
@@ -180,44 +199,150 @@ export default function OrderDetailPage() {
           </div>
         </div>
 
-        {/* MOMO RETRY / PAYMENT CALLOUT */}
-        {loiMomo && (
-          <AlertBanner
-            variant="error"
-            message={loiMomo}
-            onClose={() => setLoiMomo("")}
-            className="mb-6"
-          />
-        )}
+        {/* VIETQR PAYMENT CALLOUT */}
+        {canThanhToanVietQr && (
+          <section className="surface-card mb-6 overflow-hidden border border-accent/30 p-6 sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent-dark">
+                  <QrCode size={20} aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="font-display text-xl font-semibold text-ink-strong">
+                    Quét mã VietQR để thanh toán đơn hàng
+                  </h2>
+                  <p className="text-xs text-muted">
+                    Mở ứng dụng ngân hàng bất kỳ, quét mã để tự động điền số tiền
+                    và nội dung chuyển khoản.
+                  </p>
+                </div>
+              </div>
 
-        {canThanhToanMomo && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-card border border-[#A50064]/30 bg-[#A50064]/[0.04] p-5">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#A50064]/10 text-[#A50064]">
-                <Wallet size={20} aria-hidden="true" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-ink-strong">
-                  {donHang.trangThaiThanhToan === "that_bai"
-                    ? "Thanh toán qua MoMo chưa thành công"
-                    : "Đơn hàng đang chờ thanh toán qua Ví MoMo"}
-                </p>
-                <p className="mt-1 text-xs text-muted">
-                  Vui lòng hoàn tất thanh toán để đơn hàng được xử lý nhanh hơn.
-                </p>
-              </div>
+              <StatusBadge label="Chờ thanh toán" tone="warning" />
             </div>
 
-            <Button
-              type="button"
-              variant="primary"
-              loading={dangMoMomo}
-              onClick={xuLyThanhToanMomo}
-            >
-              <Wallet size={15} aria-hidden="true" />
-              <span>Thanh toán qua MoMo</span>
-            </Button>
-          </div>
+            <div className="mt-6 grid grid-cols-1 items-center gap-6 md:grid-cols-[260px_minmax(0,1fr)]">
+              <div className="mx-auto w-full max-w-[260px] overflow-hidden rounded-card border border-line bg-white p-3">
+                <img
+                  src={vietQr.qrUrl}
+                  alt={`Mã VietQR thanh toán đơn ${donHang.maDonHang}`}
+                  className="mx-auto aspect-square w-full object-contain"
+                />
+              </div>
+
+              <div className="space-y-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-paper-dark/45 px-4 py-2.5">
+                  <span className="text-muted">Ngân hàng</span>
+                  <span className="font-semibold text-ink-strong">
+                    {vietQr.tenNganHang} ({vietQr.maNganHang})
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-paper-dark/45 px-4 py-2.5">
+                  <span className="text-muted">Chủ tài khoản</span>
+                  <span className="font-semibold text-ink-strong">
+                    {vietQr.chuTaiKhoan}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-paper-dark/45 px-4 py-2.5">
+                  <span className="text-muted">Số tài khoản</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-bold text-ink-strong">
+                      {vietQr.soTaiKhoan}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => xuLySaoChep("stk", vietQr.soTaiKhoan)}
+                      className="inline-flex items-center gap-1 rounded-control border border-line bg-white px-2 py-1 text-xs font-medium text-ink transition-colors hover:border-ink"
+                    >
+                      {daSaoChep === "stk" ? (
+                        <>
+                          <Check size={12} className="text-success" />
+                          <span>Đã chép</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={12} />
+                          <span>Sao chép</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-paper-dark/45 px-4 py-2.5">
+                  <span className="text-muted">Số tiền</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-ink-strong tabular-nums">
+                      {dinhDangTienVietNam(vietQr.soTien)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => xuLySaoChep("tien", vietQr.soTien)}
+                      className="inline-flex items-center gap-1 rounded-control border border-line bg-white px-2 py-1 text-xs font-medium text-ink transition-colors hover:border-ink"
+                    >
+                      {daSaoChep === "tien" ? (
+                        <>
+                          <Check size={12} className="text-success" />
+                          <span>Đã chép</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={12} />
+                          <span>Sao chép</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-accent/40 bg-accent/[0.06] px-4 py-2.5">
+                  <span className="text-muted">Nội dung chuyển khoản</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-bold text-accent-dark">
+                      {vietQr.noiDungChuyenKhoan}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        xuLySaoChep("noidung", vietQr.noiDungChuyenKhoan)
+                      }
+                      className="inline-flex items-center gap-1 rounded-control border border-line bg-white px-2 py-1 text-xs font-medium text-ink transition-colors hover:border-ink"
+                    >
+                      {daSaoChep === "noidung" ? (
+                        <>
+                          <Check size={12} className="text-success" />
+                          <span>Đã chép</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={12} />
+                          <span>Sao chép</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <p className="text-xs text-muted">
+                    Sau khi chuyển khoản thành công, quản trị viên sẽ kiểm tra
+                    và xác nhận thanh toán cho đơn hàng của bạn.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="small"
+                    onClick={() => setLanTaiLai((giaTriCu) => giaTriCu + 1)}
+                  >
+                    <RefreshCw size={14} aria-hidden="true" />
+                    <span>Tôi đã chuyển khoản · Kiểm tra trạng thái</span>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </section>
         )}
 
         {/* CANCEL SECTION */}

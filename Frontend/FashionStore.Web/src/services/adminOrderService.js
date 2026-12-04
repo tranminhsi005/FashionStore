@@ -93,3 +93,21 @@ export async function xacNhanDaGiaoCODAdmin(id, thongTin) {
 
   return layDuLieu(response);
 }
+
+// =====================================================
+// 7. XÁC NHẬN ĐÃ NHẬN TIỀN CHUYỂN KHOẢN VIETQR
+// PUT /admin/don-hang/{id}/xac-nhan-chuyen-khoan
+// =====================================================
+
+export async function xacNhanChuyenKhoanAdmin(id, thongTin) {
+  const response = await axiosClient.put(
+    `/admin/don-hang/${id}/xac-nhan-chuyen-khoan`,
+    {
+      daNhanDuTien: thongTin.daNhanDuTien,
+      maGiaoDichNganHang: thongTin.maGiaoDichNganHang || null,
+      ghiChu: thongTin.ghiChu || null,
+    },
+  );
+
+  return layDuLieu(response);
+}

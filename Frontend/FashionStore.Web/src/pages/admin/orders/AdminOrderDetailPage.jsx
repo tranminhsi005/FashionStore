@@ -127,6 +127,14 @@ function layHanhDongDuocPhep(donHang) {
     return danhSach;
   }
 
+  // Cho phép admin xác nhận đã nhận tiền chuyển khoản VietQR
+  if (
+    donHang.phuongThucThanhToan === "chuyen_khoan" &&
+    donHang.trangThaiThanhToan !== "da_thanh_toan"
+  ) {
+    danhSach.push("xac_nhan_chuyen_khoan");
+  }
+
   // Đơn mới tạo
   if (trangThaiDon === "cho_xac_nhan") {
     danhSach.push("xac_nhan");
@@ -141,7 +149,9 @@ function layHanhDongDuocPhep(donHang) {
   if (trangThaiDon === "dang_chuan_bi") {
     if (trangThaiVanChuyen === "cho_xu_ly") {
       danhSach.push("ban_giao");
-      danhSach.push("huy");
+      if (donHang.trangThaiThanhToan !== "da_thanh_toan") {
+        danhSach.push("huy");
+      }
     }
 
     if (trangThaiVanChuyen === "da_lay_hang") {
@@ -170,10 +180,11 @@ function layHanhDongDuocPhep(donHang) {
     }
   }
 
-  // Admin chỉ hủy trước khi bàn giao cho đơn vị vận chuyển.
+  // Admin chỉ hủy trước khi bàn giao cho đơn vị vận chuyển và chưa thanh toán.
   if (
     trangThaiDon !== "dang_giao" &&
     trangThaiVanChuyen === "cho_xu_ly" &&
+    donHang.trangThaiThanhToan !== "da_thanh_toan" &&
     !danhSach.includes("huy") &&
     (trangThaiDon === "cho_xac_nhan" || trangThaiDon === "da_xac_nhan")
   ) {
@@ -225,6 +236,11 @@ const cauHinhNut = {
 
   xac_nhan_da_giao_online: {
     ten: "Xác nhận đã giao",
+    variant: "primary",
+  },
+
+  xac_nhan_chuyen_khoan: {
+    ten: "Xác nhận đã nhận tiền",
     variant: "primary",
   },
 

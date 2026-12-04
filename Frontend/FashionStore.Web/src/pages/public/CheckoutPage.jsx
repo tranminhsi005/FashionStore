@@ -5,15 +5,12 @@ import {
   CreditCard,
   ShoppingBag,
   ArrowLeft,
-  Wallet,
+  QrCode,
   Banknote,
 } from "lucide-react";
 import { useCart } from "../../contexts/CartContext";
 import { layDanhSachDiaChi } from "../../services/addressService";
-import {
-  taoDonHang,
-  taoLienKetThanhToanMomo,
-} from "../../services/orderService";
+import { taoDonHang } from "../../services/orderService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layThongBaoLoi } from "../../utils/apiError";
 import Loading from "../../components/common/Loading";
@@ -178,26 +175,6 @@ export default function CheckoutPage() {
         await taiGioHang();
       } catch (error) {
         console.error("Không tải lại được giỏ hàng sau checkout:", error);
-      }
-
-      if (phuongThucThanhToan === "momo") {
-        try {
-          const lienKetMomo = await taoLienKetThanhToanMomo(donHang.id);
-          if (!lienKetMomo?.payUrl) {
-            throw new Error("Không nhận được đường dẫn thanh toán từ MoMo.");
-          }
-          window.location.href = lienKetMomo.payUrl;
-          return;
-        } catch (momoError) {
-          navigate(`/don-hang/${donHang.id}`, {
-            replace: true,
-            state: {
-              vuaDatHang: true,
-              loiKhoiTaoMomo: layThongBaoLoi(momoError),
-            },
-          });
-          return;
-        }
       }
 
       navigate(`/don-hang/${donHang.id}`, {
@@ -449,40 +426,40 @@ export default function CheckoutPage() {
                 </label>
 
                 <label
-                  htmlFor="payment-momo"
+                  htmlFor="payment-vietqr"
                   className={`block cursor-pointer rounded-control border p-4 transition-colors sm:p-5 ${
-                    phuongThucThanhToan === "momo"
+                    phuongThucThanhToan === "chuyen_khoan"
                       ? "border-ink bg-paper-dark/60"
                       : "border-line bg-surface hover:border-line-strong"
                   }`}
                 >
                   <div className="flex items-start gap-3.5">
                     <input
-                      id="payment-momo"
+                      id="payment-vietqr"
                       type="radio"
                       name="phuongThucThanhToan"
-                      value="momo"
-                      checked={phuongThucThanhToan === "momo"}
-                      onChange={() => xuLyChonPhuongThuc("momo")}
+                      value="chuyen_khoan"
+                      checked={phuongThucThanhToan === "chuyen_khoan"}
+                      onChange={() => xuLyChonPhuongThuc("chuyen_khoan")}
                       className="mt-1 h-4 w-4 accent-ink"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Wallet
+                        <QrCode
                           size={17}
-                          className="text-[#A50064]"
+                          className="text-accent"
                           aria-hidden="true"
                         />
                         <span className="text-sm font-semibold text-ink-strong">
-                          Ví điện tử MoMo
+                          Chuyển khoản ngân hàng (VietQR)
                         </span>
-                        <span className="rounded-full bg-[#A50064]/10 px-2 py-0.5 text-[11px] font-semibold text-[#A50064]">
-                          Cổng Test Sandbox
+                        <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent-dark">
+                          Vietcombank
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-muted">
-                        Thanh toán qua ứng dụng MoMo hoặc quét mã QR trên cổng
-                        thử nghiệm MoMo.
+                        Quét mã VietQR tự điền sẵn số tiền và mã đơn hàng ngay
+                        sau khi đặt đơn (TK: 1060862045 · TRAN MINH SI).
                       </p>
                     </div>
                   </div>
@@ -566,11 +543,9 @@ export default function CheckoutPage() {
               className="w-full"
             >
               {dangDatHang
-                ? phuongThucThanhToan === "momo"
-                  ? "Đang kết nối cổng MoMo..."
-                  : "Đang tạo đơn hàng..."
-                : phuongThucThanhToan === "momo"
-                  ? "Đặt hàng & Thanh toán MoMo"
+                ? "Đang tạo đơn hàng..."
+                : phuongThucThanhToan === "chuyen_khoan"
+                  ? "Đặt hàng & Xem mã VietQR"
                   : "Xác nhận đặt hàng"}
             </Button>
 

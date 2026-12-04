@@ -1,4 +1,6 @@
 
+using FashionStore.API.DTOs.Payments;
+
 namespace FashionStore.API.DTOs.Orders
 {
     public class DonHangResponseDto
@@ -38,6 +40,8 @@ namespace FashionStore.API.DTOs.Orders
         public string? GhiChuKhachHang { get; set; }
 
         public string? CongThanhToan { get; set; }
+
+        public VietQrInfoDto? ThongTinVietQr { get; set; }
 
         public string? TrangThaiGiaoDichThanhToan { get; set; }
 

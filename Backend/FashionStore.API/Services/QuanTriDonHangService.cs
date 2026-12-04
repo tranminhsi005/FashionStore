@@ -283,7 +283,7 @@ namespace FashionStore.API.Services
                 );
 
                 // Phase 9: Đơn COD phải dùng API xác nhận đã giao COD để đồng thời thu tiền mặt.
-                // Đơn thanh toán trực tuyến (MoMo/cổng thanh toán) chỉ được xác nhận đã giao khi đã thanh toán thành công.
+                // Đơn chuyển khoản / thanh toán trực tuyến chỉ được xác nhận đã giao khi đã xác nhận thanh toán thành công.
                 if (trangThaiMoi == "da_giao")
                 {
                     if (donHang.PhuongThucThanhToan == "cod")
@@ -450,7 +450,7 @@ namespace FashionStore.API.Services
                 );
 
                 // Phase 9: Đơn COD phải dùng API xác nhận đã giao COD để đồng thời thu tiền mặt.
-                // Đơn thanh toán trực tuyến (MoMo/cổng thanh toán) chỉ được xác nhận đã giao khi đã thanh toán thành công.
+                // Đơn chuyển khoản / thanh toán trực tuyến chỉ được xác nhận đã giao khi đã xác nhận thanh toán thành công.
                 if (trangThaiMoi == "da_giao")
                 {
                     if (donHang.PhuongThucThanhToan == "cod")

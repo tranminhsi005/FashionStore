@@ -1,20 +1,28 @@
 
+using System.Globalization;
+using FashionStore.API.Configurations;
 using FashionStore.API.Data;
 using FashionStore.API.DTOs.Common;
 using FashionStore.API.DTOs.Orders;
+using FashionStore.API.DTOs.Payments;
 using FashionStore.API.Interfaces;
 using FashionStore.API.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace FashionStore.API.Services
 {
     public class DonHangService : IDonHangService
     {
         private readonly AppDbContext _context;
+        private readonly VietQrOptions _vietQrOptions;
 
-        public DonHangService(AppDbContext context)
+        public DonHangService(
+            AppDbContext context,
+            IOptions<VietQrOptions>? vietQrOptions = null)
         {
             _context = context;
+            _vietQrOptions = vietQrOptions?.Value ?? new VietQrOptions();
         }
 
 
@@ -490,7 +498,7 @@ namespace FashionStore.API.Services
 
                     TrangThaiThanhToan = "cho_thanh_toan",
 
-                    PhuongThucThanhToan = phuongThucThanhToan == "momo" ? "cong_thanh_toan" : phuongThucThanhToan,
+                    PhuongThucThanhToan = phuongThucThanhToan,
 
                     TongTienHang = tongTienHang,
 
@@ -551,7 +559,7 @@ namespace FashionStore.API.Services
 
                     DonHangId = donHangId,
 
-                    CongThanhToan = phuongThucThanhToan == "momo" ? "momo" : null,
+                    CongThanhToan = phuongThucThanhToan == "chuyen_khoan" ? "vietqr" : null,
 
                     PhuongThuc = phuongThucThanhToan,
 
@@ -1001,11 +1009,11 @@ namespace FashionStore.API.Services
             string phuongThuc =
                 request.PhuongThucThanhToan.Trim().ToLowerInvariant();
 
-            if (phuongThuc != "cod" && phuongThuc != "momo")
+            if (phuongThuc != "cod" && phuongThuc != "chuyen_khoan")
             {
                 throw new DonHangServiceException(
                     400,
-                    "Phương thức thanh toán không được hỗ trợ. Chỉ hỗ trợ COD hoặc MoMo."
+                    "Phương thức thanh toán không được hỗ trợ. Chỉ hỗ trợ COD hoặc chuyển khoản ngân hàng (VietQR)."
                 );
             }
         }
@@ -1034,7 +1042,7 @@ namespace FashionStore.API.Services
         // 6. CHUYEN DOI RESPONSE DTO
         // =====================================================
 
-        private static DonHangResponseDto ChuyenDoiDto(
+        private DonHangResponseDto ChuyenDoiDto(
             DonHang donHang,
             IEnumerable<ChiTietDonHang> danhSachChiTiet)
         {
@@ -1053,7 +1061,10 @@ namespace FashionStore.API.Services
                 CongThanhToan = donHang.ThanhToans
                     .OrderByDescending(x => x.NgayTao)
                     .Select(x => x.CongThanhToan)
-                    .FirstOrDefault(),
+                    .FirstOrDefault()
+                    ?? (donHang.PhuongThucThanhToan == "chuyen_khoan" ? "vietqr" : null),
+
+                ThongTinVietQr = TaoThongTinVietQr(donHang),
 
                 TongTienHang = donHang.TongTienHang,
 
@@ -1107,6 +1118,52 @@ namespace FashionStore.API.Services
                         ThanhTien = x.ThanhTien
                     })
                     .ToList()
+            };
+        }
+
+        private VietQrInfoDto? TaoThongTinVietQr(DonHang donHang)
+        {
+            if (!string.Equals(donHang.PhuongThucThanhToan, "chuyen_khoan", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            string maNganHang = string.IsNullOrWhiteSpace(_vietQrOptions.MaNganHang)
+                ? "VCB"
+                : _vietQrOptions.MaNganHang.Trim();
+            string tenNganHang = string.IsNullOrWhiteSpace(_vietQrOptions.TenNganHang)
+                ? "Vietcombank"
+                : _vietQrOptions.TenNganHang.Trim();
+            string soTaiKhoan = string.IsNullOrWhiteSpace(_vietQrOptions.SoTaiKhoan)
+                ? "1060862045"
+                : _vietQrOptions.SoTaiKhoan.Trim();
+            string chuTaiKhoan = string.IsNullOrWhiteSpace(_vietQrOptions.ChuTaiKhoan)
+                ? "TRAN MINH SI"
+                : _vietQrOptions.ChuTaiKhoan.Trim();
+            string template = string.IsNullOrWhiteSpace(_vietQrOptions.Template)
+                ? "compact2"
+                : _vietQrOptions.Template.Trim();
+
+            long soTien = Convert.ToInt64(
+                decimal.Round(donHang.TongThanhToan, 0, MidpointRounding.AwayFromZero)
+            );
+            string noiDung = donHang.MaDonHang;
+
+            string qrUrl =
+                $"https://img.vietqr.io/image/{Uri.EscapeDataString(maNganHang)}-{Uri.EscapeDataString(soTaiKhoan)}-{Uri.EscapeDataString(template)}.png" +
+                $"?amount={soTien.ToString(CultureInfo.InvariantCulture)}" +
+                $"&addInfo={Uri.EscapeDataString(noiDung)}" +
+                $"&accountName={Uri.EscapeDataString(chuTaiKhoan)}";
+
+            return new VietQrInfoDto
+            {
+                MaNganHang = maNganHang,
+                TenNganHang = tenNganHang,
+                SoTaiKhoan = soTaiKhoan,
+                ChuTaiKhoan = chuTaiKhoan,
+                SoTien = soTien,
+                NoiDungChuyenKhoan = noiDung,
+                QrUrl = qrUrl
             };
         }
     }
