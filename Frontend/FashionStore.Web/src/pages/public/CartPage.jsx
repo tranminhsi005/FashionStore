@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useCart } from "../../contexts/CartContext";
 import {
+  layGioHang,
   capNhatSoLuong,
   xoaSanPhamKhoiGioHang,
   xoaTatCaGioHang,
@@ -62,6 +63,20 @@ export default function CartPage() {
   const [thongBao, setThongBao] = useState("");
   const [moXacNhanXoaTatCa, setMoXacNhanXoaTatCa] = useState(false);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    layGioHang()
+      .then((duLieuMoi) => {
+        if (!controller.signal.aborted && duLieuMoi) {
+          capNhatGioHang(duLieuMoi);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      controller.abort();
+    };
+  }, [capNhatGioHang]);
+
   async function capNhatDuLieuSauApi(ketQua) {
     if (ketQua && Array.isArray(ketQua.items)) {
       capNhatGioHang(ketQua);
@@ -71,12 +86,10 @@ export default function CartPage() {
   }
 
   async function xuLyCapNhatSoLuong(item, soLuongMoi) {
-    if (dangXuLyId !== null || soLuongMoi < 1) return;
+    if (dangXuLyId !== null || soLuongMoi < 1 || item.soLuongTon <= 0) return;
 
-    if (soLuongMoi > item.soLuongTon) {
-      setLoi(
-        `Sản phẩm "${item.tenSanPham}" chỉ còn ${item.soLuongTon} sản phẩm trong kho.`,
-      );
+    const soLuongHopLe = Math.min(soLuongMoi, item.soLuongTon);
+    if (soLuongHopLe === item.soLuong) {
       return;
     }
 
@@ -85,10 +98,18 @@ export default function CartPage() {
     setDangXuLyId(item.id);
 
     try {
-      const ketQua = await capNhatSoLuong(item.id, soLuongMoi);
+      const ketQua = await capNhatSoLuong(item.id, soLuongHopLe);
       await capNhatDuLieuSauApi(ketQua);
     } catch (error) {
-      setLoi(layThongBaoLoi(error));
+      if (error?.response?.status === 409) {
+        await layGioHang()
+          .then((duLieuMoi) => {
+            if (duLieuMoi) capNhatGioHang(duLieuMoi);
+          })
+          .catch(() => {});
+      } else {
+        setLoi(layThongBaoLoi(error));
+      }
     } finally {
       setDangXuLyId(null);
     }
@@ -171,7 +192,12 @@ export default function CartPage() {
 
   const items = gioHang?.items || [];
   const dangCoSanPham = items.length > 0;
-  const coTheMuaIds = items.filter((item) => item.conTheMua).map((item) => item.id);
+  const coTheMuaIds = items
+    .filter(
+      (item) =>
+        item.conTheMua && item.soLuongTon > 0 && item.soLuong <= item.soLuongTon,
+    )
+    .map((item) => item.id);
 
   // Mặc định chọn tất cả sản phẩm có thể mua nếu khách chưa tự bỏ chọn
   const selectedIds =
@@ -318,7 +344,13 @@ export default function CartPage() {
                   {items.map((item) => {
                     const dangXuLy =
                       dangXuLyId === item.id || dangXuLyId === "tat-ca";
-                    const dangChon = selectedSet.has(item.id);
+                    const conTheMua =
+                      item.conTheMua &&
+                      item.soLuongTon > 0 &&
+                      item.soLuong <= item.soLuongTon;
+                    const dangChon = conTheMua && selectedSet.has(item.id);
+                    const daDatToiDa =
+                      conTheMua && item.soLuong >= item.soLuongTon;
 
                     return (
                       <motion.article
@@ -341,7 +373,7 @@ export default function CartPage() {
                             type="checkbox"
                             aria-label={`Chọn ${item.tenSanPham}`}
                             checked={dangChon}
-                            disabled={!item.conTheMua || dangXuLy}
+                            disabled={!conTheMua || dangXuLy}
                             onChange={() => toggleChonSanPham(item.id)}
                             className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded accent-ink disabled:cursor-not-allowed"
                           />
@@ -397,9 +429,11 @@ export default function CartPage() {
                               {dinhDangTienVietNam(item.thanhTien)}
                             </p>
 
-                            {!item.conTheMua && (
-                              <p className="mt-2 text-xs font-medium text-danger">
-                                Sản phẩm hiện không thể mua
+                            {!conTheMua && (
+                              <p className="mt-2 inline-flex w-fit rounded-full bg-paper-dark px-2.5 py-0.5 text-[11px] font-medium text-muted">
+                                {item.soLuongTon <= 0
+                                  ? "Tạm hết hàng"
+                                  : "Tạm ngừng kinh doanh"}
                               </p>
                             )}
 
@@ -416,16 +450,20 @@ export default function CartPage() {
                         </div>
 
                         {/* QUANTITY */}
-                        <div className="flex items-center justify-start pl-7 sm:justify-center sm:pl-0">
+                        <div className="flex flex-col items-start gap-1.5 pl-7 sm:items-center sm:pl-0">
                           <div className="inline-flex items-center rounded-control border border-line-strong bg-surface">
                             <button
                               type="button"
                               aria-label={`Giảm số lượng ${item.tenSanPham}`}
-                              disabled={dangXuLy || item.soLuong <= 1}
+                              disabled={
+                                dangXuLy ||
+                                item.soLuong <= 1 ||
+                                item.soLuongTon <= 0
+                              }
                               onClick={() =>
                                 xuLyCapNhatSoLuong(item, item.soLuong - 1)
                               }
-                              className="grid h-8 w-8 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:opacity-35"
+                              className="grid h-8 w-8 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
                             >
                               <Minus size={14} aria-hidden="true" />
                             </button>
@@ -437,17 +475,23 @@ export default function CartPage() {
                               aria-label={`Tăng số lượng ${item.tenSanPham}`}
                               disabled={
                                 dangXuLy ||
-                                !item.conTheMua ||
+                                !conTheMua ||
                                 item.soLuong >= item.soLuongTon
                               }
                               onClick={() =>
                                 xuLyCapNhatSoLuong(item, item.soLuong + 1)
                               }
-                              className="grid h-8 w-8 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:opacity-35"
+                              className="grid h-8 w-8 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
                             >
                               <Plus size={14} aria-hidden="true" />
                             </button>
                           </div>
+
+                          {daDatToiDa && (
+                            <span className="text-[11px] text-muted">
+                              Đã đạt mức tối đa
+                            </span>
+                          )}
                         </div>
 
                         {/* SUBTOTAL */}

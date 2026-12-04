@@ -111,6 +111,12 @@ export default function CheckoutPage() {
   );
 
   const diaChiHienTai = danhSachDiaChi.find((dc) => dc.id === diaChiDuocChon);
+  const coSanPhamKhongTheMua = sanPhamDatHang.some(
+    (item) =>
+      !item.conTheMua ||
+      item.soLuongTon <= 0 ||
+      item.soLuong > item.soLuongTon,
+  );
 
   function xuLyChonPhuongThuc(phuongThuc) {
     if (phuongThuc === phuongThucThanhToan) return;
@@ -135,10 +141,9 @@ export default function CheckoutPage() {
       return;
     }
 
-    const coSanPhamKhongTheMua = sanPhamDatHang.some((item) => !item.conTheMua);
     if (coSanPhamKhongTheMua) {
       setLoi(
-        "Có sản phẩm đã chọn không còn khả dụng. Vui lòng quay lại giỏ hàng kiểm tra.",
+        "Một số sản phẩm vừa thay đổi trạng thái khả dụng. Vui lòng quay lại giỏ hàng để kiểm tra.",
       );
       return;
     }
@@ -182,6 +187,9 @@ export default function CheckoutPage() {
         state: { vuaDatHang: true },
       });
     } catch (error) {
+      if (error?.response?.status === 409) {
+        await taiGioHang().catch(() => {});
+      }
       setLoi(layThongBaoLoi(error));
     } finally {
       setDangDatHang(false);
@@ -500,6 +508,15 @@ export default function CheckoutPage() {
                     <p className="mt-0.5 text-xs text-muted">
                       {[item.tenKichCo, item.tenMauSac].filter(Boolean).join(" / ")}
                     </p>
+                    {(!item.conTheMua ||
+                      item.soLuongTon <= 0 ||
+                      item.soLuong > item.soLuongTon) && (
+                      <span className="mt-1 inline-block rounded-full bg-paper-dark px-2 py-0.5 text-[11px] font-medium text-muted">
+                        {item.soLuongTon <= 0
+                          ? "Tạm hết hàng"
+                          : "Cần cập nhật lại số lượng"}
+                      </span>
+                    )}
                     <p className="mt-1.5 text-sm font-semibold text-ink tabular-nums">
                       {dinhDangTienVietNam(item.thanhTien)}
                     </p>
@@ -534,12 +551,28 @@ export default function CheckoutPage() {
               </span>
             </div>
 
+            {coSanPhamKhongTheMua && (
+              <p className="mb-3 rounded-control bg-paper-dark/60 px-3.5 py-2.5 text-xs text-muted">
+                Một số sản phẩm đã thay đổi trạng thái khả dụng.{" "}
+                <Link
+                  to="/gio-hang"
+                  className="font-semibold text-ink underline underline-offset-4"
+                >
+                  Cập nhật tại giỏ hàng
+                </Link>
+              </p>
+            )}
+
             <Button
               type="submit"
               variant="primary"
               size="large"
               loading={dangDatHang}
-              disabled={danhSachDiaChi.length === 0 || !diaChiDuocChon}
+              disabled={
+                danhSachDiaChi.length === 0 ||
+                !diaChiDuocChon ||
+                coSanPhamKhongTheMua
+              }
               className="w-full"
             >
               {dangDatHang

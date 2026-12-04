@@ -1,4 +1,4 @@
-﻿
+
 using FashionStore.API.Data;
 using FashionStore.API.DTOs.Common;
 using FashionStore.API.DTOs.Products;
@@ -1296,6 +1296,7 @@ namespace FashionStore.API.Services
 
                         GiaBan = x.GiaBan,
                         GiaNiemYet = x.GiaNiemYet,
+                        SoLuongTon = x.SoLuongTon,
                         ConHang = x.SoLuongTon > 0
                     })
                     .ToList(),

@@ -4,7 +4,6 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Minus, Plus, ShoppingBag, ImageOff } from "lucide-react";
 import { Tilt3DCard } from "../../components/ui";
 import { layChiTietSanPham } from "../../services/productService";
-import { themVaoGioHang } from "../../services/cartService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layThongBaoLoi } from "../../utils/apiError";
 import { useAuth } from "../../contexts/AuthContext";
@@ -13,6 +12,7 @@ import Loading from "../../components/common/Loading";
 import AlertBanner from "../../components/common/AlertBanner";
 import StatusBadge from "../../components/common/StatusBadge";
 import Button from "../../components/common/Button";
+import AddToCartModal from "../../components/products/AddToCartModal";
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
@@ -20,7 +20,7 @@ export default function ProductDetailPage() {
   const location = useLocation();
   const reduceMotion = useReducedMotion();
   const { daDangNhap, coVaiTro } = useAuth();
-  const { capNhatGioHang } = useCart();
+  const { gioHang } = useCart();
 
   const [sanPham, setSanPham] = useState(null);
   const [dangTai, setDangTai] = useState(true);
@@ -31,7 +31,7 @@ export default function ProductDetailPage() {
   const [mauSacId, setMauSacId] = useState(null);
 
   const [soLuongThem, setSoLuongThem] = useState(1);
-  const [dangThemVaoGio, setDangThemVaoGio] = useState(false);
+  const [moModalThemGio, setMoModalThemGio] = useState(false);
   const [thongBaoGioHang, setThongBaoGioHang] = useState("");
   const [loiGioHang, setLoiGioHang] = useState("");
 
@@ -114,8 +114,40 @@ export default function ProductDetailPage() {
     return dungKichCo && dungMauSac;
   });
 
+  const soLuongTonBienThe =
+    bienTheDangChon?.conHang && typeof bienTheDangChon.soLuongTon === "number"
+      ? Math.max(0, bienTheDangChon.soLuongTon)
+      : 0;
+
+  const soLuongDaTrongGio = bienTheDangChon
+    ? Number(
+        gioHang?.items?.find(
+          (item) => item.bienTheSanPhamId === bienTheDangChon.id,
+        )?.soLuong || 0,
+      )
+    : 0;
+
+  const coThongTinTon =
+    typeof bienTheDangChon?.soLuongTon === "number" && bienTheDangChon.conHang;
+
+  const soLuongConCoTheThem = !bienTheDangChon?.conHang
+    ? 0
+    : coThongTinTon
+      ? Math.max(0, soLuongTonBienThe - soLuongDaTrongGio)
+      : 99;
+
+  const soLuongHienThi =
+    soLuongThem === ""
+      ? ""
+      : soLuongConCoTheThem > 0
+        ? Math.min(Math.max(1, Number(soLuongThem) || 1), soLuongConCoTheThem)
+        : 1;
+
   function chonKichCo(id) {
     setKichCoId(id);
+    setSoLuongThem(1);
+    setLoiGioHang("");
+    setThongBaoGioHang("");
     const bienThesTheoKichCo = bienThes.filter((bt) => bt.kichCoId === id);
     const bienTheTheoMau = bienThesTheoKichCo.find(
       (bt) => bt.mauSacId === mauSacId && bt.conHang,
@@ -132,6 +164,9 @@ export default function ProductDetailPage() {
 
   function chonMauSac(id) {
     setMauSacId(id);
+    setSoLuongThem(1);
+    setLoiGioHang("");
+    setThongBaoGioHang("");
     const bienThesTheoMau = bienThes.filter((bt) => bt.mauSacId === id);
     const bienTheTheoKichCo = bienThesTheoMau.find(
       (bt) => bt.kichCoId === kichCoId && bt.conHang,
@@ -146,7 +181,7 @@ export default function ProductDetailPage() {
     }
   }
 
-  async function xuLyThemVaoGioHang() {
+  function xuLyMoFormThemVaoGio() {
     if (!daDangNhap) {
       navigate("/dang-nhap", {
         state: { from: { pathname: location.pathname } },
@@ -159,32 +194,9 @@ export default function ProductDetailPage() {
       return;
     }
 
-    if (!bienTheDangChon || !bienTheDangChon.conHang) {
-      setLoiGioHang("Vui lòng chọn biến thể sản phẩm còn hàng.");
-      return;
-    }
-
-    if (!Number.isInteger(Number(soLuongThem)) || Number(soLuongThem) < 1) {
-      setLoiGioHang("Số lượng phải là số nguyên lớn hơn 0.");
-      return;
-    }
-
-    setDangThemVaoGio(true);
     setLoiGioHang("");
     setThongBaoGioHang("");
-
-    try {
-      const gioHangMoi = await themVaoGioHang(
-        bienTheDangChon.id,
-        Number(soLuongThem),
-      );
-      capNhatGioHang(gioHangMoi);
-      setThongBaoGioHang("Đã thêm sản phẩm vào giỏ hàng.");
-    } catch (error) {
-      setLoiGioHang(layThongBaoLoi(error));
-    } finally {
-      setDangThemVaoGio(false);
-    }
+    setMoModalThemGio(true);
   }
 
   if (dangTai) {
@@ -459,10 +471,13 @@ export default function ProductDetailPage() {
                 <button
                   type="button"
                   aria-label="Giảm số lượng"
+                  disabled={
+                    soLuongConCoTheThem <= 0 || Number(soLuongHienThi || 1) <= 1
+                  }
                   onClick={() =>
                     setSoLuongThem((prev) => Math.max(1, Number(prev || 1) - 1))
                   }
-                  className="grid h-10 w-10 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink"
+                  className="grid h-10 w-10 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <Minus size={15} aria-hidden="true" />
                 </button>
@@ -470,8 +485,10 @@ export default function ProductDetailPage() {
                   id="soLuongThem"
                   type="number"
                   min="1"
+                  max={Math.max(1, soLuongConCoTheThem)}
                   step="1"
-                  value={soLuongThem}
+                  disabled={soLuongConCoTheThem <= 0}
+                  value={soLuongHienThi}
                   onChange={(event) => {
                     const giaTri = event.target.value;
                     if (giaTri === "") {
@@ -480,27 +497,54 @@ export default function ProductDetailPage() {
                     }
                     const soLuong = Number(giaTri);
                     if (Number.isInteger(soLuong) && soLuong >= 1) {
-                      setSoLuongThem(soLuong);
+                      setSoLuongThem(
+                        soLuongConCoTheThem > 0
+                          ? Math.min(soLuong, soLuongConCoTheThem)
+                          : 1,
+                      );
                     }
                   }}
                   onBlur={() => {
                     if (soLuongThem === "" || Number(soLuongThem) < 1) {
                       setSoLuongThem(1);
+                    } else if (
+                      soLuongConCoTheThem > 0 &&
+                      Number(soLuongThem) > soLuongConCoTheThem
+                    ) {
+                      setSoLuongThem(soLuongConCoTheThem);
                     }
                   }}
-                  className="h-10 w-14 border-x border-line bg-transparent text-center text-sm font-medium text-ink outline-none tabular-nums"
+                  className="h-10 w-14 border-x border-line bg-transparent text-center text-sm font-medium text-ink outline-none tabular-nums disabled:opacity-40"
                 />
                 <button
                   type="button"
                   aria-label="Tăng số lượng"
-                  onClick={() =>
-                    setSoLuongThem((prev) => Number(prev || 1) + 1)
+                  disabled={
+                    soLuongConCoTheThem <= 0 ||
+                    Number(soLuongHienThi || 1) >= soLuongConCoTheThem
                   }
-                  className="grid h-10 w-10 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink"
+                  onClick={() =>
+                    setSoLuongThem((prev) =>
+                      Math.min(soLuongConCoTheThem, Number(prev || 1) + 1),
+                    )
+                  }
+                  className="grid h-10 w-10 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <Plus size={15} aria-hidden="true" />
                 </button>
               </div>
+
+              {bienTheDangChon?.conHang && soLuongConCoTheThem === 0 && (
+                <p className="mt-2 text-xs text-muted">
+                  Phiên bản này trong giỏ hàng của bạn đã đạt số lượng tối đa.
+                </p>
+              )}
+              {soLuongConCoTheThem > 0 &&
+                Number(soLuongHienThi || 1) >= soLuongConCoTheThem && (
+                  <p className="mt-2 text-xs text-muted">
+                    Đã đạt số lượng tối đa có thể thêm.
+                  </p>
+                )}
             </div>
 
             {/* FEEDBACK */}
@@ -526,14 +570,13 @@ export default function ProductDetailPage() {
               <Button
                 variant="primary"
                 size="large"
-                loading={dangThemVaoGio}
-                disabled={!bienTheDangChon || !bienTheDangChon.conHang}
-                onClick={xuLyThemVaoGioHang}
+                disabled={!sanPham.conHang}
+                onClick={xuLyMoFormThemVaoGio}
                 className="w-full"
               >
                 <ShoppingBag size={16} aria-hidden="true" />
                 <span>
-                  {dangThemVaoGio ? "Đang thêm..." : "Thêm vào giỏ hàng"}
+                  {sanPham.conHang ? "Thêm vào giỏ hàng" : "Tạm hết hàng"}
                 </span>
                 <ArrowRight size={16} aria-hidden="true" />
               </Button>
@@ -559,6 +602,26 @@ export default function ProductDetailPage() {
           </p>
         </section>
       </div>
+
+      <AddToCartModal
+        isOpen={moModalThemGio}
+        onClose={() => setMoModalThemGio(false)}
+        sanPhamSlug={slug}
+        sanPhamData={sanPham}
+        initialKichCoId={kichCoId}
+        initialMauSacId={mauSacId}
+        initialSoLuong={Math.max(
+          1,
+          Math.min(
+            Number(soLuongHienThi || 1),
+            Math.max(1, soLuongConCoTheThem),
+          ),
+        )}
+        onSuccess={() => {
+          setSoLuongThem(1);
+          setThongBaoGioHang("Đã thêm sản phẩm vào giỏ hàng.");
+        }}
+      />
     </div>
   );
 }

@@ -95,7 +95,7 @@ export function CartProvider({ children }) {
   // CẬP NHẬT GIỎ HÀNG TỪ KẾT QUẢ API
   // =============================================
 
-  function capNhatGioHang(duLieuMoi) {
+  const capNhatGioHang = useCallback(function (duLieuMoi) {
     if (!duLieuMoi) {
       return;
     }
@@ -103,7 +103,7 @@ export function CartProvider({ children }) {
     setGioHang(duLieuMoi);
 
     setLoiTaiGioHang("");
-  }
+  }, []);
 
   // =============================================
   // TỔNG SỐ LƯỢNG SẢN PHẨM
@@ -131,7 +131,7 @@ export function CartProvider({ children }) {
         capNhatGioHang: capNhatGioHang,
       };
     },
-    [gioHang, tongSoLuong, dangTaiGioHang, loiTaiGioHang, taiGioHang],
+    [gioHang, tongSoLuong, dangTaiGioHang, loiTaiGioHang, taiGioHang, capNhatGioHang],
   );
 
   return <CartContext.Provider value={giaTri}>{children}</CartContext.Provider>;

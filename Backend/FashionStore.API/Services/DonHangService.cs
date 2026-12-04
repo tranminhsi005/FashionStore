@@ -360,6 +360,37 @@ namespace FashionStore.API.Services
                 var danhSachChiTietDonHang =
                     new List<ChiTietDonHang>();
 
+                foreach (var nhomBienThe in danhSachDongGioHang.GroupBy(x => x.BienTheSanPhamId))
+                {
+                    var bienTheNhom = nhomBienThe.First().BienTheSanPham;
+                    int tongSoLuongBienThe = nhomBienThe.Sum(x => x.SoLuong);
+
+                    if (bienTheNhom == null || bienTheNhom.SanPham == null)
+                    {
+                        continue;
+                    }
+
+                    if (bienTheNhom.SoLuongTon <= 0)
+                    {
+                        throw new DonHangServiceException(
+                            409,
+                            "Sản phẩm \"" +
+                            bienTheNhom.SanPham.Ten +
+                            "\" hiện tạm hết hàng. Vui lòng cập nhật lại giỏ hàng."
+                        );
+                    }
+
+                    if (bienTheNhom.SoLuongTon < tongSoLuongBienThe)
+                    {
+                        throw new DonHangServiceException(
+                            409,
+                            "Số lượng đặt mua của sản phẩm \"" +
+                            bienTheNhom.SanPham.Ten +
+                            "\" đã vượt quá giới hạn hiện có. Vui lòng kiểm tra lại giỏ hàng."
+                        );
+                    }
+                }
+
                 foreach (var dongGioHang in danhSachDongGioHang)
                 {
                     var bienThe = dongGioHang.BienTheSanPham;
@@ -399,16 +430,23 @@ namespace FashionStore.API.Services
                         );
                     }
 
-                    if (bienThe.SoLuongTon < dongGioHang.SoLuong)
+                    if (bienThe.SoLuongTon <= 0)
                     {
                         throw new DonHangServiceException(
                             409,
                             "Sản phẩm \"" +
                             bienThe.SanPham.Ten +
-                            "\" không đủ số lượng tồn kho. " +
-                            "Hiện chỉ còn " +
-                            bienThe.SoLuongTon +
-                            " sản phẩm."
+                            "\" hiện tạm hết hàng. Vui lòng cập nhật lại giỏ hàng."
+                        );
+                    }
+
+                    if (bienThe.SoLuongTon < dongGioHang.SoLuong)
+                    {
+                        throw new DonHangServiceException(
+                            409,
+                            "Số lượng đặt mua của sản phẩm \"" +
+                            bienThe.SanPham.Ten +
+                            "\" đã vượt quá giới hạn hiện có. Vui lòng kiểm tra lại giỏ hàng."
                         );
                     }
 

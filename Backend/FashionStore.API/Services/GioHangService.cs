@@ -1,4 +1,4 @@
-﻿
+
 using FashionStore.API.Data;
 using FashionStore.API.DTOs.Cart;
 using FashionStore.API.Interfaces;
@@ -39,6 +39,33 @@ namespace FashionStore.API.Services
                     nguoiDungId,
                     cancellationToken
                 );
+
+                // Tu dong dieu chinh so luong trong gio neu ton kho thuc te da giam xuong thap hon.
+                var dongGioHangs = await _context.GioHangChiTiets
+                    .Include(x => x.BienTheSanPham)
+                    .Where(x => x.GioHangId == gioHang.Id)
+                    .ToListAsync(cancellationToken);
+
+                DateTimeOffset hienTai = DateTimeOffset.UtcNow;
+                bool daDieuChinh = false;
+
+                foreach (var dong in dongGioHangs)
+                {
+                    if (dong.BienTheSanPham != null &&
+                        dong.BienTheSanPham.SoLuongTon > 0 &&
+                        dong.SoLuong > dong.BienTheSanPham.SoLuongTon)
+                    {
+                        dong.SoLuong = dong.BienTheSanPham.SoLuongTon;
+                        dong.NgayCapNhat = hienTai;
+                        daDieuChinh = true;
+                    }
+                }
+
+                if (daDieuChinh)
+                {
+                    gioHang.NgayCapNhat = hienTai;
+                    await _context.SaveChangesAsync(cancellationToken);
+                }
 
                 var ketQua = await TaoResponseAsync(
                     gioHang,
@@ -130,8 +157,7 @@ namespace FashionStore.API.Services
                 if (soLuongMoi > bienThe.SoLuongTon)
                 {
                     throw new GioHangServiceException(
-                        $"Không đủ hàng trong kho. " +
-                        $"Hiện chỉ còn {bienThe.SoLuongTon} sản phẩm.",
+                        "Sản phẩm này trong giỏ hàng đã đạt số lượng đặt mua tối đa.",
                         409
                     );
                 }
@@ -251,8 +277,7 @@ namespace FashionStore.API.Services
                 if (request.SoLuong > bienThe.SoLuongTon)
                 {
                     throw new GioHangServiceException(
-                        $"Không đủ hàng trong kho. " +
-                        $"Hiện chỉ còn {bienThe.SoLuongTon} sản phẩm.",
+                        "Đã đạt số lượng đặt mua tối đa cho sản phẩm này.",
                         409
                     );
                 }
@@ -512,7 +537,7 @@ namespace FashionStore.API.Services
             if (bienThe.SoLuongTon <= 0)
             {
                 throw new GioHangServiceException(
-                    "Sản phẩm hiện đã hết hàng.",
+                    "Sản phẩm này hiện tạm hết hàng.",
                     409
                 );
             }

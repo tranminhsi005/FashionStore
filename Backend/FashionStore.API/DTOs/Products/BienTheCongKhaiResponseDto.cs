@@ -1,4 +1,4 @@
-﻿
+
 namespace FashionStore.API.DTOs.Products
 {
     public class BienTheCongKhaiResponseDto
@@ -18,6 +18,8 @@ namespace FashionStore.API.DTOs.Products
         public decimal GiaBan { get; set; }
 
         public decimal? GiaNiemYet { get; set; }
+
+        public int SoLuongTon { get; set; }
 
         public bool ConHang { get; set; }
     }

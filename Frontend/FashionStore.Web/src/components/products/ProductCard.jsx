@@ -1,9 +1,23 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, ImageOff } from "lucide-react";
+import { ArrowUpRight, Check, ImageOff, ShoppingBag } from "lucide-react";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { Tilt3DCard } from "../ui";
+import AddToCartModal from "./AddToCartModal";
 
 export default function ProductCard({ sanPham }) {
+  const [moModalThemGio, setMoModalThemGio] = useState(false);
+  const [daThemNhanh, setDaThemNhanh] = useState(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
   const giaThapNhat = Number(sanPham.giaThapNhat || 0);
   const giaCaoNhat = Number(sanPham.giaCaoNhat || 0);
   const hienThiGia =
@@ -11,15 +25,27 @@ export default function ProductCard({ sanPham }) {
       ? dinhDangTienVietNam(giaThapNhat)
       : `${dinhDangTienVietNam(giaThapNhat)} – ${dinhDangTienVietNam(giaCaoNhat)}`;
 
+  function xuLyThanhCong() {
+    setDaThemNhanh(true);
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+    }
+    timerRef.current = setTimeout(() => {
+      setDaThemNhanh(false);
+    }, 1800);
+  }
+
   return (
-    <Tilt3DCard maxTilt={6} className="rounded-card">
-      <Link
-        to={`/san-pham/${sanPham.slug}`}
-        style={{ transformStyle: "preserve-3d" }}
-        className="group flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface transition-shadow duration-300 hover:border-line-strong hover:shadow-elevated"
-      >
-        <article className="flex h-full flex-col">
-          <div className="relative aspect-[3/4] overflow-hidden bg-paper-dark">
+    <>
+      <Tilt3DCard maxTilt={6} className="rounded-card">
+        <article
+          style={{ transformStyle: "preserve-3d" }}
+          className="group flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface transition-shadow duration-300 hover:border-line-strong hover:shadow-elevated"
+        >
+          <Link
+            to={`/san-pham/${sanPham.slug}`}
+            className="relative block aspect-[3/4] overflow-hidden bg-paper-dark"
+          >
             {sanPham.duongDanAnhChinh ? (
               <img
                 src={sanPham.duongDanAnhChinh}
@@ -57,7 +83,7 @@ export default function ProductCard({ sanPham }) {
               <span>Xem chi tiết</span>
               <ArrowUpRight size={14} aria-hidden="true" />
             </div>
-          </div>
+          </Link>
 
           <div
             style={{ transform: "translateZ(12px)" }}
@@ -74,9 +100,11 @@ export default function ProductCard({ sanPham }) {
               )}
             </div>
 
-            <h3 className="mt-1.5 line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-ink transition-colors group-hover:text-accent">
-              {sanPham.ten}
-            </h3>
+            <Link to={`/san-pham/${sanPham.slug}`} className="mt-1.5 block">
+              <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-ink transition-colors group-hover:text-accent">
+                {sanPham.ten}
+              </h3>
+            </Link>
 
             <div className="mt-auto flex items-baseline justify-between gap-2 pt-3">
               <p className="text-sm font-bold text-ink-strong tabular-nums">
@@ -90,9 +118,37 @@ export default function ProductCard({ sanPham }) {
                 {sanPham.conHang ? "Còn hàng" : "Hết hàng"}
               </span>
             </div>
+
+            <button
+              type="button"
+              disabled={!sanPham.conHang}
+              onClick={() => setMoModalThemGio(true)}
+              className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-control border border-ink bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:border-line disabled:text-muted disabled:opacity-55 disabled:hover:bg-surface disabled:hover:text-muted"
+            >
+              {daThemNhanh ? (
+                <>
+                  <Check size={14} className="text-success" aria-hidden="true" />
+                  <span>Đã thêm vào giỏ</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingBag size={14} aria-hidden="true" />
+                  <span>
+                    {sanPham.conHang ? "Thêm vào giỏ hàng" : "Tạm hết hàng"}
+                  </span>
+                </>
+              )}
+            </button>
           </div>
         </article>
-      </Link>
-    </Tilt3DCard>
+      </Tilt3DCard>
+
+      <AddToCartModal
+        isOpen={moModalThemGio}
+        onClose={() => setMoModalThemGio(false)}
+        sanPhamSlug={sanPham.slug}
+        onSuccess={xuLyThanhCong}
+      />
+    </>
   );
 }
