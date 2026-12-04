@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -160,6 +160,11 @@ namespace FashionStore.API.Services
 
                     PhuongThucThanhToan = x.PhuongThucThanhToan,
 
+                    CongThanhToan = x.ThanhToans
+                        .OrderByDescending(t => t.NgayTao)
+                        .Select(t => t.CongThanhToan)
+                        .FirstOrDefault(),
+
                     TongThanhToan = x.TongThanhToan,
 
                     TenNguoiNhan = x.TenNguoiNhan,
@@ -276,6 +281,27 @@ namespace FashionStore.API.Services
                     donHangId,
                     cancellationToken
                 );
+
+                // Phase 9: Đơn COD phải dùng API xác nhận đã giao COD để đồng thời thu tiền mặt.
+                // Đơn thanh toán trực tuyến (MoMo/cổng thanh toán) chỉ được xác nhận đã giao khi đã thanh toán thành công.
+                if (trangThaiMoi == "da_giao")
+                {
+                    if (donHang.PhuongThucThanhToan == "cod")
+                    {
+                        throw new QuanTriDonHangServiceException(
+                            409,
+                            "Hãy sử dụng API xác nhận đã giao COD để đồng thời xác nhận đã thu tiền mặt."
+                        );
+                    }
+
+                    if (donHang.TrangThaiThanhToan != "da_thanh_toan")
+                    {
+                        throw new QuanTriDonHangServiceException(
+                            409,
+                            "Đơn hàng thanh toán trực tuyến chưa hoàn tất thanh toán, chưa thể xác nhận đã giao."
+                        );
+                    }
+                }
 
 
                 string trangThaiCu = donHang.TrangThai;
@@ -408,17 +434,6 @@ namespace FashionStore.API.Services
             string trangThaiMoi =
                 request.TrangThaiMoi.Trim().ToLowerInvariant();
 
-            // Phase 9: Không xác nhận giao thành công tại API vận chuyển.
-            // Phải dùng API xác nhận giao COD để cập nhật đồng thời
-            // trạng thái đơn hàng, thanh toán và vận chuyển.
-            if (trangThaiMoi == "da_giao")
-            {
-                throw new QuanTriDonHangServiceException(
-                    409,
-                    "Hãy sử dụng API xác nhận đã giao COD để đồng thời xác nhận đã thu tiền mặt."
-                );
-            }
-
             await using var transaction =
                 await _context.Database.BeginTransactionAsync(
                     cancellationToken
@@ -433,6 +448,27 @@ namespace FashionStore.API.Services
                     donHangId,
                     cancellationToken
                 );
+
+                // Phase 9: Đơn COD phải dùng API xác nhận đã giao COD để đồng thời thu tiền mặt.
+                // Đơn thanh toán trực tuyến (MoMo/cổng thanh toán) chỉ được xác nhận đã giao khi đã thanh toán thành công.
+                if (trangThaiMoi == "da_giao")
+                {
+                    if (donHang.PhuongThucThanhToan == "cod")
+                    {
+                        throw new QuanTriDonHangServiceException(
+                            409,
+                            "Hãy sử dụng API xác nhận đã giao COD để đồng thời xác nhận đã thu tiền mặt."
+                        );
+                    }
+
+                    if (donHang.TrangThaiThanhToan != "da_thanh_toan")
+                    {
+                        throw new QuanTriDonHangServiceException(
+                            409,
+                            "Đơn hàng thanh toán trực tuyến chưa hoàn tất thanh toán, chưa thể xác nhận đã giao."
+                        );
+                    }
+                }
 
 
                 // Chi cho phep cap nhat van chuyen khi da chuan bi hang
@@ -492,6 +528,12 @@ namespace FashionStore.API.Services
                 }
                 else if (trangThaiVanChuyenCu == "dang_giao" &&
                          trangThaiMoi == "giao_that_bai" &&
+                         donHang.TrangThai == "dang_giao")
+                {
+                    chuyenTrangThaiHopLe = true;
+                }
+                else if (trangThaiVanChuyenCu == "dang_giao" &&
+                         trangThaiMoi == "da_giao" &&
                          donHang.TrangThai == "dang_giao")
                 {
                     chuyenTrangThaiHopLe = true;
@@ -571,6 +613,10 @@ namespace FashionStore.API.Services
 
                     vanChuyen.ThoiDiemGuiHang = hienTai;
                 }
+                else if (trangThaiMoi == "da_giao")
+                {
+                    vanChuyen.ThoiDiemGiaoHang = hienTai;
+                }
 
                 if (!string.IsNullOrWhiteSpace(request.GhiChu))
                 {
@@ -596,6 +642,17 @@ namespace FashionStore.API.Services
                     trangThaiDonHangCu = donHang.TrangThai;
 
                     trangThaiDonHangMoi = "dang_giao";
+
+                    donHang.TrangThai = trangThaiDonHangMoi;
+
+                    donHang.NgayCapNhat = hienTai;
+                }
+                else if (trangThaiMoi == "da_giao" &&
+                    donHang.TrangThai == "dang_giao")
+                {
+                    trangThaiDonHangCu = donHang.TrangThai;
+
+                    trangThaiDonHangMoi = "da_giao";
 
                     donHang.TrangThai = trangThaiDonHangMoi;
 
@@ -767,6 +824,9 @@ namespace FashionStore.API.Services
 
 
                 // Thanh toan
+
+                CongThanhToan =
+                    thanhToan?.CongThanhToan,
 
                 TrangThaiGiaoDichThanhToan =
                     thanhToan?.TrangThai,

@@ -8,7 +8,7 @@ import axiosClient from "../api/axiosClient";
 export async function taoDonHang(thongTin) {
   const payload = {
     diaChiGiaoHangId: thongTin.diaChiGiaoHangId,
-    phuongThucThanhToan: "cod",
+    phuongThucThanhToan: thongTin.phuongThucThanhToan || "cod",
     ghiChuKhachHang: thongTin.ghiChuKhachHang || null,
     khoaIdempotent: thongTin.khoaIdempotent,
   };
@@ -19,6 +19,21 @@ export async function taoDonHang(thongTin) {
 
   const response = await axiosClient.post("/don-hang/checkout", payload);
 
+  return response.data?.data ?? response.data;
+}
+
+export async function taoLienKetThanhToanMomo(donHangId) {
+  const response = await axiosClient.post(
+    `/thanh-toan/momo/tao-lien-ket/${donHangId}`,
+  );
+  return response.data?.data ?? response.data;
+}
+
+export async function xacNhanKetQuaMomo(payload) {
+  const response = await axiosClient.post(
+    "/thanh-toan/momo/xac-nhan-return",
+    payload,
+  );
   return response.data?.data ?? response.data;
 }
 

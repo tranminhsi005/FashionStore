@@ -21,7 +21,11 @@ import { layDanhSachDonHangAdmin } from "../../../services/adminOrderService";
 
 import { dinhDangTienVietNam } from "../../../utils/formatCurrency";
 import { formatDateTime } from "../../../utils/formatDate";
-import { getOrderStatusInfo, getPaymentStatusInfo } from "../../../utils/statusConfig";
+import {
+  getOrderStatusInfo,
+  getPaymentMethodLabel,
+  getPaymentStatusInfo,
+} from "../../../utils/statusConfig";
 import { layThongBaoLoi } from "../../../utils/apiError";
 
 // =====================================================
@@ -412,8 +416,11 @@ function AdminOrdersPage({ cheDoVanChuyen = false }) {
                           {dinhDangTienVietNam(donHang.tongThanhToan)}
                         </p>
 
-                        <p className="mt-1 text-[10px] uppercase text-muted">
-                          {donHang.phuongThucThanhToan?.toUpperCase()}
+                        <p className="mt-1 text-[11px] text-muted">
+                          {getPaymentMethodLabel(
+                            donHang.phuongThucThanhToan,
+                            donHang.congThanhToan,
+                          )}
                         </p>
                       </td>
 

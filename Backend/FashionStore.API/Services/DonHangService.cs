@@ -80,6 +80,9 @@ namespace FashionStore.API.Services
 
             if (thanhToan != null)
             {
+                ketQua.CongThanhToan =
+                    thanhToan.CongThanhToan;
+
                 ketQua.TrangThaiGiaoDichThanhToan =
                     thanhToan.TrangThai;
 
@@ -487,7 +490,7 @@ namespace FashionStore.API.Services
 
                     TrangThaiThanhToan = "cho_thanh_toan",
 
-                    PhuongThucThanhToan = phuongThucThanhToan,
+                    PhuongThucThanhToan = phuongThucThanhToan == "momo" ? "cong_thanh_toan" : phuongThucThanhToan,
 
                     TongTienHang = tongTienHang,
 
@@ -548,7 +551,7 @@ namespace FashionStore.API.Services
 
                     DonHangId = donHangId,
 
-                    CongThanhToan = null,
+                    CongThanhToan = phuongThucThanhToan == "momo" ? "momo" : null,
 
                     PhuongThuc = phuongThucThanhToan,
 
@@ -848,6 +851,11 @@ namespace FashionStore.API.Services
 
                     PhuongThucThanhToan = x.PhuongThucThanhToan,
 
+                    CongThanhToan = x.ThanhToans
+                        .OrderByDescending(t => t.NgayTao)
+                        .Select(t => t.CongThanhToan)
+                        .FirstOrDefault(),
+
                     TongTienHang = x.TongTienHang,
 
                     TienGiamGia = x.TienGiamGia,
@@ -993,11 +1001,11 @@ namespace FashionStore.API.Services
             string phuongThuc =
                 request.PhuongThucThanhToan.Trim().ToLowerInvariant();
 
-            if (phuongThuc != "cod")
+            if (phuongThuc != "cod" && phuongThuc != "momo")
             {
                 throw new DonHangServiceException(
                     400,
-                    "Hiện tại chỉ hỗ trợ thanh toán tiền mặt khi nhận hàng (COD)."
+                    "Phương thức thanh toán không được hỗ trợ. Chỉ hỗ trợ COD hoặc MoMo."
                 );
             }
         }
@@ -1041,6 +1049,11 @@ namespace FashionStore.API.Services
                 TrangThaiThanhToan = donHang.TrangThaiThanhToan,
 
                 PhuongThucThanhToan = donHang.PhuongThucThanhToan,
+
+                CongThanhToan = donHang.ThanhToans
+                    .OrderByDescending(x => x.NgayTao)
+                    .Select(x => x.CongThanhToan)
+                    .FirstOrDefault(),
 
                 TongTienHang = donHang.TongTienHang,
 

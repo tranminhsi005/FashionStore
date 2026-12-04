@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { MapPin, CreditCard, ShoppingBag, ArrowLeft } from "lucide-react";
+import {
+  MapPin,
+  CreditCard,
+  ShoppingBag,
+  ArrowLeft,
+  Wallet,
+  Banknote,
+} from "lucide-react";
 import { useCart } from "../../contexts/CartContext";
 import { layDanhSachDiaChi } from "../../services/addressService";
-import { taoDonHang } from "../../services/orderService";
+import {
+  taoDonHang,
+  taoLienKetThanhToanMomo,
+} from "../../services/orderService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layThongBaoLoi } from "../../utils/apiError";
 import Loading from "../../components/common/Loading";
@@ -50,6 +60,7 @@ export default function CheckoutPage() {
 
   const [danhSachDiaChi, setDanhSachDiaChi] = useState([]);
   const [diaChiDuocChon, setDiaChiDuocChon] = useState("");
+  const [phuongThucThanhToan, setPhuongThucThanhToan] = useState("cod");
   const [ghiChuKhachHang, setGhiChuKhachHang] = useState("");
   const [dangTaiTrang, setDangTaiTrang] = useState(true);
   const [dangDatHang, setDangDatHang] = useState(false);
@@ -104,6 +115,13 @@ export default function CheckoutPage() {
 
   const diaChiHienTai = danhSachDiaChi.find((dc) => dc.id === diaChiDuocChon);
 
+  function xuLyChonPhuongThuc(phuongThuc) {
+    if (phuongThuc === phuongThucThanhToan) return;
+    setPhuongThucThanhToan(phuongThuc);
+    sessionStorage.removeItem("fashionstore_checkout_key");
+    khoaIdempotentRef.current = null;
+  }
+
   async function xuLyDatHang(event) {
     event.preventDefault();
     if (dangDatHang) return;
@@ -142,7 +160,7 @@ export default function CheckoutPage() {
     try {
       const donHang = await taoDonHang({
         diaChiGiaoHangId: diaChiDuocChon,
-        phuongThucThanhToan: "cod",
+        phuongThucThanhToan,
         ghiChuKhachHang: ghiChuKhachHang.trim(),
         khoaIdempotent: khoaIdempotentRef.current,
         gioHangChiTietIds: sanPhamDatHang.map((item) => item.id),
@@ -160,6 +178,26 @@ export default function CheckoutPage() {
         await taiGioHang();
       } catch (error) {
         console.error("Không tải lại được giỏ hàng sau checkout:", error);
+      }
+
+      if (phuongThucThanhToan === "momo") {
+        try {
+          const lienKetMomo = await taoLienKetThanhToanMomo(donHang.id);
+          if (!lienKetMomo?.payUrl) {
+            throw new Error("Không nhận được đường dẫn thanh toán từ MoMo.");
+          }
+          window.location.href = lienKetMomo.payUrl;
+          return;
+        } catch (momoError) {
+          navigate(`/don-hang/${donHang.id}`, {
+            replace: true,
+            state: {
+              vuaDatHang: true,
+              loiKhoiTaoMomo: layThongBaoLoi(momoError),
+            },
+          });
+          return;
+        }
       }
 
       navigate(`/don-hang/${donHang.id}`, {
@@ -372,25 +410,83 @@ export default function CheckoutPage() {
                 <CreditCard size={20} className="text-accent" aria-hidden="true" />
                 <span>Phương thức thanh toán</span>
               </h2>
-              <div className="rounded-control border border-ink bg-paper-dark/50 p-4 sm:p-5">
-                <div className="flex items-start gap-3.5">
-                  <input
-                    id="payment-cod"
-                    type="radio"
-                    checked
-                    readOnly
-                    className="mt-1 h-4 w-4 accent-ink"
-                  />
-                  <label htmlFor="payment-cod" className="cursor-pointer">
-                    <p className="text-sm font-semibold text-ink-strong">
-                      Thanh toán khi nhận hàng (COD)
-                    </p>
-                    <p className="mt-1 text-sm text-muted">
-                      Bạn thanh toán tiền mặt trực tiếp cho nhân viên giao hàng khi
-                      nhận được kiện hàng.
-                    </p>
-                  </label>
-                </div>
+              <div className="space-y-3">
+                <label
+                  htmlFor="payment-cod"
+                  className={`block cursor-pointer rounded-control border p-4 transition-colors sm:p-5 ${
+                    phuongThucThanhToan === "cod"
+                      ? "border-ink bg-paper-dark/60"
+                      : "border-line bg-surface hover:border-line-strong"
+                  }`}
+                >
+                  <div className="flex items-start gap-3.5">
+                    <input
+                      id="payment-cod"
+                      type="radio"
+                      name="phuongThucThanhToan"
+                      value="cod"
+                      checked={phuongThucThanhToan === "cod"}
+                      onChange={() => xuLyChonPhuongThuc("cod")}
+                      className="mt-1 h-4 w-4 accent-ink"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <Banknote
+                          size={17}
+                          className="text-ink-secondary"
+                          aria-hidden="true"
+                        />
+                        <span className="text-sm font-semibold text-ink-strong">
+                          Thanh toán khi nhận hàng (COD)
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm text-muted">
+                        Thanh toán tiền mặt trực tiếp cho nhân viên giao hàng khi
+                        nhận được kiện hàng.
+                      </p>
+                    </div>
+                  </div>
+                </label>
+
+                <label
+                  htmlFor="payment-momo"
+                  className={`block cursor-pointer rounded-control border p-4 transition-colors sm:p-5 ${
+                    phuongThucThanhToan === "momo"
+                      ? "border-ink bg-paper-dark/60"
+                      : "border-line bg-surface hover:border-line-strong"
+                  }`}
+                >
+                  <div className="flex items-start gap-3.5">
+                    <input
+                      id="payment-momo"
+                      type="radio"
+                      name="phuongThucThanhToan"
+                      value="momo"
+                      checked={phuongThucThanhToan === "momo"}
+                      onChange={() => xuLyChonPhuongThuc("momo")}
+                      className="mt-1 h-4 w-4 accent-ink"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Wallet
+                          size={17}
+                          className="text-[#A50064]"
+                          aria-hidden="true"
+                        />
+                        <span className="text-sm font-semibold text-ink-strong">
+                          Ví điện tử MoMo
+                        </span>
+                        <span className="rounded-full bg-[#A50064]/10 px-2 py-0.5 text-[11px] font-semibold text-[#A50064]">
+                          Cổng Test Sandbox
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm text-muted">
+                        Thanh toán qua ứng dụng MoMo hoặc quét mã QR trên cổng
+                        thử nghiệm MoMo.
+                      </p>
+                    </div>
+                  </div>
+                </label>
               </div>
             </div>
           </section>
@@ -469,7 +565,13 @@ export default function CheckoutPage() {
               disabled={danhSachDiaChi.length === 0 || !diaChiDuocChon}
               className="w-full"
             >
-              {dangDatHang ? "Đang tạo đơn hàng..." : "Xác nhận đặt hàng"}
+              {dangDatHang
+                ? phuongThucThanhToan === "momo"
+                  ? "Đang kết nối cổng MoMo..."
+                  : "Đang tạo đơn hàng..."
+                : phuongThucThanhToan === "momo"
+                  ? "Đặt hàng & Thanh toán MoMo"
+                  : "Xác nhận đặt hàng"}
             </Button>
 
             <p className="mt-3 text-center text-xs text-muted">

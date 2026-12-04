@@ -1,4 +1,4 @@
-﻿
+
 namespace FashionStore.API.DTOs.Orders
 {
     public class DonHangAdminDanhSachResponseDto
@@ -18,6 +18,8 @@ namespace FashionStore.API.DTOs.Orders
         public string TrangThaiThanhToan { get; set; } = string.Empty;
 
         public string PhuongThucThanhToan { get; set; } = string.Empty;
+
+        public string? CongThanhToan { get; set; }
 
         public decimal TongThanhToan { get; set; }
 

@@ -23,6 +23,7 @@ import AdminOrderActionModal from "../../../components/admin/orders/AdminOrderAc
 import { layChiTietDonHangAdmin } from "../../../services/adminOrderService";
 
 import { dinhDangTienVietNam } from "../../../utils/formatCurrency";
+import { getPaymentMethodLabel } from "../../../utils/statusConfig";
 import { layThongBaoLoi } from "../../../utils/apiError";
 
 // =====================================================
@@ -159,6 +160,8 @@ function layHanhDongDuocPhep(donHang) {
 
       if (donHang.phuongThucThanhToan === "cod") {
         danhSach.push("xac_nhan_da_giao");
+      } else if (donHang.trangThaiThanhToan === "da_thanh_toan") {
+        danhSach.push("xac_nhan_da_giao_online");
       }
     }
 
@@ -217,6 +220,11 @@ const cauHinhNut = {
 
   xac_nhan_da_giao: {
     ten: "Xác nhận đã giao COD",
+    variant: "primary",
+  },
+
+  xac_nhan_da_giao_online: {
+    ten: "Xác nhận đã giao",
     variant: "primary",
   },
 
@@ -428,7 +436,10 @@ function AdminOrderDetailPage() {
             <p className="mt-3 text-xs text-muted">
               Phương thức thanh toán:{" "}
               <strong className="text-ink">
-                {donHang.phuongThucThanhToan?.toUpperCase()}
+                {getPaymentMethodLabel(
+                  donHang.phuongThucThanhToan,
+                  donHang.congThanhToan,
+                )}
               </strong>
             </p>
           </div>
@@ -646,7 +657,12 @@ function AdminOrderDetailPage() {
             <div className="flex justify-between gap-4 text-sm">
               <span className="text-muted">Phương thức</span>
 
-              <strong>{donHang.phuongThucThanhToan?.toUpperCase()}</strong>
+              <strong>
+                {getPaymentMethodLabel(
+                  donHang.phuongThucThanhToan,
+                  donHang.congThanhToan,
+                )}
+              </strong>
             </div>
 
             <div className="flex justify-between gap-4 text-sm">

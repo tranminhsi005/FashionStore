@@ -64,6 +64,12 @@ const cauHinhHanhDong = {
     moTa: "Xác nhận khách đã nhận hàng và thanh toán đầy đủ.",
     nutXacNhan: "Xác nhận đã giao",
   },
+
+  xac_nhan_da_giao_online: {
+    tieuDe: "Xác nhận đã giao hàng",
+    moTa: "Đơn hàng đã được thanh toán trực tuyến. Xác nhận khách hàng đã nhận hàng thành công.",
+    nutXacNhan: "Xác nhận đã giao",
+  },
 };
 
 // =====================================================
@@ -248,6 +254,18 @@ function AdminOrderActionModal({
         ketQua = await xacNhanDaGiaoCODAdmin(donHang.id, {
           daThuDuTien: true,
           ghiChu: ghiChu.trim(),
+        });
+      }
+
+      // -----------------------------------------------
+      // XÁC NHẬN ĐÃ GIAO ĐƠN THANH TOÁN TRỰC TUYẾN
+      // -----------------------------------------------
+      else if (loaiHanhDong === "xac_nhan_da_giao_online") {
+        ketQua = await capNhatVanChuyenAdmin(donHang.id, {
+          trangThaiMoi: "da_giao",
+          ghiChu:
+            ghiChu.trim() ||
+            "Admin xác nhận đơn thanh toán trực tuyến đã giao thành công.",
         });
       }
 

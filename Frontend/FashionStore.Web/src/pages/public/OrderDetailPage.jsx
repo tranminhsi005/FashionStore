@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useLocation } from "react-router-dom";
-import { CheckCircle2, ArrowLeft, ShoppingBag } from "lucide-react";
-import { layChiTietDonHang } from "../../services/orderService";
+import { CheckCircle2, ArrowLeft, ShoppingBag, Wallet } from "lucide-react";
+import {
+  layChiTietDonHang,
+  taoLienKetThanhToanMomo,
+} from "../../services/orderService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { formatDateTime } from "../../utils/formatDate";
 import {
@@ -14,11 +17,17 @@ import CancelOrderSection from "../../components/order/CancelOrderSection";
 import Loading from "../../components/common/Loading";
 import StatusBadge from "../../components/common/StatusBadge";
 import EmptyState from "../../components/common/EmptyState";
+import Button from "../../components/common/Button";
+import AlertBanner from "../../components/common/AlertBanner";
 
 export default function OrderDetailPage() {
   const { id } = useParams();
   const location = useLocation();
   const vuaDatHang = location.state?.vuaDatHang === true;
+  const [loiMomo, setLoiMomo] = useState(
+    location.state?.loiKhoiTaoMomo || "",
+  );
+  const [dangMoMomo, setDangMoMomo] = useState(false);
 
   const [donHang, setDonHang] = useState(null);
   const [dangTai, setDangTai] = useState(true);
@@ -55,6 +64,22 @@ export default function OrderDetailPage() {
     setLanTaiLai((giaTriCu) => giaTriCu + 1);
   }
 
+  async function xuLyThanhToanMomo() {
+    if (!donHang?.id || dangMoMomo) return;
+    setDangMoMomo(true);
+    setLoiMomo("");
+    try {
+      const lienKet = await taoLienKetThanhToanMomo(donHang.id);
+      if (!lienKet?.payUrl) {
+        throw new Error("Không nhận được đường dẫn thanh toán từ MoMo.");
+      }
+      window.location.href = lienKet.payUrl;
+    } catch (error) {
+      setLoiMomo(layThongBaoLoi(error));
+      setDangMoMomo(false);
+    }
+  }
+
   if (dangTai) {
     return (
       <div className="container-shell py-20">
@@ -86,9 +111,15 @@ export default function OrderDetailPage() {
   }
 
   const chiTiet = donHang.chiTietDonHangs || [];
-  const coTheHuyDon = ["cho_xac_nhan", "da_xac_nhan"].includes(
-    donHang.trangThai,
-  );
+  const coTheHuyDon =
+    ["cho_xac_nhan", "da_xac_nhan"].includes(donHang.trangThai) &&
+    donHang.trangThaiThanhToan !== "da_thanh_toan" &&
+    donHang.trangThaiThanhToan !== "da_hoan_tien";
+  const canThanhToanMomo =
+    donHang.phuongThucThanhToan === "cong_thanh_toan" &&
+    donHang.trangThaiThanhToan !== "da_thanh_toan" &&
+    donHang.trangThai !== "da_huy" &&
+    donHang.trangThai !== "da_giao";
   const orderStatus = getOrderStatusInfo(donHang.trangThai);
   const paymentStatus = getPaymentStatusInfo(donHang.trangThaiThanhToan);
 
@@ -149,6 +180,46 @@ export default function OrderDetailPage() {
           </div>
         </div>
 
+        {/* MOMO RETRY / PAYMENT CALLOUT */}
+        {loiMomo && (
+          <AlertBanner
+            variant="error"
+            message={loiMomo}
+            onClose={() => setLoiMomo("")}
+            className="mb-6"
+          />
+        )}
+
+        {canThanhToanMomo && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-card border border-[#A50064]/30 bg-[#A50064]/[0.04] p-5">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#A50064]/10 text-[#A50064]">
+                <Wallet size={20} aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-ink-strong">
+                  {donHang.trangThaiThanhToan === "that_bai"
+                    ? "Thanh toán qua MoMo chưa thành công"
+                    : "Đơn hàng đang chờ thanh toán qua Ví MoMo"}
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  Vui lòng hoàn tất thanh toán để đơn hàng được xử lý nhanh hơn.
+                </p>
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              variant="primary"
+              loading={dangMoMomo}
+              onClick={xuLyThanhToanMomo}
+            >
+              <Wallet size={15} aria-hidden="true" />
+              <span>Thanh toán qua MoMo</span>
+            </Button>
+          </div>
+        )}
+
         {/* CANCEL SECTION */}
         {coTheHuyDon && (
           <CancelOrderSection donHangId={id} onHuyThanhCong={xuLySauKhiHuy} />
@@ -179,7 +250,10 @@ export default function OrderDetailPage() {
               <div className="flex flex-wrap justify-between gap-2">
                 <span className="text-muted">Phương thức</span>
                 <span className="font-medium text-ink">
-                  {getPaymentMethodLabel(donHang.phuongThucThanhToan)}
+                  {getPaymentMethodLabel(
+                    donHang.phuongThucThanhToan,
+                    donHang.congThanhToan,
+                  )}
                 </span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -9,8 +9,8 @@ namespace FashionStore.API.DTOs.Orders
         public Guid DiaChiGiaoHangId { get; set; }
 
         [RegularExpression(
-        "^cod$",
-        ErrorMessage = "Hiện tại chỉ hỗ trợ thanh toán tiền mặt khi nhận hàng (COD)."
+        "^(cod|momo)$",
+        ErrorMessage = "Phương thức thanh toán không được hỗ trợ. Chỉ hỗ trợ COD hoặc MoMo."
         )]
         public string PhuongThucThanhToan { get; set; } = "cod";
 

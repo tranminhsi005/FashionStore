@@ -242,6 +242,12 @@ builder.Services.Configure<SupabaseOptions>(
 
 builder.Services.AddHttpClient<ISupabaseStorageService, SupabaseStorageService>();
 
+builder.Services.Configure<MomoOptions>(
+    builder.Configuration.GetSection("Momo")
+);
+
+builder.Services.AddHttpClient<IMomoPaymentService, MomoPaymentService>();
+
 
 // 9. BUILD APPLICATION
 

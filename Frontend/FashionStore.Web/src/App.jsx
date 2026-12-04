@@ -36,6 +36,7 @@ import DangKyPage from "./pages/auth/DangKyPage";
 import CartPage from "./pages/public/CartPage";
 import AddressPage from "./pages/public/AddressPage";
 import CheckoutPage from "./pages/public/CheckoutPage";
+import MomoReturnPage from "./pages/public/MomoReturnPage";
 import OrdersPage from "./pages/public/OrdersPage";
 import OrderDetailPage from "./pages/public/OrderDetailPage";
 import AccountPage from "./pages/public/AccountPage";
@@ -93,6 +94,8 @@ function App() {
           <Route path="/dia-chi" element={<AddressPage />} />
 
           <Route path="/thanh-toan" element={<CheckoutPage />} />
+
+          <Route path="/thanh-toan/momo-return" element={<MomoReturnPage />} />
 
           <Route path="/don-hang" element={<OrdersPage />} />
 

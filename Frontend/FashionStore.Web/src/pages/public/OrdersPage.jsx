@@ -4,7 +4,11 @@ import { Package, ArrowRight } from "lucide-react";
 import { layDanhSachDonHang } from "../../services/orderService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { formatDateTime } from "../../utils/formatDate";
-import { getOrderStatusInfo } from "../../utils/statusConfig";
+import {
+  getOrderStatusInfo,
+  getPaymentMethodLabel,
+  getPaymentStatusInfo,
+} from "../../utils/statusConfig";
 import { layThongBaoLoi } from "../../utils/apiError";
 import StatusBadge from "../../components/common/StatusBadge";
 import AlertBanner from "../../components/common/AlertBanner";
@@ -208,9 +212,13 @@ export default function OrdersPage() {
                     <div>
                       <p className="text-xs text-muted">Thanh toán</p>
                       <p className="mt-1 font-medium text-ink">
-                        {donHang.trangThaiThanhToan === "da_thanh_toan"
-                          ? "Đã thanh toán"
-                          : "Thanh toán khi nhận hàng"}
+                        {getPaymentMethodLabel(
+                          donHang.phuongThucThanhToan,
+                          donHang.congThanhToan,
+                        )}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {getPaymentStatusInfo(donHang.trangThaiThanhToan).label}
                       </p>
                     </div>
                   </div>
