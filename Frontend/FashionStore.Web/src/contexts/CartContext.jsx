@@ -9,8 +9,6 @@ import {
 
 import { useAuth } from "./AuthContext";
 
-import { layGioHang } from "../services/cartService";
-
 const CartContext = createContext(null);
 
 export function CartProvider({ children }) {
@@ -42,6 +40,7 @@ export function CartProvider({ children }) {
       setLoiTaiGioHang("");
 
       try {
+        const { layGioHang } = await import("../services/cartService");
         const ketQua = await layGioHang();
 
         setGioHang(ketQua);

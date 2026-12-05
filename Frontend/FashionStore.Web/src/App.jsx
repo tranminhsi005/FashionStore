@@ -1,69 +1,76 @@
+import { Suspense, lazy } from "react";
 import { Routes, Route } from "react-router-dom";
 
 // =============================================
-// LAYOUT
+// CRITICAL PATH LAYOUT & STOREFRONT PAGES
 // =============================================
 
 import MainLayout from "./components/layout/MainLayout";
-import AdminLayout from "./components/layout/AdminLayout";
-
-// =============================================
-// AUTHENTICATION
-// =============================================
-
 import GuestRoute from "./components/auth/GuestRoute";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
-
-// =============================================
-// PUBLIC PAGES
-// =============================================
+import Loading from "./components/common/Loading";
 
 import HomePage from "./pages/public/HomePage";
 import ProductsPage from "./pages/public/ProductsPage";
 import ProductDetailPage from "./pages/public/ProductDetailPage";
 
 // =============================================
-// AUTHENTICATION PAGES
+// LAZY ROUTES (AUTH, CUSTOMER, ADMIN, 404)
 // =============================================
 
-import DangNhapPage from "./pages/auth/DangNhapPage";
-import DangKyPage from "./pages/auth/DangKyPage";
+const DangNhapPage = lazy(() => import("./pages/auth/DangNhapPage"));
+const DangKyPage = lazy(() => import("./pages/auth/DangKyPage"));
 
-// =============================================
-// CUSTOMER PAGES
-// =============================================
+const CartPage = lazy(() => import("./pages/public/CartPage"));
+const AddressPage = lazy(() => import("./pages/public/AddressPage"));
+const CheckoutPage = lazy(() => import("./pages/public/CheckoutPage"));
+const OrdersPage = lazy(() => import("./pages/public/OrdersPage"));
+const OrderDetailPage = lazy(() => import("./pages/public/OrderDetailPage"));
+const AccountPage = lazy(() => import("./pages/public/AccountPage"));
 
-import CartPage from "./pages/public/CartPage";
-import AddressPage from "./pages/public/AddressPage";
-import CheckoutPage from "./pages/public/CheckoutPage";
-import OrdersPage from "./pages/public/OrdersPage";
-import OrderDetailPage from "./pages/public/OrderDetailPage";
-import AccountPage from "./pages/public/AccountPage";
+const AdminLayout = lazy(() => import("./components/layout/AdminLayout"));
+const DashboardPage = lazy(() => import("./pages/admin/DashboardPage"));
+const AdminModulePreviewPage = lazy(() =>
+  import("./pages/admin/AdminModulePreviewPage"),
+);
 
-// =============================================
-// ADMIN PAGES
-// =============================================
+const AdminProductsPage = lazy(() =>
+  import("./pages/admin/products/AdminProductsPage"),
+);
+const AdminProductFormPage = lazy(() =>
+  import("./pages/admin/products/AdminProductFormPage"),
+);
+const AdminProductDetailPage = lazy(() =>
+  import("./pages/admin/products/AdminProductDetailPage"),
+);
 
-import DashboardPage from "./pages/admin/DashboardPage";
-import AdminModulePreviewPage from "./pages/admin/AdminModulePreviewPage";
+const AdminCatalogPage = lazy(() =>
+  import("./pages/admin/catalog/AdminCatalogPage"),
+);
 
-import AdminProductsPage from "./pages/admin/products/AdminProductsPage";
-import AdminProductFormPage from "./pages/admin/products/AdminProductFormPage";
-import AdminProductDetailPage from "./pages/admin/products/AdminProductDetailPage";
+const AdminInventoryPage = lazy(() =>
+  import("./pages/admin/inventory/AdminInventoryPage"),
+);
+const AdminInventoryDetailPage = lazy(() =>
+  import("./pages/admin/inventory/AdminInventoryDetailPage"),
+);
 
-import AdminCatalogPage from "./pages/admin/catalog/AdminCatalogPage";
+const AdminOrdersPage = lazy(() =>
+  import("./pages/admin/orders/AdminOrdersPage"),
+);
+const AdminOrderDetailPage = lazy(() =>
+  import("./pages/admin/orders/AdminOrderDetailPage"),
+);
 
-import AdminInventoryPage from "./pages/admin/inventory/AdminInventoryPage";
-import AdminInventoryDetailPage from "./pages/admin/inventory/AdminInventoryDetailPage";
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
-// =============================================
-import AdminOrdersPage from "./pages/admin/orders/AdminOrdersPage";
-import AdminOrderDetailPage from "./pages/admin/orders/AdminOrderDetailPage";
-// =============================================
-// COMMON
-// =============================================
-
-import NotFoundPage from "./pages/NotFoundPage";
+function RouteFallback() {
+  return (
+    <div className="container-shell min-h-[75vh] py-20">
+      <Loading label="Đang tải trang..." />
+    </div>
+  );
+}
 
 // =============================================
 // APP
@@ -71,136 +78,109 @@ import NotFoundPage from "./pages/NotFoundPage";
 
 function App() {
   return (
-    <Routes>
-      {/* =====================================
-          CUSTOMER WEBSITE
-      ===================================== */}
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        {/* =====================================
+            CUSTOMER WEBSITE
+        ===================================== */}
 
-      <Route element={<MainLayout />}>
-        <Route path="/" element={<HomePage />} />
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<HomePage />} />
 
-        <Route path="/san-pham" element={<ProductsPage />} />
+          <Route path="/san-pham" element={<ProductsPage />} />
 
-        <Route path="/san-pham/:slug" element={<ProductDetailPage />} />
+          <Route path="/san-pham/:slug" element={<ProductDetailPage />} />
 
-        {/* =================================
-            CUSTOMER AUTHENTICATED ROUTES
-        ================================= */}
+          {/* =================================
+              CUSTOMER AUTHENTICATED ROUTES
+          ================================= */}
 
-        <Route element={<ProtectedRoute requiredRoles={["khach_hang"]} />}>
-          <Route path="/gio-hang" element={<CartPage />} />
+          <Route element={<ProtectedRoute requiredRoles={["khach_hang"]} />}>
+            <Route path="/gio-hang" element={<CartPage />} />
 
-          <Route path="/dia-chi" element={<AddressPage />} />
+            <Route path="/dia-chi" element={<AddressPage />} />
 
-          <Route path="/thanh-toan" element={<CheckoutPage />} />
+            <Route path="/thanh-toan" element={<CheckoutPage />} />
 
-          <Route path="/don-hang" element={<OrdersPage />} />
+            <Route path="/don-hang" element={<OrdersPage />} />
 
-          <Route path="/don-hang/:id" element={<OrderDetailPage />} />
+            <Route path="/don-hang/:id" element={<OrderDetailPage />} />
 
-          <Route path="/tai-khoan" element={<AccountPage />} />
+            <Route path="/tai-khoan" element={<AccountPage />} />
+          </Route>
         </Route>
-      </Route>
 
-      {/* =====================================
-          GUEST ROUTES
-      ===================================== */}
+        {/* =====================================
+            GUEST ROUTES
+        ===================================== */}
 
-      <Route element={<GuestRoute />}>
-        <Route path="/dang-nhap" element={<DangNhapPage />} />
+        <Route element={<GuestRoute />}>
+          <Route path="/dang-nhap" element={<DangNhapPage />} />
 
-        <Route path="/dang-ky" element={<DangKyPage />} />
-      </Route>
-
-      {/* =====================================
-          ADMIN ROUTES
-          Chỉ quan_tri_vien
-      ===================================== */}
-
-      <Route element={<ProtectedRoute requiredRoles={["quan_tri_vien"]} />}>
-        <Route path="/admin-preview" element={<AdminLayout />}>
-          {/* DASHBOARD */}
-
-          <Route index element={<DashboardPage />} />
-
-          {/* =================================
-              QUẢN LÝ SẢN PHẨM
-          ================================= */}
-
-          <Route path="san-pham" element={<AdminProductsPage />} />
-
-          <Route path="san-pham/them" element={<AdminProductFormPage />} />
-
-          <Route path="san-pham/:id" element={<AdminProductDetailPage />} />
-
-          <Route
-            path="san-pham/:id/chinh-sua"
-            element={<AdminProductFormPage />}
-          />
-
-          {/* =================================
-              QUẢN LÝ DANH MỤC
-          ================================= */}
-
-          <Route
-            path="danh-muc"
-            element={<AdminCatalogPage loai="danh-muc" />}
-          />
-
-          {/* =================================
-              QUẢN LÝ THƯƠNG HIỆU
-          ================================= */}
-
-          <Route
-            path="thuong-hieu"
-            element={<AdminCatalogPage loai="thuong-hieu" />}
-          />
-
-          {/* =================================
-              QUẢN LÝ KÍCH CỠ
-          ================================= */}
-
-          <Route path="kich-co" element={<AdminCatalogPage loai="kich-co" />} />
-
-          {/* =================================
-              QUẢN LÝ MÀU SẮC
-          ================================= */}
-
-          <Route path="mau-sac" element={<AdminCatalogPage loai="mau-sac" />} />
-
-          <Route path="ton-kho" element={<AdminInventoryPage />} />
-
-          <Route
-            path="ton-kho/:bienTheId"
-            element={<AdminInventoryDetailPage />}
-          />
-
-          {/* Quản lý đơn hàng */}
-          <Route path="don-hang" element={<AdminOrdersPage />} />
-
-          {/* Chi tiết đơn hàng */}
-          <Route path="don-hang/:id" element={<AdminOrderDetailPage />} />
-
-          {/* Quản lý vận chuyển */}
-          <Route
-            path="van-chuyen"
-            element={<AdminOrdersPage cheDoVanChuyen={true} />}
-          />
-
-          {/* =================================
-              MODULE CHƯA TRIỂN KHAI
-          ================================= */}
-
-          <Route path="*" element={<AdminModulePreviewPage />} />
+          <Route path="/dang-ky" element={<DangKyPage />} />
         </Route>
-      </Route>
 
-      {/* =====================================
-          404 NOT FOUND
-      ===================================== */}
+        {/* =====================================
+            ADMIN ROUTES
+            Chỉ quan_tri_vien
+        ===================================== */}
 
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+        <Route element={<ProtectedRoute requiredRoles={["quan_tri_vien"]} />}>
+          <Route path="/admin-preview" element={<AdminLayout />}>
+            <Route index element={<DashboardPage />} />
+
+            <Route path="san-pham" element={<AdminProductsPage />} />
+
+            <Route path="san-pham/them" element={<AdminProductFormPage />} />
+
+            <Route path="san-pham/:id" element={<AdminProductDetailPage />} />
+
+            <Route
+              path="san-pham/:id/chinh-sua"
+              element={<AdminProductFormPage />}
+            />
+
+            <Route
+              path="danh-muc"
+              element={<AdminCatalogPage loai="danh-muc" />}
+            />
+
+            <Route
+              path="thuong-hieu"
+              element={<AdminCatalogPage loai="thuong-hieu" />}
+            />
+
+            <Route path="kich-co" element={<AdminCatalogPage loai="kich-co" />} />
+
+            <Route path="mau-sac" element={<AdminCatalogPage loai="mau-sac" />} />
+
+            <Route path="ton-kho" element={<AdminInventoryPage />} />
+
+            <Route
+              path="ton-kho/:bienTheId"
+              element={<AdminInventoryDetailPage />}
+            />
+
+            <Route path="don-hang" element={<AdminOrdersPage />} />
+
+            <Route path="don-hang/:id" element={<AdminOrderDetailPage />} />
+
+            <Route
+              path="van-chuyen"
+              element={<AdminOrdersPage cheDoVanChuyen={true} />}
+            />
+
+            <Route path="*" element={<AdminModulePreviewPage />} />
+          </Route>
+        </Route>
+
+        {/* =====================================
+            404 NOT FOUND
+        ===================================== */}
+
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   );
 }
 

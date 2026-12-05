@@ -1,8 +1,20 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
-import * as authService from "../services/authService";
-
-import { xoaAccessToken, datXuLyHetPhien } from "../api/tokenStore";
+import {
+  xoaAccessToken,
+  datXuLyHetPhien,
+  coGoiYPhien,
+  datGoiYPhien,
+  xoaGoiYPhien,
+} from "../api/tokenStore";
 
 // Tạo Context
 const AuthContext = createContext(null);
@@ -14,107 +26,161 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [nguoiDung, setNguoiDung] = useState(null);
 
-  const [dangKhoiTao, setDangKhoiTao] = useState(true);
+  const [dangKhoiTao, setDangKhoiTao] = useState(() => coGoiYPhien());
 
-  // =================================================
-  // KHÔI PHỤC PHIÊN ĐĂNG NHẬP KHI MỞ WEBSITE
-  // =================================================
+  const [daKiemTraPhien, setDaKiemTraPhien] = useState(false);
 
-  useEffect(function () {
-    let componentConTonTai = true;
+  const kiemTraPromiseRef = useRef(null);
 
-    // Khi access token hết hạn và refresh thất bại
-    const huyTheoDoiHetPhien = datXuLyHetPhien(function () {
-      if (componentConTonTai) {
-        setNguoiDung(null);
-      }
-    });
+  const componentConTonTaiRef = useRef(true);
 
-    async function khoiTaoPhien() {
+  const khoiTaoPhien = useCallback(function () {
+    if (kiemTraPromiseRef.current) {
+      return kiemTraPromiseRef.current;
+    }
+
+    setDangKhoiTao(true);
+
+    const promise = (async function () {
       try {
+        const authService = await import("../services/authService");
+
         // Thử lấy access token mới từ refresh cookie
         await authService.lamMoiToken();
 
         // Lấy thông tin người dùng
         const nguoiDungHienTai = await authService.layThongTinCuaToi();
 
-        if (componentConTonTai) {
+        datGoiYPhien();
+
+        if (componentConTonTaiRef.current) {
           setNguoiDung(nguoiDungHienTai);
         }
-      } catch (error) {
+      } catch {
         // Không có phiên hợp lệ
         xoaAccessToken();
+        xoaGoiYPhien();
 
-        if (componentConTonTai) {
+        if (componentConTonTaiRef.current) {
           setNguoiDung(null);
         }
       } finally {
-        if (componentConTonTai) {
+        if (componentConTonTaiRef.current) {
+          setDaKiemTraPhien(true);
           setDangKhoiTao(false);
         }
+        kiemTraPromiseRef.current = null;
       }
-    }
+    })();
 
-    khoiTaoPhien();
-
-    return function () {
-      componentConTonTai = false;
-
-      huyTheoDoiHetPhien();
-    };
+    kiemTraPromiseRef.current = promise;
+    return promise;
   }, []);
+
+  // =================================================
+  // KHÔI PHỤC PHIÊN ĐĂNG NHẬP KHI MỞ WEBSITE (CHỈ KHI CÓ GỢI Ý PHIÊN)
+  // =================================================
+
+  useEffect(
+    function () {
+      componentConTonTaiRef.current = true;
+
+      // Khi access token hết hạn và refresh thất bại
+      const huyTheoDoiHetPhien = datXuLyHetPhien(function () {
+        xoaGoiYPhien();
+        if (componentConTonTaiRef.current) {
+          setNguoiDung(null);
+        }
+      });
+
+      if (coGoiYPhien()) {
+        khoiTaoPhien();
+      }
+
+      return function () {
+        componentConTonTaiRef.current = false;
+
+        huyTheoDoiHetPhien();
+      };
+    },
+    [khoiTaoPhien],
+  );
+
+  // =================================================
+  // KIỂM TRA PHIÊN KHI TRUY CẬP PROTECTED ROUTE
+  // =================================================
+
+  const kiemTraPhienNeuCan = useCallback(
+    async function () {
+      if (nguoiDung !== null || daKiemTraPhien) {
+        return;
+      }
+
+      await khoiTaoPhien();
+    },
+    [nguoiDung, daKiemTraPhien, khoiTaoPhien],
+  );
 
   // =================================================
   // ĐĂNG NHẬP
   // =================================================
 
-  async function xuLyDangNhap(email, matKhau) {
+  const xuLyDangNhap = useCallback(async function (email, matKhau) {
+    const authService = await import("../services/authService");
     const ketQua = await authService.dangNhap({
       email: email,
       matKhau: matKhau,
     });
 
+    datGoiYPhien();
     setNguoiDung(ketQua.nguoiDung);
+    setDaKiemTraPhien(true);
 
     return ketQua.nguoiDung;
-  }
+  }, []);
 
   // =================================================
   // ĐĂNG KÝ
   // =================================================
 
-  async function xuLyDangKy(thongTin) {
+  const xuLyDangKy = useCallback(async function (thongTin) {
+    const authService = await import("../services/authService");
     return await authService.dangKy(thongTin);
-  }
+  }, []);
 
   // =================================================
   // ĐĂNG XUẤT
   // =================================================
 
-  async function xuLyDangXuat() {
+  const xuLyDangXuat = useCallback(async function () {
     try {
+      const authService = await import("../services/authService");
       await authService.dangXuat();
-    } catch (error) {
+    } catch {
       // Không giữ trạng thái đăng nhập ở Frontend
       // nếu API đăng xuất gặp lỗi.
     } finally {
       xoaAccessToken();
+      xoaGoiYPhien();
 
       setNguoiDung(null);
     }
-  }
+  }, []);
 
   // =================================================
   // KIỂM TRA VAI TRÒ
   // =================================================
 
-  function coVaiTro(tenVaiTro) {
-    if (!nguoiDung || !nguoiDung.vaiTros) {
-      return false;
-    }
+  const coVaiTro = useCallback(
+    function (tenVaiTro) {
+      if (!nguoiDung || !nguoiDung.vaiTros) {
+        return false;
+      }
 
-    return nguoiDung.vaiTros.includes(tenVaiTro);
-  }
+      return nguoiDung.vaiTros.includes(tenVaiTro);
+    },
+    [nguoiDung],
+  );
 
   // Các giá trị cung cấp cho toàn bộ ứng dụng
   const giaTri = useMemo(
@@ -123,6 +189,8 @@ export function AuthProvider({ children }) {
         nguoiDung: nguoiDung,
 
         dangKhoiTao: dangKhoiTao,
+
+        daKiemTraPhien: daKiemTraPhien,
 
         daDangNhap: nguoiDung !== null,
 
@@ -133,9 +201,20 @@ export function AuthProvider({ children }) {
         dangXuat: xuLyDangXuat,
 
         coVaiTro: coVaiTro,
+
+        kiemTraPhienNeuCan: kiemTraPhienNeuCan,
       };
     },
-    [nguoiDung, dangKhoiTao],
+    [
+      nguoiDung,
+      dangKhoiTao,
+      daKiemTraPhien,
+      xuLyDangNhap,
+      xuLyDangKy,
+      xuLyDangXuat,
+      coVaiTro,
+      kiemTraPhienNeuCan,
+    ],
   );
 
   return <AuthContext.Provider value={giaTri}>{children}</AuthContext.Provider>;

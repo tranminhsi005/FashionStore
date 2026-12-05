@@ -258,10 +258,139 @@
 }
 
 /* =========================================================
+   LIGHTWEIGHT GPU-COMPOSITED ANIMATIONS & 3D TILT
+   ========================================================= */
+
+@keyframes fs-fade-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fs-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes fs-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fs-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fs-float-gentle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.fs-fade-in {
+  animation: fs-fade-in 220ms var(--ease-out) both;
+}
+
+.fs-modal-in {
+  animation: fs-modal-in 240ms var(--ease-out) both;
+}
+
+.fs-pop-in {
+  animation: fs-pop-in 180ms var(--ease-out) both;
+}
+
+.fs-spin-slow {
+  animation: fs-spin-slow 48s linear infinite;
+}
+
+.fs-spin-slow-reverse {
+  animation: fs-spin-slow 64s linear infinite reverse;
+}
+
+.fs-float-slow {
+  animation: fs-float-gentle 5.5s ease-in-out infinite;
+}
+
+.fs-float-tag {
+  animation: fs-float-gentle 4.8s ease-in-out infinite;
+}
+
+.fs-reveal {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(0.985);
+  transition:
+    opacity 440ms var(--ease-out),
+    transform 440ms var(--ease-out);
+}
+
+.fs-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.fs-tilt-card {
+  transform: rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+  transition: transform 220ms var(--ease-out);
+}
+
+.fs-tilt-card:hover {
+  will-change: transform;
+  transition: transform 80ms linear;
+}
+
+.fs-tilt-glare {
+  opacity: var(--glare-o, 0);
+  background: radial-gradient(
+    340px circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.65),
+    rgba(148, 163, 184, 0.1) 42%,
+    transparent 70%
+  );
+  transition: opacity 200ms var(--ease-out);
+}
+
+/* =========================================================
    REDUCED MOTION SUPPORT
    ========================================================= */
 
 @media (prefers-reduced-motion: reduce) {
+  .fs-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .fs-tilt-card {
+    transform: none !important;
+    transition: none !important;
+  }
+
   *,
   *::before,
   *::after {

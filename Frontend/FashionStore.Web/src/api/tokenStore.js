@@ -1,6 +1,38 @@
+const SESSION_HINT_KEY = "fs_has_session";
+
 let accessToken = null;
 
 let xuLyHetPhien = null;
+
+// Kiểm tra gợi ý phiên đăng nhập trước đó (tránh gọi refresh 401 cho khách vãng lai)
+export function coGoiYPhien() {
+  try {
+    return typeof window !== "undefined" &&
+      window.localStorage.getItem(SESSION_HINT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function datGoiYPhien() {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(SESSION_HINT_KEY, "1");
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function xoaGoiYPhien() {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem(SESSION_HINT_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 // Lấy access token
 export function layAccessToken() {

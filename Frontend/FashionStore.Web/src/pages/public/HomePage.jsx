@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -57,63 +56,33 @@ const PRINCIPLES = [
 const TICKER_TEXT =
   "FORM FOLLOWS FEELING  ·  MODERN WARDROBE  ·  CURATED FABRICS  ·  FASHIONSTORE ATELIER  ·  ";
 
-const EASE = [0.22, 1, 0.36, 1];
-
 export default function HomePage() {
-  const reduceMotion = useReducedMotion();
-
   return (
     <div className="bg-paper text-ink">
       {/* HERO SECTION */}
       <section className="overflow-x-clip border-b border-line bg-surface">
         <div className="container-shell grid items-center gap-12 py-14 md:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
-          <motion.div
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -14 }}
-            transition={{ duration: 0.55, ease: EASE }}
-            className="flex flex-col items-start"
-          >
-            <motion.p
-              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.05, ease: EASE }}
-              className="eyebrow"
-            >
+          <div className="flex flex-col items-start">
+            <p className="eyebrow">
               <Sparkles size={13} aria-hidden="true" />
               <span>Bộ sưu tập Xuân / Hạ 2026</span>
-            </motion.p>
+            </p>
 
-            <motion.h1
-              initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.12, ease: EASE }}
-              className="editorial-title mt-5"
-            >
+            <h1 className="editorial-title mt-5">
               Phong cách
               <br />
               bắt đầu từ sự
               <br />
               <span className="italic text-accent">tinh giản.</span>
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.2, ease: EASE }}
-              className="mt-6 max-w-xl text-base leading-relaxed text-muted"
-            >
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-muted">
               Tủ đồ hiện đại được xây dựng từ những lựa chọn có chủ đích. Khám phá
               phom dáng chuẩn mực, chất liệu tuyển chọn và cảm hứng thời trang đồng
               hành cùng bạn mỗi ngày.
-            </motion.p>
+            </p>
 
-            <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.28, ease: EASE }}
-              className="mt-8 flex flex-wrap items-center gap-3"
-            >
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 to="/san-pham"
                 className="inline-flex h-12 items-center gap-2.5 rounded-control bg-ink px-6 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-card"
@@ -129,14 +98,9 @@ export default function HomePage() {
                 <span>Câu chuyện thương hiệu</span>
                 <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
-            </motion.div>
+            </div>
 
-            <motion.div
-              initial={reduceMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.36 }}
-              className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-6 text-xs font-medium text-muted"
-            >
+            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-6 text-xs font-medium text-muted">
               <span className="inline-flex items-center gap-2">
                 <ShieldCheck size={16} className="text-accent" aria-hidden="true" />
                 Chất liệu tuyển chọn
@@ -145,23 +109,11 @@ export default function HomePage() {
                 <Truck size={16} className="text-accent" aria-hidden="true" />
                 Giao hàng toàn quốc
               </span>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
 
           {/* 3D INTERACTIVE EDITORIAL LOOKBOOK OBJECT */}
-          <motion.div
-            initial={
-              reduceMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: 28, rotateY: -8, scale: 0.96 }
-            }
-            animate={{ opacity: 1, y: 0, rotateY: 0, scale: 1 }}
-            exit={
-              reduceMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: -16, rotateY: 6, scale: 0.96 }
-            }
-            transition={{ duration: 0.65, delay: 0.14, ease: EASE }}
+          <div
             style={{ perspective: "1200px" }}
             className="mx-auto w-full max-w-md lg:max-w-none"
           >
@@ -188,17 +140,13 @@ export default function HomePage() {
                   className="relative my-8 flex aspect-square flex-col items-center justify-center rounded-control border border-line bg-surface px-6 text-center shadow-card"
                 >
                   {/* Subtle rotating 3D architectural ring */}
-                  <motion.div
+                  <div
                     aria-hidden="true"
-                    animate={reduceMotion ? undefined : { rotate: 360 }}
-                    transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
-                    className="pointer-events-none absolute h-[74%] w-[74%] rounded-full border border-dashed border-accent/25"
+                    className="fs-spin-slow pointer-events-none absolute h-[74%] w-[74%] rounded-full border border-dashed border-accent/25"
                   />
-                  <motion.div
+                  <div
                     aria-hidden="true"
-                    animate={reduceMotion ? undefined : { rotate: -360 }}
-                    transition={{ duration: 64, repeat: Infinity, ease: "linear" }}
-                    className="pointer-events-none absolute h-[58%] w-[58%] rounded-full border border-line"
+                    className="fs-spin-slow-reverse pointer-events-none absolute h-[58%] w-[58%] rounded-full border border-line"
                   />
 
                   <span
@@ -208,18 +156,11 @@ export default function HomePage() {
                     Atelier Study
                   </span>
 
-                  <motion.p
-                    style={{ transform: "translateZ(42px)" }}
-                    animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
-                    transition={{
-                      duration: 5.5,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }}
-                    className="mt-3 font-display text-[clamp(5.5rem,12vw,8.5rem)] font-semibold leading-none tracking-tight text-ink-strong drop-shadow-[0_14px_20px_rgba(28,25,23,0.12)]"
-                  >
-                    F<span className="text-accent">.</span>
-                  </motion.p>
+                  <div style={{ transform: "translateZ(42px)" }}>
+                    <p className="fs-float-slow mt-3 font-display text-[clamp(5.5rem,12vw,8.5rem)] font-semibold leading-none tracking-tight text-ink-strong drop-shadow-[0_14px_20px_rgba(28,25,23,0.12)]">
+                      F<span className="text-accent">.</span>
+                    </p>
+                  </div>
 
                   <p
                     style={{ transform: "translateZ(20px)" }}
@@ -231,24 +172,20 @@ export default function HomePage() {
                 </div>
 
                 {/* Floating 3D depth tag (top right) */}
-                <motion.div
+                <div
                   aria-hidden="true"
                   style={{ transform: "translateZ(52px)" }}
-                  animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
-                  transition={{
-                    duration: 4.8,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                  className="pointer-events-none absolute -right-2 top-14 hidden rounded-control border border-line bg-surface/95 px-3.5 py-2 shadow-card backdrop-blur-xs sm:block"
+                  className="pointer-events-none absolute -right-2 top-14 hidden sm:block"
                 >
-                  <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-accent">
-                    3D Atelier
-                  </p>
-                  <p className="text-xs font-semibold text-ink-strong">
-                    Crafted Silhouette
-                  </p>
-                </motion.div>
+                  <div className="fs-float-tag rounded-control border border-line bg-surface/95 px-3.5 py-2 shadow-card backdrop-blur-xs">
+                    <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-accent">
+                      3D Atelier
+                    </p>
+                    <p className="text-xs font-semibold text-ink-strong">
+                      Crafted Silhouette
+                    </p>
+                  </div>
+                </div>
 
                 {/* Bottom bar */}
                 <div
@@ -273,7 +210,7 @@ export default function HomePage() {
                 </div>
               </div>
             </Tilt3DCard>
-          </motion.div>
+          </div>
         </div>
       </section>
 

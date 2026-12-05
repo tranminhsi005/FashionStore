@@ -1,26 +1,33 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Minus, Plus, ShoppingBag, ImageOff } from "lucide-react";
 import { Tilt3DCard } from "../../components/ui";
 import { layChiTietSanPham } from "../../services/productService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layThongBaoLoi } from "../../utils/apiError";
+import { scheduleAnywearWidget } from "../../utils/loadAnywearWidget";
 import { useAuth } from "../../contexts/AuthContext";
 import { useCart } from "../../contexts/CartContext";
-import Loading from "../../components/common/Loading";
 import AlertBanner from "../../components/common/AlertBanner";
 import StatusBadge from "../../components/common/StatusBadge";
 import Button from "../../components/common/Button";
-import AddToCartModal from "../../components/products/AddToCartModal";
+import Skeleton from "../../components/common/Skeleton";
+
+const AddToCartModal = lazy(() =>
+  import("../../components/products/AddToCartModal"),
+);
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const reduceMotion = useReducedMotion();
   const { daDangNhap, coVaiTro } = useAuth();
   const { gioHang } = useCart();
+
+  const previewMatch =
+    location.state?.previewProduct?.slug === slug
+      ? location.state.previewProduct
+      : null;
 
   const [sanPham, setSanPham] = useState(null);
   const [dangTai, setDangTai] = useState(true);
@@ -34,6 +41,10 @@ export default function ProductDetailPage() {
   const [moModalThemGio, setMoModalThemGio] = useState(false);
   const [thongBaoGioHang, setThongBaoGioHang] = useState("");
   const [loiGioHang, setLoiGioHang] = useState("");
+
+  useEffect(() => {
+    scheduleAnywearWidget();
+  }, []);
 
   useEffect(() => {
     let componentConTonTai = true;
@@ -76,8 +87,11 @@ export default function ProductDetailPage() {
     };
   }, [slug]);
 
-  const bienThes = sanPham?.bienThes || [];
-  const anhSanPhams = sanPham?.anhSanPhams || [];
+  const sanPhamHienThi = sanPham?.slug === slug ? sanPham : previewMatch;
+  const daCoChiTietDayDu = sanPham?.slug === slug;
+
+  const bienThes = daCoChiTietDayDu ? sanPham.bienThes || [] : [];
+  const anhSanPhams = daCoChiTietDayDu ? sanPham.anhSanPhams || [] : [];
 
   const kichCos = [];
   bienThes.forEach((bienThe) => {
@@ -199,17 +213,37 @@ export default function ProductDetailPage() {
     setMoModalThemGio(true);
   }
 
-  if (dangTai) {
+  if (dangTai && !sanPhamHienThi) {
     return (
-      <div className="container-shell py-20">
-        <Loading label="Đang tải thông tin sản phẩm..." />
+      <div className="bg-paper py-10 md:py-14">
+        <div className="container-shell">
+          <div className="mb-8 flex items-center gap-2">
+            <Skeleton variant="text" className="!h-4 w-56" />
+          </div>
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-14">
+            <div className="aspect-[4/5] w-full animate-pulse rounded-card border border-line bg-surface-subtle" />
+            <div className="surface-card min-h-[580px] space-y-5 p-6 sm:p-8">
+              <Skeleton variant="text" className="!h-3 w-28" />
+              <Skeleton variant="title" className="!h-9 w-4/5" />
+              <Skeleton variant="text" className="!h-8 w-44" />
+              <Skeleton variant="card" className="!h-20" />
+              <Skeleton variant="text" className="!h-10 w-64" />
+              <Skeleton variant="text" className="!h-12 w-full" />
+            </div>
+          </div>
+          <div className="surface-card mt-14 min-h-[180px] space-y-4 p-6 sm:p-8">
+            <Skeleton variant="text" className="!h-3 w-32" />
+            <Skeleton variant="title" className="!h-7 w-52" />
+            <Skeleton variant="text" count={3} />
+          </div>
+        </div>
       </div>
     );
   }
 
-  if (loi || !sanPham) {
+  if (loi || !sanPhamHienThi) {
     return (
-      <div className="container-shell py-20">
+      <div className="container-shell min-h-[65vh] py-20">
         <div className="surface-card mx-auto max-w-lg px-8 py-14 text-center">
           <p className="eyebrow justify-center">Không tìm thấy sản phẩm</p>
           <h1 className="mt-3 font-display text-3xl font-semibold text-ink-strong">
@@ -234,13 +268,16 @@ export default function ProductDetailPage() {
   let hienThiGia = "";
   if (bienTheDangChon) {
     hienThiGia = dinhDangTienVietNam(bienTheDangChon.giaBan);
-  } else if (sanPham.giaThapNhat === sanPham.giaCaoNhat) {
-    hienThiGia = dinhDangTienVietNam(sanPham.giaThapNhat);
+  } else if (sanPhamHienThi.giaThapNhat === sanPhamHienThi.giaCaoNhat) {
+    hienThiGia = dinhDangTienVietNam(sanPhamHienThi.giaThapNhat);
   } else {
-    hienThiGia = `${dinhDangTienVietNam(sanPham.giaThapNhat)} – ${dinhDangTienVietNam(sanPham.giaCaoNhat)}`;
+    hienThiGia = `${dinhDangTienVietNam(sanPhamHienThi.giaThapNhat)} – ${dinhDangTienVietNam(sanPhamHienThi.giaCaoNhat)}`;
   }
 
   const tenMauDangChon = mauSacs.find((ms) => ms.id === mauSacId)?.ten;
+  const anhChinhHienThi = daCoChiTietDayDu
+    ? anhDangChon
+    : sanPhamHienThi.duongDanAnhChinh || "";
 
   return (
     <div className="bg-paper py-10 md:py-14">
@@ -258,7 +295,7 @@ export default function ProductDetailPage() {
             Sản phẩm
           </Link>
           <span aria-hidden="true">/</span>
-          <span className="font-medium text-ink">{sanPham.ten}</span>
+          <span className="font-medium text-ink">{sanPhamHienThi.ten}</span>
         </nav>
 
         {/* PRODUCT GRID (no overflow-hidden so lg:sticky works properly) */}
@@ -267,31 +304,23 @@ export default function ProductDetailPage() {
           <section aria-label="Hình ảnh sản phẩm">
             <Tilt3DCard maxTilt={4} glare={false} className="rounded-card">
               <div className="relative aspect-[4/5] overflow-hidden rounded-card border border-line bg-paper-dark shadow-card">
-                <AnimatePresence mode="wait">
-                  {anhDangChon ? (
-                    <motion.img
-                      key={anhDangChon}
-                      src={anhDangChon}
-                      alt={sanPham.ten}
-                      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 1.03 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
-                      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <motion.div
-                      key="no-image"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="flex h-full flex-col items-center justify-center gap-2 text-muted-light"
-                    >
-                      <ImageOff size={28} strokeWidth={1.4} aria-hidden="true" />
-                      <span className="text-sm">Chưa có hình ảnh sản phẩm</span>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                {anhChinhHienThi ? (
+                  <img
+                    src={anhChinhHienThi}
+                    alt={sanPhamHienThi.ten}
+                    width={800}
+                    height={1000}
+                    loading="eager"
+                    decoding="sync"
+                    fetchPriority="high"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
+                    <ImageOff size={28} strokeWidth={1.4} aria-hidden="true" />
+                    <span className="text-sm">Chưa có hình ảnh sản phẩm</span>
+                  </div>
+                )}
               </div>
             </Tilt3DCard>
 
@@ -303,7 +332,7 @@ export default function ProductDetailPage() {
                     <button
                       key={anh.id}
                       type="button"
-                      aria-label={anh.moTaAnh || `Xem ảnh ${sanPham.ten}`}
+                      aria-label={anh.moTaAnh || `Xem ảnh ${sanPhamHienThi.ten}`}
                       aria-pressed={dangChon}
                       onClick={() => setAnhDangChon(anh.duongDanAnh)}
                       className={`aspect-[3/4] overflow-hidden rounded-control border-2 bg-paper-dark transition-all ${
@@ -314,7 +343,9 @@ export default function ProductDetailPage() {
                     >
                       <img
                         src={anh.duongDanAnh}
-                        alt={anh.moTaAnh || sanPham.ten}
+                        alt={anh.moTaAnh || sanPhamHienThi.ten}
+                        width={120}
+                        height={160}
                         loading="lazy"
                         decoding="async"
                         className="h-full w-full object-cover"
@@ -329,18 +360,18 @@ export default function ProductDetailPage() {
           {/* DETAILS PANEL */}
           <section
             aria-label="Thông tin mua hàng"
-            className="surface-card p-6 sm:p-8 lg:sticky lg:top-28"
+            className="surface-card min-h-[580px] p-6 sm:p-8 lg:sticky lg:top-28"
           >
-            <p className="eyebrow">{sanPham.tenThuongHieu || "FashionStore"}</p>
+            <p className="eyebrow">{sanPhamHienThi.tenThuongHieu || "FashionStore"}</p>
 
             <h1 className="mt-2 font-display text-3xl font-semibold leading-tight text-ink-strong sm:text-4xl">
-              {sanPham.ten}
+              {sanPhamHienThi.ten}
             </h1>
 
-            {sanPham.tenDanhMuc && (
+            {sanPhamHienThi.tenDanhMuc && (
               <p className="mt-2 text-xs text-muted">
                 Danh mục:{" "}
-                <span className="font-medium text-ink">{sanPham.tenDanhMuc}</span>
+                <span className="font-medium text-ink">{sanPhamHienThi.tenDanhMuc}</span>
               </p>
             )}
 
@@ -364,7 +395,7 @@ export default function ProductDetailPage() {
                   Chất liệu
                 </p>
                 <p className="mt-1 font-medium text-ink">
-                  {sanPham.chatLieu || "Đang cập nhật"}
+                  {sanPhamHienThi.chatLieu || "Đang cập nhật"}
                 </p>
               </div>
               <div>
@@ -372,7 +403,7 @@ export default function ProductDetailPage() {
                   Đối tượng
                 </p>
                 <p className="mt-1 font-medium text-ink">
-                  {sanPham.doiTuong || "Đang cập nhật"}
+                  {sanPhamHienThi.doiTuong || "Đang cập nhật"}
                 </p>
               </div>
             </div>
@@ -570,13 +601,17 @@ export default function ProductDetailPage() {
               <Button
                 variant="primary"
                 size="large"
-                disabled={!sanPham.conHang}
+                disabled={!daCoChiTietDayDu || !sanPhamHienThi.conHang}
                 onClick={xuLyMoFormThemVaoGio}
                 className="w-full"
               >
                 <ShoppingBag size={16} aria-hidden="true" />
                 <span>
-                  {sanPham.conHang ? "Thêm vào giỏ hàng" : "Tạm hết hàng"}
+                  {!daCoChiTietDayDu
+                    ? "Đang tải phân loại..."
+                    : sanPhamHienThi.conHang
+                      ? "Thêm vào giỏ hàng"
+                      : "Tạm hết hàng"}
                 </span>
                 <ArrowRight size={16} aria-hidden="true" />
               </Button>
@@ -592,36 +627,42 @@ export default function ProductDetailPage() {
         </div>
 
         {/* DESCRIPTION */}
-        <section className="surface-card mt-14 p-6 sm:p-8">
+        <section className="surface-card mt-14 min-h-[180px] p-6 sm:p-8">
           <p className="eyebrow">Chi tiết thiết kế</p>
           <h2 className="mt-2 font-display text-2xl font-semibold text-ink-strong sm:text-3xl">
             Mô tả sản phẩm
           </h2>
           <p className="mt-5 max-w-4xl whitespace-pre-line text-sm leading-7 text-ink-secondary">
-            {sanPham.moTa || "Sản phẩm chưa có mô tả chi tiết."}
+            {daCoChiTietDayDu
+              ? sanPham.moTa || "Sản phẩm chưa có mô tả chi tiết."
+              : "Đang tải mô tả chi tiết sản phẩm..."}
           </p>
         </section>
       </div>
 
-      <AddToCartModal
-        isOpen={moModalThemGio}
-        onClose={() => setMoModalThemGio(false)}
-        sanPhamSlug={slug}
-        sanPhamData={sanPham}
-        initialKichCoId={kichCoId}
-        initialMauSacId={mauSacId}
-        initialSoLuong={Math.max(
-          1,
-          Math.min(
-            Number(soLuongHienThi || 1),
-            Math.max(1, soLuongConCoTheThem),
-          ),
-        )}
-        onSuccess={() => {
-          setSoLuongThem(1);
-          setThongBaoGioHang("Đã thêm sản phẩm vào giỏ hàng.");
-        }}
-      />
+      {moModalThemGio && daCoChiTietDayDu && (
+        <Suspense fallback={null}>
+          <AddToCartModal
+            isOpen={moModalThemGio}
+            onClose={() => setMoModalThemGio(false)}
+            sanPhamSlug={slug}
+            sanPhamData={sanPham}
+            initialKichCoId={kichCoId}
+            initialMauSacId={mauSacId}
+            initialSoLuong={Math.max(
+              1,
+              Math.min(
+                Number(soLuongHienThi || 1),
+                Math.max(1, soLuongConCoTheThem),
+              ),
+            )}
+            onSuccess={() => {
+              setSoLuongThem(1);
+              setThongBaoGioHang("Đã thêm sản phẩm vào giỏ hàng.");
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

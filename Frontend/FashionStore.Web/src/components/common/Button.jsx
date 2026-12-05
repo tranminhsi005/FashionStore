@@ -1,5 +1,4 @@
 import { LoaderCircle } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
 
 const buttonVariants = {
   primary:
@@ -32,22 +31,18 @@ function Button({
   type = "button",
   ...rest
 }) {
-  const reduceMotion = useReducedMotion();
-
   return (
-    <motion.button
+    <button
       type={type}
       disabled={disabled || loading}
-      whileTap={disabled || loading || reduceMotion ? undefined : { scale: 0.985 }}
-      transition={{ duration: 0.12 }}
-      className={`inline-flex items-center justify-center gap-2 rounded-control font-medium tracking-[0.01em] transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`inline-flex items-center justify-center gap-2 rounded-control font-medium tracking-[0.01em] transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${
         buttonVariants[variant] || buttonVariants.primary
       } ${buttonSizes[size] || buttonSizes.medium} ${className}`}
       {...rest}
     >
       {loading && <LoaderCircle size={15} className="animate-spin" aria-hidden="true" />}
       <span className="inline-flex items-center gap-2">{children}</span>
-    </motion.button>
+    </button>
   );
 }
 

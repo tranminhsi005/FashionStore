@@ -1,17 +1,8 @@
-import { useRef } from "react";
-import {
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-} from "motion/react";
-
-const SPRING_CONFIG = { stiffness: 260, damping: 24, mass: 0.7 };
+import { useEffect, useRef } from "react";
 
 /**
- * Interactive 3D perspective card with spring tilt and subtle warm specular glare.
- * Uses MotionValues so pointer movement never triggers React re-renders.
+ * Zero-dependency 3D perspective card using CSS custom properties and rAF.
+ * Only activates on desktop pointer hover; skips touch and reduced-motion.
  */
 export default function Tilt3DCard({
   children,
@@ -22,76 +13,86 @@ export default function Tilt3DCard({
   ...rest
 }) {
   const cardRef = useRef(null);
-  const reduceMotion = useReducedMotion();
+  const frameRef = useRef(null);
 
-  const rawRotateX = useMotionValue(0);
-  const rawRotateY = useMotionValue(0);
-  const glareX = useMotionValue(50);
-  const glareY = useMotionValue(50);
-  const glareOpacity = useMotionValue(0);
-
-  const rotateX = useSpring(rawRotateX, SPRING_CONFIG);
-  const rotateY = useSpring(rawRotateY, SPRING_CONFIG);
-  const smoothGlareOpacity = useSpring(glareOpacity, {
-    stiffness: 220,
-    damping: 26,
-  });
-
-  const glareBackground = useMotionTemplate`radial-gradient(340px circle at ${glareX}% ${glareY}%, rgba(255, 255, 255, 0.65), rgba(148, 163, 184, 0.1) 42%, transparent 70%)`;
+  useEffect(() => {
+    return () => {
+      if (frameRef.current !== null) {
+        cancelAnimationFrame(frameRef.current);
+      }
+    };
+  }, []);
 
   function handlePointerMove(event) {
-    if (reduceMotion || event.pointerType === "touch") return;
+    if (event.pointerType === "touch") return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
     const element = cardRef.current;
     if (!element) return;
 
-    const rect = element.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width;
-    const py = (event.clientY - rect.top) / rect.height;
+    const clientX = event.clientX;
+    const clientY = event.clientY;
 
-    rawRotateY.set((px - 0.5) * 2 * maxTilt);
-    rawRotateX.set((0.5 - py) * 2 * maxTilt);
-    glareX.set(px * 100);
-    glareY.set(py * 100);
-    glareOpacity.set(1);
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+    }
+
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = null;
+      const rect = element.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const px = (clientX - rect.left) / rect.width;
+      const py = (clientY - rect.top) / rect.height;
+
+      element.style.setProperty("--tilt-ry", `${((px - 0.5) * 2 * maxTilt).toFixed(2)}deg`);
+      element.style.setProperty("--tilt-rx", `${((0.5 - py) * 2 * maxTilt).toFixed(2)}deg`);
+      if (glare) {
+        element.style.setProperty("--glare-x", `${(px * 100).toFixed(1)}%`);
+        element.style.setProperty("--glare-y", `${(py * 100).toFixed(1)}%`);
+        element.style.setProperty("--glare-o", "1");
+      }
+    });
   }
 
   function handlePointerLeave() {
-    rawRotateX.set(0);
-    rawRotateY.set(0);
-    glareOpacity.set(0);
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+    const element = cardRef.current;
+    if (!element) return;
+    element.style.setProperty("--tilt-rx", "0deg");
+    element.style.setProperty("--tilt-ry", "0deg");
+    if (glare) {
+      element.style.setProperty("--glare-o", "0");
+    }
   }
 
   return (
     <div style={{ perspective: `${perspective}px` }} className="h-full">
-      <motion.div
+      <div
         ref={cardRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        style={
-          reduceMotion
-            ? undefined
-            : {
-                rotateX,
-                rotateY,
-                transformStyle: "preserve-3d",
-              }
-        }
-        className={`relative h-full will-change-transform ${className}`}
+        style={{ transformStyle: "preserve-3d" }}
+        className={`fs-tilt-card relative h-full ${className}`}
         {...rest}
       >
         {children}
 
-        {glare && !reduceMotion && (
-          <motion.div
+        {glare && (
+          <div
             aria-hidden="true"
-            style={{
-              background: glareBackground,
-              opacity: smoothGlareOpacity,
-            }}
-            className="pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
+            className="fs-tilt-glare pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
           />
         )}
-      </motion.div>
+      </div>
     </div>
   );
 }

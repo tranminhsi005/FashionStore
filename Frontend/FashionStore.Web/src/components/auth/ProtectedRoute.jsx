@@ -1,12 +1,20 @@
+import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import Loading from "../common/Loading";
 
 export default function ProtectedRoute({ requiredRoles = [] }) {
-  const { nguoiDung, dangKhoiTao } = useAuth();
+  const { nguoiDung, dangKhoiTao, daKiemTraPhien, kiemTraPhienNeuCan } =
+    useAuth();
   const location = useLocation();
 
-  if (dangKhoiTao) {
+  useEffect(() => {
+    if (!nguoiDung && !dangKhoiTao && !daKiemTraPhien) {
+      kiemTraPhienNeuCan();
+    }
+  }, [nguoiDung, dangKhoiTao, daKiemTraPhien, kiemTraPhienNeuCan]);
+
+  if (dangKhoiTao || (!nguoiDung && !daKiemTraPhien)) {
     return <Loading fullScreen label="Đang kiểm tra phiên đăng nhập..." />;
   }
 

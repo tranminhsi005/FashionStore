@@ -1,4 +1,4 @@
-﻿
+
 using FashionStore.API.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,6 +27,8 @@ namespace FashionStore.API.Controllers
                 false,
                 cancellationToken
             );
+
+            Response.Headers.CacheControl = "public, max-age=300, stale-while-revalidate=600";
 
             return Ok(new
             {

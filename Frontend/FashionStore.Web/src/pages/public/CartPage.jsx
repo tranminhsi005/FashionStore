@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -48,7 +47,6 @@ function luuDanhSachDaChon(ids) {
 
 export default function CartPage() {
   const navigate = useNavigate();
-  const reduceMotion = useReducedMotion();
   const {
     gioHang,
     dangTaiGioHang,
@@ -162,7 +160,7 @@ export default function CartPage() {
 
   if (dangTaiGioHang) {
     return (
-      <div className="container-shell py-20">
+      <div className="container-shell min-h-[60vh] py-20">
         <Loading label="Đang tải giỏ hàng..." />
       </div>
     );
@@ -170,7 +168,7 @@ export default function CartPage() {
 
   if (!gioHang && loiTaiGioHang) {
     return (
-      <div className="container-shell py-20">
+      <div className="container-shell min-h-[60vh] py-20">
         <EmptyState
           icon={ShoppingBag}
           title="Không thể tải giỏ hàng"
@@ -340,34 +338,24 @@ export default function CartPage() {
               </div>
 
               <div className="divide-y divide-line">
-                <AnimatePresence initial={false}>
-                  {items.map((item) => {
-                    const dangXuLy =
-                      dangXuLyId === item.id || dangXuLyId === "tat-ca";
-                    const conTheMua =
-                      item.conTheMua &&
-                      item.soLuongTon > 0 &&
-                      item.soLuong <= item.soLuongTon;
-                    const dangChon = conTheMua && selectedSet.has(item.id);
-                    const daDatToiDa =
-                      conTheMua && item.soLuong >= item.soLuongTon;
+                {items.map((item) => {
+                  const dangXuLy =
+                    dangXuLyId === item.id || dangXuLyId === "tat-ca";
+                  const conTheMua =
+                    item.conTheMua &&
+                    item.soLuongTon > 0 &&
+                    item.soLuong <= item.soLuongTon;
+                  const dangChon = conTheMua && selectedSet.has(item.id);
+                  const daDatToiDa =
+                    conTheMua && item.soLuong >= item.soLuongTon;
 
-                    return (
-                      <motion.article
-                        key={item.id}
-                        layout
-                        initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={
-                          reduceMotion
-                            ? { opacity: 0 }
-                            : { opacity: 0, x: -24, height: 0 }
-                        }
-                        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                        className={`grid grid-cols-1 gap-4 p-5 transition-colors sm:grid-cols-[minmax(0,1fr)_130px_130px] sm:items-center sm:px-6 ${
-                          dangChon ? "bg-surface" : "bg-paper-dark/25 opacity-80"
-                        }`}
-                      >
+                  return (
+                    <article
+                      key={item.id}
+                      className={`grid grid-cols-1 gap-4 p-5 transition-colors sm:grid-cols-[minmax(0,1fr)_130px_130px] sm:items-center sm:px-6 ${
+                        dangChon ? "bg-surface" : "bg-paper-dark/25 opacity-80"
+                      }`}
+                    >
                         <div className="flex min-w-0 items-start gap-3.5">
                           <input
                             type="checkbox"
@@ -507,10 +495,9 @@ export default function CartPage() {
                             </p>
                           )}
                         </div>
-                      </motion.article>
-                    );
-                  })}
-                </AnimatePresence>
+                    </article>
+                  );
+                })}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line bg-paper-dark/40 px-6 py-4">

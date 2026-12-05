@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MapPin, Plus, Pencil, Trash2, ArrowLeft, X } from "lucide-react";
 import {
   layDanhSachDiaChi,
@@ -29,7 +28,6 @@ const FORM_MAC_DINH = {
 };
 
 export default function AddressPage() {
-  const reduceMotion = useReducedMotion();
   const [danhSachDiaChi, setDanhSachDiaChi] = useState([]);
   const [dangTai, setDangTai] = useState(true);
   const [dangGui, setDangGui] = useState(false);
@@ -161,7 +159,7 @@ export default function AddressPage() {
 
   if (dangTai) {
     return (
-      <div className="container-shell py-20">
+      <div className="container-shell min-h-[60vh] py-20">
         <Loading label="Đang tải sổ địa chỉ..." />
       </div>
     );
@@ -221,17 +219,11 @@ export default function AddressPage() {
         )}
 
         {/* FORM */}
-        <AnimatePresence initial={false}>
-          {hienForm && (
-            <motion.form
-              key="address-form"
-              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.99 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.99 }}
-              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-              onSubmit={xuLyLuuDiaChi}
-              className="surface-card mb-8 p-6 sm:p-8"
-            >
+        {hienForm && (
+          <form
+            onSubmit={xuLyLuuDiaChi}
+            className="fs-fade-in surface-card mb-8 p-6 sm:p-8"
+          >
             <div className="mb-6 flex items-center justify-between border-b border-line pb-4">
               <h2 className="font-display text-2xl font-semibold text-ink-strong">
                 {dangSuaId ? "Cập nhật địa chỉ" : "Thêm địa chỉ mới"}
@@ -336,9 +328,8 @@ export default function AddressPage() {
                 Hủy
               </Button>
             </div>
-          </motion.form>
-          )}
-        </AnimatePresence>
+          </form>
+        )}
 
         {/* ADDRESS LIST */}
         {danhSachDiaChi.length === 0 ? (

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin-preview
+Disallow: /gio-hang
+Disallow: /thanh-toan
+Disallow: /tai-khoan
+Disallow: /don-hang
+Disallow: /dia-chi

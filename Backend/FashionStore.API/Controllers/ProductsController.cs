@@ -1,4 +1,4 @@
-﻿
+
 using FashionStore.API.DTOs.Products;
 using FashionStore.API.Interfaces;
 using FashionStore.API.Services;
@@ -37,6 +37,8 @@ namespace FashionStore.API.Controllers
                     cancellationToken
                 );
 
+                Response.Headers.CacheControl = "public, max-age=30, stale-while-revalidate=120";
+
                 return Ok(new
                 {
                     success = true,
@@ -68,6 +70,8 @@ namespace FashionStore.API.Controllers
                 cancellationToken
             );
 
+            Response.Headers.CacheControl = "public, max-age=30, stale-while-revalidate=120";
+
             return Ok(new
             {
                 success = true,
@@ -89,6 +93,8 @@ namespace FashionStore.API.Controllers
                 soLuong,
                 cancellationToken
             );
+
+            Response.Headers.CacheControl = "public, max-age=30, stale-while-revalidate=120";
 
             return Ok(new
             {
@@ -120,6 +126,8 @@ namespace FashionStore.API.Controllers
                     message = "Không tìm thấy sản phẩm."
                 });
             }
+
+            Response.Headers.CacheControl = "public, max-age=15, stale-while-revalidate=60";
 
             return Ok(new
             {

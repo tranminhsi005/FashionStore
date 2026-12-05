@@ -15,6 +15,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 // 1. CONTROLLERS VA SWAGGER
 
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+});
+
 builder.Services.AddControllers();
 
 builder.Services.AddEndpointsApiExplorer();
@@ -262,6 +267,8 @@ if (app.Environment.IsDevelopment())
     
     app.UseHttpsRedirection();
 }
+
+app.UseResponseCompression();
 
 app.UseRouting();
 

@@ -1,4 +1,4 @@
-﻿
+
 using FashionStore.API.DTOs.Categories;
 using FashionStore.API.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -38,6 +38,11 @@ namespace FashionStore.API.Controllers
                 baoGomNgungHoatDong,
                 cancellationToken
             );
+
+            if (!baoGomNgungHoatDong)
+            {
+                Response.Headers.CacheControl = "public, max-age=300, stale-while-revalidate=600";
+            }
 
             return Ok(new
             {

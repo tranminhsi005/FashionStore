@@ -1,31 +1,14 @@
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Tilt3DCard } from "../components/ui";
 
 function NotFoundPage() {
-  const reduceMotion = useReducedMotion();
-
   return (
     <main
       style={{ perspective: "1200px" }}
       className="flex min-h-screen items-center justify-center bg-paper px-5 py-20 text-center text-ink"
     >
-      <motion.div
-        initial={
-          reduceMotion
-            ? { opacity: 0 }
-            : { opacity: 0, y: 24, rotateX: 6, scale: 0.96 }
-        }
-        animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
-        exit={
-          reduceMotion
-            ? { opacity: 0 }
-            : { opacity: 0, y: -12, rotateX: -4, scale: 0.97 }
-        }
-        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-        className="mx-auto w-full max-w-xl"
-      >
+      <div className="fs-fade-in mx-auto w-full max-w-xl">
         <Tilt3DCard maxTilt={5} className="rounded-card">
           <div className="surface-card px-8 py-14 shadow-card sm:px-12">
             <p className="eyebrow justify-center">FashionStore · Lỗi 404</p>
@@ -57,7 +40,7 @@ function NotFoundPage() {
             </div>
           </div>
         </Tilt3DCard>
-      </motion.div>
+      </div>
     </main>
   );
 }

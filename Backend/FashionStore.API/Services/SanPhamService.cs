@@ -94,6 +94,7 @@ namespace FashionStore.API.Services
         {
             var sanPham = await _context.SanPhams
                 .AsNoTracking()
+                .AsSplitQuery()
                 .Include(x => x.DanhMuc)
                 .Include(x => x.ThuongHieu)
                 .Include(x => x.BienTheSanPhams)
@@ -1225,6 +1226,7 @@ namespace FashionStore.API.Services
 
             var sanPham = await _context.SanPhams
                 .AsNoTracking()
+                .AsSplitQuery()
                 .Where(x =>
                     x.Slug == slug &&
                     x.TrangThai == "dang_ban" &&

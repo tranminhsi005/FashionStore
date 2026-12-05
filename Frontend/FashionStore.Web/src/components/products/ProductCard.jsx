@@ -1,13 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Check, ImageOff, ShoppingBag } from "lucide-react";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { Tilt3DCard } from "../ui";
-import AddToCartModal from "./AddToCartModal";
 
-export default function ProductCard({ sanPham }) {
+const AddToCartModal = lazy(() => import("./AddToCartModal"));
+
+export default function ProductCard({ sanPham, loadMode = "deferred" }) {
   const [moModalThemGio, setMoModalThemGio] = useState(false);
   const [daThemNhanh, setDaThemNhanh] = useState(false);
+  const [choPhepTaiAnh, setChoPhepTaiAnh] = useState(
+    () =>
+      loadMode !== "deferred" || typeof IntersectionObserver === "undefined",
+  );
+  const imageBoxRef = useRef(null);
   const timerRef = useRef(null);
 
   useEffect(() => {
@@ -17,6 +23,27 @@ export default function ProductCard({ sanPham }) {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (choPhepTaiAnh || !imageBoxRef.current) return undefined;
+    const node = imageBoxRef.current;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setChoPhepTaiAnh(true);
+            observer.disconnect();
+            break;
+          }
+        }
+      },
+      { rootMargin: "120px" },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [choPhepTaiAnh]);
 
   const giaThapNhat = Number(sanPham.giaThapNhat || 0);
   const giaCaoNhat = Number(sanPham.giaCaoNhat || 0);
@@ -35,6 +62,10 @@ export default function ProductCard({ sanPham }) {
     }, 1800);
   }
 
+  const linkState = { previewProduct: sanPham };
+  const isLcp = loadMode === "lcp";
+  const isEager = loadMode === "lcp" || loadMode === "eager";
+
   return (
     <>
       <Tilt3DCard maxTilt={6} className="rounded-card">
@@ -43,20 +74,29 @@ export default function ProductCard({ sanPham }) {
           className="group flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface transition-shadow duration-300 hover:border-line-strong hover:shadow-elevated"
         >
           <Link
+            ref={imageBoxRef}
             to={`/san-pham/${sanPham.slug}`}
+            state={linkState}
             className="relative block aspect-[3/4] overflow-hidden bg-paper-dark"
           >
             {sanPham.duongDanAnhChinh ? (
-              <img
-                src={sanPham.duongDanAnhChinh}
-                alt={sanPham.ten}
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-                onError={(event) => {
-                  event.currentTarget.style.opacity = "0";
-                }}
-              />
+              choPhepTaiAnh ? (
+                <img
+                  src={sanPham.duongDanAnhChinh}
+                  alt={sanPham.ten}
+                  width={600}
+                  height={800}
+                  loading={isEager ? "eager" : "lazy"}
+                  decoding={isLcp ? "sync" : "async"}
+                  fetchPriority={isLcp ? "high" : undefined}
+                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                  onError={(event) => {
+                    event.currentTarget.style.opacity = "0";
+                  }}
+                />
+              ) : (
+                <div className="h-full w-full bg-paper-dark" aria-hidden="true" />
+              )
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
                 <ImageOff size={24} strokeWidth={1.4} aria-hidden="true" />
@@ -100,7 +140,11 @@ export default function ProductCard({ sanPham }) {
               )}
             </div>
 
-            <Link to={`/san-pham/${sanPham.slug}`} className="mt-1.5 block">
+            <Link
+              to={`/san-pham/${sanPham.slug}`}
+              state={linkState}
+              className="mt-1.5 block"
+            >
               <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-ink transition-colors group-hover:text-accent">
                 {sanPham.ten}
               </h3>
@@ -143,12 +187,16 @@ export default function ProductCard({ sanPham }) {
         </article>
       </Tilt3DCard>
 
-      <AddToCartModal
-        isOpen={moModalThemGio}
-        onClose={() => setMoModalThemGio(false)}
-        sanPhamSlug={sanPham.slug}
-        onSuccess={xuLyThanhCong}
-      />
+      {moModalThemGio && (
+        <Suspense fallback={null}>
+          <AddToCartModal
+            isOpen={moModalThemGio}
+            onClose={() => setMoModalThemGio(false)}
+            sanPhamSlug={sanPham.slug}
+            onSuccess={xuLyThanhCong}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

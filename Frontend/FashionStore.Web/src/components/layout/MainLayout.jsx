@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
@@ -6,9 +6,11 @@ import { PageMotion } from "../ui";
 
 function MainLayout() {
   const location = useLocation();
+  const isFirstRenderRef = useRef(true);
 
   useEffect(() => {
     if (location.hash) {
+      isFirstRenderRef.current = false;
       const id = location.hash.substring(1);
       const element = document.getElementById(id);
       if (element) {
@@ -18,7 +20,15 @@ function MainLayout() {
         return;
       }
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
+
+    if (window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }, [location.pathname, location.search, location.hash]);
 
   return (

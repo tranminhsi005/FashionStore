@@ -1,42 +1,53 @@
-import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 
 /**
- * 3D-aware scroll & mount reveal with both first (enter) and lasted (exit) states.
+ * Lightweight IntersectionObserver scroll reveal using CSS transitions.
  */
 export default function Reveal({
   children,
   className = "",
   delay = 0,
-  y = 20,
-  rotateX = 5,
   once = true,
   amount = 0.12,
 }) {
-  const reduceMotion = useReducedMotion();
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  );
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            if (once) {
+              observer.disconnect();
+            }
+          } else if (!once) {
+            setVisible(false);
+          }
+        }
+      },
+      { threshold: amount },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [once, amount]);
 
   return (
-    <motion.div
-      className={className}
-      initial={
-        reduceMotion
-          ? { opacity: 0 }
-          : { opacity: 0, y, rotateX, scale: 0.985 }
-      }
-      whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
-      exit={
-        reduceMotion
-          ? { opacity: 0 }
-          : { opacity: 0, y: -10, rotateX: -3, scale: 0.985 }
-      }
-      viewport={{ once, amount }}
-      transition={{
-        duration: 0.48,
-        ease: [0.22, 1, 0.36, 1],
-        delay,
-      }}
-      style={{ transformPerspective: 1000 }}
+    <div
+      ref={ref}
+      style={delay ? { transitionDelay: `${delay}s` } : undefined}
+      className={`fs-reveal ${visible ? "is-visible" : ""} ${className}`}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

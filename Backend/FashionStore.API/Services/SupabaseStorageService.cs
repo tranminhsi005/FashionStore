@@ -1,4 +1,4 @@
-﻿using System.Net.Http.Headers;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FashionStore.API.Configurations;
 using FashionStore.API.Interfaces;
@@ -80,6 +80,7 @@ namespace FashionStore.API.Services
             );
 
             request.Headers.Add("x-upsert", "false");
+            request.Headers.Add("cache-control", "31536000");
 
             var content = new ByteArrayContent(noiDung);
 

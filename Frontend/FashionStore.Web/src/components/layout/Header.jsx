@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Search,
   UserRound,
@@ -18,7 +17,6 @@ function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const reduceMotion = useReducedMotion();
   const { tongSoLuong } = useCart();
   const { daDangNhap, coVaiTro, dangXuat } = useAuth();
 
@@ -70,10 +68,13 @@ function Header() {
 
           <Link
             to="/"
+            title="FashionStore - Trang chủ"
             className="inline-flex items-center gap-2.5 whitespace-nowrap"
-            aria-label="FashionStore - Trang chủ"
           >
-            <span className="grid h-8 w-8 place-items-center rounded-control bg-ink font-display text-lg font-semibold text-white">
+            <span
+              aria-hidden="true"
+              className="grid h-8 w-8 place-items-center rounded-control bg-ink font-display text-lg font-semibold text-white"
+            >
               F<span className="text-accent-soft">.</span>
             </span>
             <span className="font-display text-lg font-semibold tracking-[0.14em] text-ink-strong sm:text-xl">
@@ -123,20 +124,14 @@ function Header() {
             className={iconButtonClass}
           >
             <ShoppingBag size={19} strokeWidth={1.75} aria-hidden="true" />
-            <AnimatePresence>
-              {tongSoLuong > 0 && (
-                <motion.span
-                  key={tongSoLuong}
-                  initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.5 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.5 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                  className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-white tabular-nums"
-                >
-                  {tongSoLuong > 99 ? "99+" : tongSoLuong}
-                </motion.span>
-              )}
-            </AnimatePresence>
+            {tongSoLuong > 0 && (
+              <span
+                key={tongSoLuong}
+                className="fs-pop-in absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-white tabular-nums"
+              >
+                {tongSoLuong > 99 ? "99+" : tongSoLuong}
+              </span>
+            )}
           </Link>
 
           {daDangNhap && (
@@ -154,17 +149,12 @@ function Header() {
       </div>
 
       {/* Mobile navigation drawer */}
-      <AnimatePresence initial={false}>
-        {menuOpen && (
-          <motion.div
-            id="mobile-navigation"
-            initial={reduceMotion ? false : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden border-t border-line bg-surface md:hidden"
-          >
-            <div className="container-shell py-4">
+      {menuOpen && (
+        <div
+          id="mobile-navigation"
+          className="fs-fade-in overflow-hidden border-t border-line bg-surface md:hidden"
+        >
+          <div className="container-shell py-4">
               <Navigation mobile onNavigate={() => setMenuOpen(false)} />
 
               <div className="mt-4 space-y-1 border-t border-line pt-4">
@@ -214,9 +204,8 @@ function Header() {
                 )}
               </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+      )}
     </header>
   );
 }
