@@ -1,6 +1,13 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 
-import { ImagePlus, Star, Trash2, RefreshCw, Upload } from "lucide-react";
+import {
+  Box,
+  ImagePlus,
+  Star,
+  Trash2,
+  RefreshCw,
+  Upload,
+} from "lucide-react";
 
 import {
   layDanhSachAnhAdmin,
@@ -10,15 +17,28 @@ import {
 } from "../../../services/adminImageService";
 
 import { layThongBaoLoi } from "../../../utils/apiError";
+import { laMoHinh3D, tachMediaSanPham } from "../../../utils/mediaType";
 import ConfirmModal from "../../common/ConfirmModal";
 
+const ProductModelViewer = lazy(() =>
+  import("../../products/ProductModelViewer"),
+);
+
 // =============================================
-// CẤU HÌNH FILE ẢNH
+// CẤU HÌNH FILE MEDIA
 // =============================================
 
-const DUNG_LUONG_TOI_DA = 5 * 1024 * 1024;
+const DUNG_LUONG_ANH_TOI_DA = 5 * 1024 * 1024;
+const DUNG_LUONG_3D_TOI_DA = 30 * 1024 * 1024;
 
 const CAC_LOAI_ANH = ["image/jpeg", "image/png", "image/webp"];
+
+function laFileGlb(file) {
+  if (!file) return false;
+  const tenHopLe = file.name?.toLowerCase().endsWith(".glb");
+  const mimeHopLe = file.type === "model/gltf-binary";
+  return Boolean(tenHopLe || mimeHopLe);
+}
 
 // =============================================
 // ĐỊNH DẠNG NGÀY
@@ -86,6 +106,8 @@ export default function AdminProductImages({ sanPhamId }) {
   const [dangTai, setDangTai] = useState(true);
 
   const [dangUpload, setDangUpload] = useState(false);
+  const [tienDoUpload, setTienDoUpload] = useState(0);
+  const [xemTruoc3DIds, setXemTruoc3DIds] = useState({});
 
   const [dangDatAnhChinhId, setDangDatAnhChinhId] = useState(null);
 
@@ -186,22 +208,34 @@ export default function AdminProductImages({ sanPhamId }) {
       return;
     }
 
-    if (!CAC_LOAI_ANH.includes(fileMoi.type)) {
+    const la3D = laFileGlb(fileMoi);
+    const laAnh = CAC_LOAI_ANH.includes(fileMoi.type);
+
+    if (!la3D && !laAnh) {
       setFile(null);
       event.target.value = "";
 
-      setLoi("Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.");
+      setLoi("Chỉ chấp nhận ảnh JPEG, PNG, WebP hoặc mô hình 3D .glb.");
 
       return;
     }
 
-    if (fileMoi.size > DUNG_LUONG_TOI_DA) {
+    const gioiHan = la3D ? DUNG_LUONG_3D_TOI_DA : DUNG_LUONG_ANH_TOI_DA;
+    if (fileMoi.size > gioiHan) {
       setFile(null);
       event.target.value = "";
 
-      setLoi("Dung lượng ảnh không được vượt quá 5 MB.");
+      setLoi(
+        la3D
+          ? "Dung lượng mô hình 3D (.glb) không được vượt quá 30 MB."
+          : "Dung lượng ảnh không được vượt quá 5 MB.",
+      );
 
       return;
+    }
+
+    if (la3D) {
+      setLaAnhChinh(false);
     }
 
     setFile(fileMoi);
@@ -236,12 +270,12 @@ export default function AdminProductImages({ sanPhamId }) {
     }
 
     if (!file) {
-      setLoi("Vui lòng chọn ảnh cần upload.");
+      setLoi("Vui lòng chọn ảnh hoặc mô hình 3D (.glb) cần upload.");
       return;
     }
 
     if (moTaAnh.trim().length > 200) {
-      setLoi("Mô tả ảnh không được vượt quá 200 ký tự.");
+      setLoi("Mô tả không được vượt quá 200 ký tự.");
       return;
     }
 
@@ -252,19 +286,40 @@ export default function AdminProductImages({ sanPhamId }) {
       return;
     }
 
+    const la3D = laFileGlb(file);
+
     setLoi("");
     setThongBao("");
     setDangUpload(true);
+    setTienDoUpload(0);
 
     try {
-      await uploadAnhSanPhamAdmin(sanPhamId, {
-        file: file,
-        moTaAnh: moTaAnh.trim(),
-        laAnhChinh: laAnhChinh,
-        thuTuHienThi: thuTu,
-      });
+      await uploadAnhSanPhamAdmin(
+        sanPhamId,
+        {
+          file: file,
+          moTaAnh: moTaAnh.trim(),
+          laAnhChinh: la3D ? false : laAnhChinh,
+          thuTuHienThi: thuTu,
+        },
+        (progressEvent) => {
+          if (progressEvent.total > 0) {
+            setTienDoUpload(
+              Math.min(
+                99,
+                Math.round((progressEvent.loaded / progressEvent.total) * 100),
+              ),
+            );
+          }
+        },
+      );
 
-      setThongBao("Upload ảnh sản phẩm thành công.");
+      setTienDoUpload(100);
+      setThongBao(
+        la3D
+          ? "Upload mô hình 3D (.glb) thành công."
+          : "Upload ảnh sản phẩm thành công.",
+      );
 
       resetForm();
 
@@ -273,6 +328,7 @@ export default function AdminProductImages({ sanPhamId }) {
       setLoi(layThongBaoLoi(error));
     } finally {
       setDangUpload(false);
+      setTienDoUpload(0);
     }
   }
 
@@ -327,9 +383,11 @@ export default function AdminProductImages({ sanPhamId }) {
       await xoaAnhSanPhamAdmin(anh.id);
       setAnhCanXoa(null);
       setThongBao(
-        anh.laAnhChinh
-          ? "Đã xóa ảnh chính. Hệ thống sẽ tự chọn ảnh thay thế nếu còn ảnh khác."
-          : "Đã xóa hình ảnh sản phẩm.",
+        laMoHinh3D(anh)
+          ? "Đã xóa mô hình 3D sản phẩm."
+          : anh.laAnhChinh
+            ? "Đã xóa ảnh chính. Hệ thống sẽ tự chọn ảnh 2D thay thế nếu còn ảnh khác."
+            : "Đã xóa hình ảnh sản phẩm.",
       );
       taiLaiDanhSach();
     } catch (error) {
@@ -363,6 +421,9 @@ export default function AdminProductImages({ sanPhamId }) {
   // GIAO DIỆN
   // =============================================
 
+  const { danhSachAnh2D, danhSachMoHinh3D } = tachMediaSanPham(danhSachAnh);
+  const fileDangChonLa3D = laFileGlb(file);
+
   return (
     <section className="border border-line bg-white p-5 md:p-8">
       {/* HEADER */}
@@ -370,13 +431,15 @@ export default function AdminProductImages({ sanPhamId }) {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">
-            Product media
+            Product media &amp; 3D
           </p>
 
-          <h2 className="mt-2 text-xl font-bold">Hình ảnh sản phẩm</h2>
+          <h2 className="mt-2 text-xl font-bold">
+            Hình ảnh &amp; Mô hình 3D sản phẩm
+          </h2>
 
           <p className="mt-2 text-xs text-muted">
-            {danhSachAnh.length} hình ảnh
+            {danhSachAnh2D.length} ảnh 2D · {danhSachMoHinh3D.length} mô hình 3D
           </p>
         </div>
 
@@ -414,22 +477,42 @@ export default function AdminProductImages({ sanPhamId }) {
       >
         {/* PREVIEW */}
 
-        <div className="flex min-h-[260px] items-center justify-center overflow-hidden border border-dashed border-line bg-paper">
+        <div className="flex min-h-[280px] items-center justify-center overflow-hidden border border-dashed border-line bg-paper">
           {anhXemTruoc ? (
-            <img
-              src={anhXemTruoc}
-              alt="Xem trước ảnh sản phẩm"
-              className="h-full max-h-[300px] w-full object-contain"
-            />
+            fileDangChonLa3D ? (
+              <div className="h-[280px] w-full">
+                <Suspense
+                  fallback={
+                    <div className="flex h-full items-center justify-center text-xs text-muted">
+                      Đang khởi tạo xem trước 3D...
+                    </div>
+                  }
+                >
+                  <ProductModelViewer
+                    src={anhXemTruoc}
+                    title={file?.name || "Xem trước mô hình 3D"}
+                    compact
+                  />
+                </Suspense>
+              </div>
+            ) : (
+              <img
+                src={anhXemTruoc}
+                alt="Xem trước ảnh sản phẩm"
+                className="h-full max-h-[300px] w-full object-contain"
+              />
+            )
           ) : (
             <div className="px-5 text-center">
               <ImagePlus size={38} className="mx-auto text-muted-light" />
 
               <p className="mt-4 text-sm font-medium text-muted">
-                Chọn ảnh để xem trước
+                Chọn ảnh hoặc file .glb để xem trước
               </p>
 
-              <p className="mt-2 text-xs text-muted">JPEG, PNG hoặc WebP</p>
+              <p className="mt-2 text-xs text-muted">
+                JPEG, PNG, WebP (5 MB) · GLB 3D (30 MB)
+              </p>
             </div>
           )}
         </div>
@@ -444,13 +527,13 @@ export default function AdminProductImages({ sanPhamId }) {
               htmlFor="admin-product-image-file"
               className="mb-2 block text-xs font-semibold"
             >
-              Chọn hình ảnh *
+              Chọn hình ảnh hoặc mô hình 3D (.glb) *
             </label>
 
             <input
               id="admin-product-image-file"
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png,image/webp,.glb,model/gltf-binary"
               onChange={xuLyChonFile}
               disabled={dangUpload}
               className="w-full border border-line bg-white px-3 py-3 text-sm file:mr-4 file:border-0 file:bg-ink file:px-4 file:py-2 file:text-xs file:font-semibold file:text-white"
@@ -459,11 +542,13 @@ export default function AdminProductImages({ sanPhamId }) {
             {file && (
               <p className="mt-2 break-all text-xs text-muted">
                 {file.name} · {dinhDangDungLuong(file.size)}
+                {fileDangChonLa3D ? " · Mô hình 3D (bucket mo-hinh-3d)" : ""}
               </p>
             )}
 
             <p className="mt-2 text-xs text-muted">
-              Dung lượng tối đa 5 MB. Chỉ nhận JPEG, PNG và WebP.
+              Ảnh 2D (JPEG, PNG, WebP) tối đa 5 MB. Mô hình 3D (.glb) tối đa 30
+              MB.
             </p>
           </div>
 
@@ -471,7 +556,7 @@ export default function AdminProductImages({ sanPhamId }) {
 
           <div>
             <label className="mb-2 block text-xs font-semibold">
-              Mô tả hình ảnh
+              Mô tả media
             </label>
 
             <input
@@ -481,7 +566,11 @@ export default function AdminProductImages({ sanPhamId }) {
               onChange={function (event) {
                 setMoTaAnh(event.target.value);
               }}
-              placeholder="Ví dụ: Mặt trước sản phẩm"
+              placeholder={
+                fileDangChonLa3D
+                  ? "Ví dụ: Mô hình 3D xoay 360 độ"
+                  : "Ví dụ: Mặt trước sản phẩm"
+              }
               disabled={dangUpload}
               className="w-full border border-line px-4 py-3 text-sm outline-none focus:border-ink disabled:bg-paper"
             />
@@ -510,18 +599,44 @@ export default function AdminProductImages({ sanPhamId }) {
 
           {/* ẢNH CHÍNH */}
 
-          <label className="flex cursor-pointer items-center gap-3 text-sm">
-            <input
-              type="checkbox"
-              checked={laAnhChinh}
-              onChange={function (event) {
-                setLaAnhChinh(event.target.checked);
-              }}
-              disabled={dangUpload}
-              className="h-4 w-4 accent-black"
-            />
-            Đặt làm ảnh chính sau khi upload
-          </label>
+          {fileDangChonLa3D ? (
+            <p className="border border-line bg-paper px-4 py-3 text-xs leading-5 text-muted">
+              Mô hình 3D (.glb) được lưu tại bucket riêng{" "}
+              <span className="font-semibold text-ink">mo-hinh-3d</span> để hiển
+              thị ở chế độ Xem 3D và không thay thế ảnh đại diện 2D trên thẻ sản
+              phẩm.
+            </p>
+          ) : (
+            <label className="flex cursor-pointer items-center gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={laAnhChinh}
+                onChange={function (event) {
+                  setLaAnhChinh(event.target.checked);
+                }}
+                disabled={dangUpload}
+                className="h-4 w-4 accent-black"
+              />
+              Đặt làm ảnh chính sau khi upload
+            </label>
+          )}
+
+          {dangUpload && (
+            <div>
+              <div className="flex items-center justify-between text-xs text-muted">
+                <span>Đang tải lên máy chủ...</span>
+                <span className="font-semibold text-ink tabular-nums">
+                  {tienDoUpload}%
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden bg-paper-dark">
+                <div
+                  className="h-full bg-ink transition-[width] duration-150"
+                  style={{ width: `${tienDoUpload}%` }}
+                />
+              </div>
+            </div>
+          )}
 
           {/* SUBMIT */}
 
@@ -532,59 +647,110 @@ export default function AdminProductImages({ sanPhamId }) {
           >
             <Upload size={15} aria-hidden="true" />
 
-            {dangUpload ? "Đang upload..." : "Upload hình ảnh"}
+            {dangUpload
+              ? `Đang upload (${tienDoUpload}%)...`
+              : fileDangChonLa3D
+                ? "Upload mô hình 3D"
+                : "Upload hình ảnh"}
           </button>
         </div>
       </form>
 
-      {/* DANH SÁCH ẢNH */}
+      {/* DANH SÁCH MEDIA */}
 
       <div className="mt-10 border-t border-line pt-7">
-        <h3 className="text-sm font-bold">Thư viện hình ảnh</h3>
+        <h3 className="text-sm font-bold">Thư viện hình ảnh &amp; 3D</h3>
 
         <p className="mt-2 text-xs text-muted">
-          Ảnh chính được đánh dấu để sử dụng làm hình đại diện sản phẩm.
+          Ảnh chính 2D được dùng làm hình đại diện sản phẩm; mô hình 3D (.glb)
+          dùng cho trình xem 360° tương tác.
         </p>
 
         {danhSachAnh.length === 0 ? (
           <div className="mt-6 flex min-h-48 flex-col items-center justify-center border border-dashed border-line text-center">
             <ImagePlus size={35} className="text-gray-300" />
 
-            <p className="mt-4 text-sm font-medium">Chưa có hình ảnh</p>
+            <p className="mt-4 text-sm font-medium">Chưa có media</p>
 
             <p className="mt-2 text-xs text-muted">
-              Hãy upload hình ảnh đầu tiên cho sản phẩm này.
+              Hãy upload hình ảnh hoặc mô hình 3D đầu tiên cho sản phẩm này.
             </p>
           </div>
         ) : (
           <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {danhSachAnh.map(function (anh) {
               const dangDatAnhChinh = dangDatAnhChinhId === anh.id;
-
               const dangXoa = dangXoaId === anh.id;
-
               const dangXuLy = dangDatAnhChinh || dangXoa;
+              const la3D = laMoHinh3D(anh);
+              const dangMoXem3D = Boolean(xemTruoc3DIds[anh.id]);
 
               return (
                 <article
                   key={anh.id}
                   className="overflow-hidden border border-line bg-white"
                 >
-                  {/* IMAGE */}
+                  {/* MEDIA PREVIEW */}
 
-                  <div className="relative flex aspect-[4/5] items-center justify-center bg-paper">
-                    <img
-                      src={anh.duongDanAnh}
-                      alt={anh.moTaAnh || "Ảnh sản phẩm"}
-                      loading="lazy"
-                      className="h-full w-full object-contain"
-                    />
+                  <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-paper">
+                    {la3D ? (
+                      dangMoXem3D ? (
+                        <div className="h-full w-full">
+                          <Suspense
+                            fallback={
+                              <div className="flex h-full items-center justify-center text-xs text-muted">
+                                Đang tải mô hình 3D...
+                              </div>
+                            }
+                          >
+                            <ProductModelViewer
+                              src={anh.duongDanAnh}
+                              title={anh.moTaAnh || "Mô hình 3D"}
+                              compact
+                            />
+                          </Suspense>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center px-5 text-center">
+                          <Box size={40} className="text-ink-secondary" />
+                          <p className="mt-3 text-xs font-bold uppercase tracking-wider text-ink">
+                            Mô hình 3D (.GLB)
+                          </p>
+                          <button
+                            type="button"
+                            onClick={function () {
+                              setXemTruoc3DIds(function (prev) {
+                                return { ...prev, [anh.id]: true };
+                              });
+                            }}
+                            className="mt-4 inline-flex items-center gap-1.5 border border-ink bg-white px-3.5 py-2 text-xs font-semibold text-ink transition hover:bg-ink hover:text-white"
+                          >
+                            <Box size={13} />
+                            Xem trước 3D
+                          </button>
+                        </div>
+                      )
+                    ) : (
+                      <img
+                        src={anh.duongDanAnh}
+                        alt={anh.moTaAnh || "Ảnh sản phẩm"}
+                        loading="lazy"
+                        className="h-full w-full object-contain"
+                      />
+                    )}
 
-                    {anh.laAnhChinh && (
-                      <span className="absolute left-3 top-3 inline-flex items-center gap-2 bg-ink px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-white">
-                        <Star size={12} fill="currentColor" />
-                        Ảnh chính
+                    {la3D ? (
+                      <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 bg-ink px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+                        <Box size={12} />
+                        3D GLB
                       </span>
+                    ) : (
+                      anh.laAnhChinh && (
+                        <span className="absolute left-3 top-3 inline-flex items-center gap-2 bg-ink px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-white">
+                          <Star size={12} fill="currentColor" />
+                          Ảnh chính
+                        </span>
+                      )
                     )}
                   </div>
 
@@ -606,7 +772,7 @@ export default function AdminProductImages({ sanPhamId }) {
                     {/* ACTIONS */}
 
                     <div className="mt-5 flex flex-wrap gap-2">
-                      {!anh.laAnhChinh && (
+                      {!la3D && !anh.laAnhChinh && (
                         <button
                           type="button"
                           disabled={dangXuLy}
@@ -646,13 +812,19 @@ export default function AdminProductImages({ sanPhamId }) {
         isOpen={Boolean(anhCanXoa)}
         onClose={() => setAnhCanXoa(null)}
         onConfirm={xacNhanXoaAnh}
-        title="Xóa hình ảnh sản phẩm?"
+        title={
+          laMoHinh3D(anhCanXoa)
+            ? "Xóa mô hình 3D sản phẩm?"
+            : "Xóa hình ảnh sản phẩm?"
+        }
         description={
           anhCanXoa
-            ? `Bạn có chắc chắn muốn xóa hình ảnh này${anhCanXoa.laAnhChinh ? " (đang là ảnh chính)" : ""}?`
+            ? laMoHinh3D(anhCanXoa)
+              ? "Bạn có chắc chắn muốn xóa mô hình 3D (.glb) này khỏi sản phẩm?"
+              : `Bạn có chắc chắn muốn xóa hình ảnh này${anhCanXoa.laAnhChinh ? " (đang là ảnh chính)" : ""}?`
             : ""
         }
-        confirmLabel="Xóa hình ảnh"
+        confirmLabel={laMoHinh3D(anhCanXoa) ? "Xóa mô hình 3D" : "Xóa hình ảnh"}
         loading={Boolean(dangXoaId)}
       />
     </section>

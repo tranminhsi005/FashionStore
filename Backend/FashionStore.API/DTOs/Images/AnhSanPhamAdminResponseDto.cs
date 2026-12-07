@@ -1,4 +1,4 @@
-﻿namespace FashionStore.API.DTOs.Images
+namespace FashionStore.API.DTOs.Images
 {
     public class AnhSanPhamAdminResponseDto
     {
@@ -13,6 +13,8 @@
         public bool LaAnhChinh { get; set; }
 
         public int ThuTuHienThi { get; set; }
+
+        public string LoaiMedia { get; set; } = "hinh_anh";
 
         public DateTimeOffset NgayTao { get; set; }
     }

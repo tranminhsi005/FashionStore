@@ -1173,9 +1173,15 @@ namespace FashionStore.API.Services
                     ),
 
                     DuongDanAnhChinh = x.AnhSanPhams
-                        .Where(a => a.LaAnhChinh)
+                        .Where(a => !a.DuongDanLuuTru.ToLower().EndsWith(".glb"))
+                        .OrderByDescending(a => a.LaAnhChinh)
+                        .ThenBy(a => a.ThuTuHienThi)
                         .Select(a => a.DuongDanLuuTru)
                         .FirstOrDefault(),
+
+                    CoMoHinh3D = x.AnhSanPhams.Any(
+                        a => a.DuongDanLuuTru.ToLower().EndsWith(".glb")
+                    ),
 
                     NgayTao = x.NgayTao
                 })
@@ -1313,6 +1319,9 @@ namespace FashionStore.API.Services
                         MoTaAnh = x.MoTaAnh,
                         LaAnhChinh = x.LaAnhChinh,
                         ThuTuHienThi = x.ThuTuHienThi,
+                        LoaiMedia = x.DuongDanLuuTru.EndsWith(".glb", StringComparison.OrdinalIgnoreCase)
+                            ? "mo_hinh_3d"
+                            : "hinh_anh",
                         BienTheSanPhamId = x.BienTheSanPhamId
                     })
                     .ToList()

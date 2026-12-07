@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Check, ImageOff, ShoppingBag } from "lucide-react";
+import { ArrowUpRight, Box, Check, ImageOff, ShoppingBag } from "lucide-react";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { Tilt3DCard } from "../ui";
 
@@ -118,6 +118,13 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
                 </span>
               )}
             </div>
+
+            {sanPham.coMoHinh3D && (
+              <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full border border-line bg-surface/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink shadow-subtle backdrop-blur-xs">
+                <Box size={11} aria-hidden="true" />
+                3D
+              </span>
+            )}
 
             <div className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-1.5 rounded-control bg-surface/95 py-2 text-xs font-semibold text-ink opacity-0 shadow-subtle backdrop-blur-xs transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
               <span>Xem chi tiết</span>

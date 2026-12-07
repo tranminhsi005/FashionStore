@@ -1,11 +1,24 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
-import { ArrowRight, Minus, Plus, ShoppingBag, ImageOff } from "lucide-react";
+import {
+  ArrowRight,
+  Box,
+  Image as ImageIcon,
+  Minus,
+  Plus,
+  ShoppingBag,
+  ImageOff,
+} from "lucide-react";
 import { Tilt3DCard } from "../../components/ui";
 import { layChiTietSanPham } from "../../services/productService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layThongBaoLoi } from "../../utils/apiError";
 import { scheduleAnywearWidget } from "../../utils/loadAnywearWidget";
+import {
+  laMoHinh3D,
+  layAnh2DChinh,
+  tachMediaSanPham,
+} from "../../utils/mediaType";
 import { useAuth } from "../../contexts/AuthContext";
 import { useCart } from "../../contexts/CartContext";
 import AlertBanner from "../../components/common/AlertBanner";
@@ -15,6 +28,10 @@ import Skeleton from "../../components/common/Skeleton";
 
 const AddToCartModal = lazy(() =>
   import("../../components/products/AddToCartModal"),
+);
+
+const ProductModelViewer = lazy(() =>
+  import("../../components/products/ProductModelViewer"),
 );
 
 export default function ProductDetailPage() {
@@ -34,6 +51,8 @@ export default function ProductDetailPage() {
   const [loi, setLoi] = useState("");
 
   const [anhDangChon, setAnhDangChon] = useState("");
+  const [moHinh3DDangChon, setMoHinh3DDangChon] = useState("");
+  const [cheDoXem, setCheDoXem] = useState("2d");
   const [kichCoId, setKichCoId] = useState(null);
   const [mauSacId, setMauSacId] = useState(null);
 
@@ -54,6 +73,8 @@ export default function ProductDetailPage() {
       setLoi("");
       setSanPham(null);
       setAnhDangChon("");
+      setMoHinh3DDangChon("");
+      setCheDoXem("2d");
       setKichCoId(null);
       setMauSacId(null);
       setThongBaoGioHang("");
@@ -64,9 +85,16 @@ export default function ProductDetailPage() {
         if (!componentConTonTai) return;
 
         setSanPham(ketQua);
-        const anhChinh = ketQua.anhSanPhams?.find((anh) => anh.laAnhChinh);
-        const anhDauTien = anhChinh || ketQua.anhSanPhams?.[0];
-        setAnhDangChon(anhDauTien?.duongDanAnh || "");
+        const { danhSachAnh2D, danhSachMoHinh3D } = tachMediaSanPham(
+          ketQua.anhSanPhams || [],
+        );
+        setAnhDangChon(layAnh2DChinh(ketQua));
+        setMoHinh3DDangChon(danhSachMoHinh3D[0]?.duongDanAnh || "");
+        setCheDoXem(
+          danhSachAnh2D.length === 0 && danhSachMoHinh3D.length > 0
+            ? "3d"
+            : "2d",
+        );
 
         const bienTheMacDinh =
           ketQua.bienThes?.find((bt) => bt.conHang) || ketQua.bienThes?.[0];
@@ -275,9 +303,14 @@ export default function ProductDetailPage() {
   }
 
   const tenMauDangChon = mauSacs.find((ms) => ms.id === mauSacId)?.ten;
+  const { danhSachAnh2D, danhSachMoHinh3D } = tachMediaSanPham(anhSanPhams);
+  const coMoHinh3D = danhSachMoHinh3D.length > 0;
+  const dangXem3D = cheDoXem === "3d" && Boolean(moHinh3DDangChon);
   const anhChinhHienThi = daCoChiTietDayDu
     ? anhDangChon
-    : sanPhamHienThi.duongDanAnhChinh || "";
+    : !laMoHinh3D(sanPhamHienThi.duongDanAnhChinh)
+      ? sanPhamHienThi.duongDanAnhChinh || ""
+      : "";
 
   return (
     <div className="bg-paper py-10 md:py-14">
@@ -301,40 +334,114 @@ export default function ProductDetailPage() {
         {/* PRODUCT GRID (no overflow-hidden so lg:sticky works properly) */}
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-14">
           {/* GALLERY */}
-          <section aria-label="Hình ảnh sản phẩm">
-            <Tilt3DCard maxTilt={4} glare={false} className="rounded-card">
-              <div className="relative aspect-[4/5] overflow-hidden rounded-card border border-line bg-paper-dark shadow-card">
-                {anhChinhHienThi ? (
-                  <img
-                    src={anhChinhHienThi}
-                    alt={sanPhamHienThi.ten}
-                    width={800}
-                    height={1000}
-                    loading="eager"
-                    decoding="sync"
-                    fetchPriority="high"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
-                    <ImageOff size={28} strokeWidth={1.4} aria-hidden="true" />
-                    <span className="text-sm">Chưa có hình ảnh sản phẩm</span>
-                  </div>
-                )}
-              </div>
-            </Tilt3DCard>
+          <section aria-label="Hình ảnh và mô hình 3D sản phẩm">
+            <div className="relative">
+              {coMoHinh3D && (
+                <div
+                  role="group"
+                  aria-label="Chế độ xem sản phẩm"
+                  className="absolute right-3.5 top-3.5 z-20 inline-flex items-center gap-1 rounded-full border border-line bg-white/92 p-1 shadow-subtle backdrop-blur-sm"
+                >
+                  <button
+                    type="button"
+                    disabled={danhSachAnh2D.length === 0}
+                    aria-pressed={cheDoXem === "2d"}
+                    onClick={() => setCheDoXem("2d")}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                      cheDoXem === "2d"
+                        ? "bg-ink text-white"
+                        : "text-ink-secondary hover:text-ink"
+                    }`}
+                  >
+                    <ImageIcon size={13} aria-hidden="true" />
+                    Ảnh 2D
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={cheDoXem === "3d"}
+                    onClick={() => setCheDoXem("3d")}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      cheDoXem === "3d"
+                        ? "bg-ink text-white"
+                        : "text-ink-secondary hover:text-ink"
+                    }`}
+                  >
+                    <Box size={13} aria-hidden="true" />
+                    Xem 3D
+                  </button>
+                </div>
+              )}
 
-            {anhSanPhams.length > 1 && (
+              {dangXem3D ? (
+                <div className="relative aspect-[4/5] overflow-hidden rounded-card border border-line bg-paper-dark shadow-card">
+                  <Suspense
+                    fallback={
+                      <div className="flex h-full flex-col items-center justify-center bg-paper-dark p-6 text-center">
+                        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-ink" />
+                        <p className="mt-3 text-xs font-semibold text-ink">
+                          Đang khởi tạo trình xem 3D...
+                        </p>
+                      </div>
+                    }
+                  >
+                    <ProductModelViewer
+                      src={moHinh3DDangChon}
+                      title={sanPhamHienThi.ten}
+                      posterUrl={anhChinhHienThi}
+                      onFallback2D={
+                        danhSachAnh2D.length > 0
+                          ? () => setCheDoXem("2d")
+                          : null
+                      }
+                    />
+                  </Suspense>
+                </div>
+              ) : (
+                <Tilt3DCard maxTilt={4} glare={false} className="rounded-card">
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-card border border-line bg-paper-dark shadow-card">
+                    {anhChinhHienThi ? (
+                      <img
+                        src={anhChinhHienThi}
+                        alt={sanPhamHienThi.ten}
+                        width={800}
+                        height={1000}
+                        loading="eager"
+                        decoding="sync"
+                        fetchPriority="high"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
+                        <ImageOff
+                          size={28}
+                          strokeWidth={1.4}
+                          aria-hidden="true"
+                        />
+                        <span className="text-sm">
+                          Chưa có hình ảnh sản phẩm
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </Tilt3DCard>
+              )}
+            </div>
+
+            {(danhSachAnh2D.length > 1 || coMoHinh3D) && (
               <div className="mt-4 grid grid-cols-5 gap-3">
-                {anhSanPhams.map((anh) => {
-                  const dangChon = anhDangChon === anh.duongDanAnh;
+                {danhSachAnh2D.map((anh) => {
+                  const dangChon =
+                    !dangXem3D && anhDangChon === anh.duongDanAnh;
                   return (
                     <button
                       key={anh.id}
                       type="button"
                       aria-label={anh.moTaAnh || `Xem ảnh ${sanPhamHienThi.ten}`}
                       aria-pressed={dangChon}
-                      onClick={() => setAnhDangChon(anh.duongDanAnh)}
+                      onClick={() => {
+                        setAnhDangChon(anh.duongDanAnh);
+                        setCheDoXem("2d");
+                      }}
                       className={`aspect-[3/4] overflow-hidden rounded-control border-2 bg-paper-dark transition-all ${
                         dangChon
                           ? "border-ink"
@@ -350,6 +457,39 @@ export default function ProductDetailPage() {
                         decoding="async"
                         className="h-full w-full object-cover"
                       />
+                    </button>
+                  );
+                })}
+
+                {danhSachMoHinh3D.map((model, idx) => {
+                  const dangChon =
+                    dangXem3D && moHinh3DDangChon === model.duongDanAnh;
+                  return (
+                    <button
+                      key={model.id}
+                      type="button"
+                      aria-label={
+                        model.moTaAnh ||
+                        `Xem mô hình 3D ${sanPhamHienThi.ten}${danhSachMoHinh3D.length > 1 ? ` #${idx + 1}` : ""}`
+                      }
+                      aria-pressed={dangChon}
+                      onClick={() => {
+                        setMoHinh3DDangChon(model.duongDanAnh);
+                        setCheDoXem("3d");
+                      }}
+                      className={`relative flex aspect-[3/4] flex-col items-center justify-center gap-1.5 overflow-hidden rounded-control border-2 bg-gradient-to-b from-white to-paper-dark px-2 text-center transition-all ${
+                        dangChon
+                          ? "border-ink text-ink shadow-subtle"
+                          : "border-line text-ink-secondary opacity-80 hover:border-line-strong hover:opacity-100"
+                      }`}
+                    >
+                      <Box size={22} strokeWidth={1.6} aria-hidden="true" />
+                      <span className="text-[11px] font-bold uppercase tracking-wider">
+                        3D
+                      </span>
+                      <span className="line-clamp-1 text-[10px] text-muted">
+                        {model.moTaAnh || "Xoay 360°"}
+                      </span>
                     </button>
                   );
                 })}

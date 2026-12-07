@@ -12,6 +12,7 @@ import { layChiTietSanPham } from "../../services/productService";
 import { layGioHang, themVaoGioHang } from "../../services/cartService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layThongBaoLoi } from "../../utils/apiError";
+import { layAnh2DChinh } from "../../utils/mediaType";
 
 function tinhBienTheMacDinh(sanPham, preferKichCoId, preferMauSacId) {
   const bienThes = sanPham?.bienThes || [];
@@ -280,11 +281,7 @@ function AddToCartModalBody({
     }
   }
 
-  const anhChinh =
-    sanPham?.anhSanPhams?.find((anh) => anh.laAnhChinh)?.duongDanAnh ||
-    sanPham?.anhSanPhams?.[0]?.duongDanAnh ||
-    sanPham?.duongDanAnhChinh ||
-    "";
+  const anhChinh = layAnh2DChinh(sanPham);
 
   const tenMauDangChon = mauSacs.find(
     (ms) => ms.id === luaChon.mauSacId,

@@ -15,7 +15,11 @@ export async function layDanhSachAnhAdmin(sanPhamId) {
 // Content-Type: multipart/form-data
 // =============================================
 
-export async function uploadAnhSanPhamAdmin(sanPhamId, thongTin) {
+export async function uploadAnhSanPhamAdmin(
+  sanPhamId,
+  thongTin,
+  onUploadProgress,
+) {
   const formData = new FormData();
 
   formData.append("File", thongTin.file);
@@ -27,9 +31,11 @@ export async function uploadAnhSanPhamAdmin(sanPhamId, thongTin) {
   formData.append("ThuTuHienThi", String(thongTin.thuTuHienThi ?? 0));
 
   return await adminPost(`/admin/san-pham/${sanPhamId}/anh`, formData, {
+    timeout: 120000,
     headers: {
       "Content-Type": "multipart/form-data",
     },
+    onUploadProgress,
   });
 }
 

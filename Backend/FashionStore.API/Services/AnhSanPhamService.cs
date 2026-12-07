@@ -1,4 +1,5 @@
-﻿using FashionStore.API.Data;
+using System.Buffers.Binary;
+using FashionStore.API.Data;
 using FashionStore.API.DTOs.Images;
 using FashionStore.API.Interfaces;
 using FashionStore.API.Models.Entities;
@@ -12,7 +13,14 @@ namespace FashionStore.API.Services
         private readonly ISupabaseStorageService _storage;
         private readonly ILogger<AnhSanPhamService> _logger;
 
-        private const long DungLuongToiDa = 5 * 1024 * 1024;
+        private const long DungLuongToiDaAnh = 5 * 1024 * 1024;
+        private const long DungLuongToiDa3D = 30 * 1024 * 1024;
+
+        private static bool LaMoHinh3D(string? duongDan)
+        {
+            return !string.IsNullOrWhiteSpace(duongDan) &&
+                duongDan.EndsWith(".glb", StringComparison.OrdinalIgnoreCase);
+        }
 
         public AnhSanPhamService(
             AppDbContext context,
@@ -68,18 +76,18 @@ namespace FashionStore.API.Services
             if (request.File == null || request.File.Length == 0)
             {
                 throw new AnhSanPhamServiceException(
-                    "Vui lòng chọn ảnh."
+                    "Vui lòng chọn ảnh hoặc mô hình 3D (.glb)."
                 );
             }
 
-            if (request.File.Length > DungLuongToiDa)
+            if (request.File.Length > DungLuongToiDa3D)
             {
                 throw new AnhSanPhamServiceException(
-                    "Dung lượng ảnh không được vượt quá 5 MB."
+                    "Dung lượng file không được vượt quá 30 MB."
                 );
             }
 
-            // Đọc nội dung ảnh vào bộ nhớ.
+            // Đọc nội dung file vào bộ nhớ.
             byte[] noiDung;
 
             using (var memoryStream = new MemoryStream())
@@ -93,12 +101,21 @@ namespace FashionStore.API.Services
             }
 
             // Kiểm tra chữ ký file, không chỉ dựa vào phần mở rộng.
-            string? contentType = PhatHienLoaiAnh(noiDung);
+            string? contentType = PhatHienLoaiMedia(noiDung);
 
             if (contentType == null)
             {
                 throw new AnhSanPhamServiceException(
-                    "File không hợp lệ. Chỉ chấp nhận JPEG, PNG hoặc WebP."
+                    "File không hợp lệ. Chỉ chấp nhận ảnh JPEG, PNG, WebP hoặc mô hình 3D GLB (glTF 2.0)."
+                );
+            }
+
+            bool laMoHinh3D = contentType == "model/gltf-binary";
+
+            if (!laMoHinh3D && noiDung.Length > DungLuongToiDaAnh)
+            {
+                throw new AnhSanPhamServiceException(
+                    "Dung lượng ảnh không được vượt quá 5 MB."
                 );
             }
 
@@ -107,8 +124,9 @@ namespace FashionStore.API.Services
                 "image/jpeg" => "jpg",
                 "image/png" => "png",
                 "image/webp" => "webp",
+                "model/gltf-binary" => "glb",
                 _ => throw new AnhSanPhamServiceException(
-                    "Định dạng ảnh không được hỗ trợ."
+                    "Định dạng file không được hỗ trợ."
                 )
             };
 
@@ -137,18 +155,25 @@ namespace FashionStore.API.Services
                     .Where(x => x.SanPhamId == sanPhamId)
                     .ToListAsync(cancellationToken);
 
-                bool daCoAnhChinh = danhSachCu.Any(x => x.LaAnhChinh);
+                bool laAnhChinh = false;
 
-                // Nếu người dùng chọn ảnh chính hoặc sản phẩm chưa có ảnh chính,
-                // bỏ trạng thái ảnh chính của các ảnh cũ.
-                bool laAnhChinh =
-                    request.LaAnhChinh || !daCoAnhChinh;
-
-                if (laAnhChinh)
+                if (!laMoHinh3D)
                 {
-                    foreach (var anhCu in danhSachCu)
+                    bool daCoAnhChinh = danhSachCu.Any(
+                        x => x.LaAnhChinh && !LaMoHinh3D(x.DuongDanLuuTru)
+                    );
+
+                    // Nếu người dùng chọn ảnh chính hoặc sản phẩm chưa có ảnh chính,
+                    // bỏ trạng thái ảnh chính của các ảnh cũ.
+                    laAnhChinh =
+                        request.LaAnhChinh || !daCoAnhChinh;
+
+                    if (laAnhChinh)
                     {
-                        anhCu.LaAnhChinh = false;
+                        foreach (var anhCu in danhSachCu)
+                        {
+                            anhCu.LaAnhChinh = false;
+                        }
                     }
                 }
 
@@ -220,13 +245,14 @@ namespace FashionStore.API.Services
                     cancellationToken
                 );
 
-            // Nếu xóa ảnh chính, chọn một ảnh khác làm ảnh chính.
+            // Nếu xóa ảnh chính, chọn một ảnh 2D khác làm ảnh chính.
             if (anh.LaAnhChinh)
             {
                 var anhThayThe = await _context.AnhSanPhams
                     .Where(x =>
                         x.SanPhamId == anh.SanPhamId &&
-                        x.Id != anhId)
+                        x.Id != anhId &&
+                        !x.DuongDanLuuTru.ToLower().EndsWith(".glb"))
                     .OrderBy(x => x.ThuTuHienThi)
                     .ThenBy(x => x.NgayTao)
                     .FirstOrDefaultAsync(cancellationToken);
@@ -280,6 +306,14 @@ namespace FashionStore.API.Services
                 );
             }
 
+            if (LaMoHinh3D(anh.DuongDanLuuTru))
+            {
+                throw new AnhSanPhamServiceException(
+                    "Không thể đặt mô hình 3D làm ảnh đại diện chính.",
+                    400
+                );
+            }
+
             var danhSach = await _context.AnhSanPhams
                 .Where(x => x.SanPhamId == anh.SanPhamId)
                 .ToListAsync(cancellationToken);
@@ -305,11 +339,14 @@ namespace FashionStore.API.Services
                 MoTaAnh = anh.MoTaAnh,
                 LaAnhChinh = anh.LaAnhChinh,
                 ThuTuHienThi = anh.ThuTuHienThi,
+                LoaiMedia = LaMoHinh3D(anh.DuongDanLuuTru)
+                    ? "mo_hinh_3d"
+                    : "hinh_anh",
                 NgayTao = anh.NgayTao,
             };
         }
 
-        private static string? PhatHienLoaiAnh(byte[] data)
+        private static string? PhatHienLoaiMedia(byte[] data)
         {
             // JPEG
             if (data.Length >= 3 &&
@@ -346,6 +383,19 @@ namespace FashionStore.API.Services
                 data[11] == 0x50)
             {
                 return "image/webp";
+            }
+
+            // GLB (glTF 2.0 Binary): 'glTF' magic + version 2 + total byte length + JSON chunk
+            if (data.Length >= 20 &&
+                data[0] == 0x67 &&
+                data[1] == 0x6C &&
+                data[2] == 0x54 &&
+                data[3] == 0x46 &&
+                BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(4, 4)) == 2 &&
+                BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(8, 4)) == (uint)data.Length &&
+                BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(16, 4)) == 0x4E4F534A)
+            {
+                return "model/gltf-binary";
             }
 
             return null;

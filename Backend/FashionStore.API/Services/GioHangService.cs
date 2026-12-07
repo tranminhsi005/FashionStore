@@ -586,7 +586,9 @@ namespace FashionStore.API.Services
                         : null,
 
                     DuongDanAnh = x.BienTheSanPham.SanPham.AnhSanPhams
-                        .Where(a => a.LaAnhChinh)
+                        .Where(a => !a.DuongDanLuuTru.ToLower().EndsWith(".glb"))
+                        .OrderByDescending(a => a.LaAnhChinh)
+                        .ThenBy(a => a.ThuTuHienThi)
                         .Select(a => a.DuongDanLuuTru)
                         .FirstOrDefault(),
 

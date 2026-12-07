@@ -1,4 +1,4 @@
-﻿
+
 namespace FashionStore.API.DTOs.Products
 {
     public class SanPhamCongKhaiResponseDto
@@ -34,6 +34,8 @@ namespace FashionStore.API.DTOs.Products
 
         // Anh dai dien
         public string? DuongDanAnhChinh { get; set; }
+
+        public bool CoMoHinh3D { get; set; }
 
         public DateTimeOffset NgayTao { get; set; }
     }

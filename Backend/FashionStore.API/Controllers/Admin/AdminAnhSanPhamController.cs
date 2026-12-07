@@ -1,4 +1,4 @@
-﻿using FashionStore.API.DTOs.Images;
+using FashionStore.API.DTOs.Images;
 using FashionStore.API.Interfaces;
 using FashionStore.API.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -46,7 +46,8 @@ namespace FashionStore.API.Controllers
         // POST: api/v1/admin/san-pham/{sanPhamId}/anh
         [HttpPost("san-pham/{sanPhamId:guid}/anh")]
         [Consumes("multipart/form-data")]
-        [RequestSizeLimit(6 * 1024 * 1024)]
+        [RequestSizeLimit(32 * 1024 * 1024)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 32 * 1024 * 1024)]
         public async Task<IActionResult> Upload(
             Guid sanPhamId,
             [FromForm] TaoAnhSanPhamRequestDto request,
@@ -60,9 +61,13 @@ namespace FashionStore.API.Controllers
                     cancellationToken
                 );
 
+                string message = result.LoaiMedia == "mo_hinh_3d"
+                    ? "Upload mô hình 3D thành công."
+                    : "Upload ảnh thành công.";
+
                 return Ok(new
                 {
-                    message = "Upload ảnh thành công.",
+                    message,
                     data = result
                 });
             }
@@ -77,7 +82,7 @@ namespace FashionStore.API.Controllers
             {
                 return StatusCode(502, new
                 {
-                    message = "Không thể upload ảnh lên Supabase Storage.",
+                    message = "Không thể upload file lên Supabase Storage.",
                     detail = ex.Message
                 });
             }

@@ -104,7 +104,7 @@ namespace FashionStore.API.Services
             KiemTraDuongDan(duongDan);
 
             string bucket =
-                Uri.EscapeDataString(_options.BucketName);
+                Uri.EscapeDataString(ChonBucket(duongDan));
 
             using var request = new HttpRequestMessage(
                 HttpMethod.Delete,
@@ -129,17 +129,29 @@ namespace FashionStore.API.Services
             KiemTraDuongDan(duongDan);
 
             string bucket =
-                Uri.EscapeDataString(_options.BucketName);
+                Uri.EscapeDataString(ChonBucket(duongDan));
 
             string objectPath = MaHoaDuongDan(duongDan);
 
             return $"{_baseUrl}/storage/v1/object/public/{bucket}/{objectPath}";
         }
 
+        private string ChonBucket(string duongDan)
+        {
+            if (duongDan.EndsWith(".glb", StringComparison.OrdinalIgnoreCase))
+            {
+                return string.IsNullOrWhiteSpace(_options.Model3DBucketName)
+                    ? "mo-hinh-3d"
+                    : _options.Model3DBucketName;
+            }
+
+            return _options.BucketName;
+        }
+
         private string TaoEndpointObject(string duongDan)
         {
             string bucket =
-                Uri.EscapeDataString(_options.BucketName);
+                Uri.EscapeDataString(ChonBucket(duongDan));
 
             string objectPath = MaHoaDuongDan(duongDan);
 
