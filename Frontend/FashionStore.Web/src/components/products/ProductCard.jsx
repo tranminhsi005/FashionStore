@@ -97,6 +97,16 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
               ) : (
                 <div className="h-full w-full bg-paper-dark" aria-hidden="true" />
               )
+            ) : sanPham.coMoHinh3D ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-white to-paper-dark px-4 text-center">
+                <div className="grid h-12 w-12 place-items-center rounded-full border border-line bg-white shadow-subtle">
+                  <Box size={22} className="text-ink" aria-hidden="true" />
+                </div>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
+                  Mô hình 3D
+                </span>
+                <span className="text-[10px] text-muted">Xem xoay 360°</span>
+              </div>
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
                 <ImageOff size={24} strokeWidth={1.4} aria-hidden="true" />

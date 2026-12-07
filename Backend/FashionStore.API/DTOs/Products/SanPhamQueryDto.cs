@@ -1,4 +1,4 @@
-﻿
+
 using System.ComponentModel.DataAnnotations;
 
 namespace FashionStore.API.DTOs.Products
@@ -41,5 +41,8 @@ namespace FashionStore.API.DTOs.Products
 
         // Loc san pham noi bat
         public bool? NoiBat { get; set; }
+
+        // Loc san pham co mo hinh 3D
+        public bool? CoMoHinh3D { get; set; }
     }
 }

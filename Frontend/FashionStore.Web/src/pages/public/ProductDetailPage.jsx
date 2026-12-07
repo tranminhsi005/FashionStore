@@ -45,6 +45,7 @@ export default function ProductDetailPage() {
     location.state?.previewProduct?.slug === slug
       ? location.state.previewProduct
       : null;
+  const prefer3D = location.state?.initialView === "3d";
 
   const [sanPham, setSanPham] = useState(null);
   const [dangTai, setDangTai] = useState(true);
@@ -91,7 +92,8 @@ export default function ProductDetailPage() {
         setAnhDangChon(layAnh2DChinh(ketQua));
         setMoHinh3DDangChon(danhSachMoHinh3D[0]?.duongDanAnh || "");
         setCheDoXem(
-          danhSachAnh2D.length === 0 && danhSachMoHinh3D.length > 0
+          danhSachMoHinh3D.length > 0 &&
+            (prefer3D || danhSachAnh2D.length === 0)
             ? "3d"
             : "2d",
         );
@@ -113,7 +115,7 @@ export default function ProductDetailPage() {
     return () => {
       componentConTonTai = false;
     };
-  }, [slug]);
+  }, [slug, prefer3D]);
 
   const sanPhamHienThi = sanPham?.slug === slug ? sanPham : previewMatch;
   const daCoChiTietDayDu = sanPham?.slug === slug;

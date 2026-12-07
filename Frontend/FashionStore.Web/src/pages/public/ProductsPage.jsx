@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, SlidersHorizontal, X, ShoppingBag } from "lucide-react";
+import { Box, LayoutGrid, Search, SlidersHorizontal, X, ShoppingBag } from "lucide-react";
 import ProductCard from "../../components/products/ProductCard";
+import ProductCarousel3D from "../../components/products/ProductCarousel3D";
 import AlertBanner from "../../components/common/AlertBanner";
 import EmptyState from "../../components/common/EmptyState";
 import Pagination from "../../components/common/Pagination";
@@ -32,6 +33,7 @@ export default function ProductsPage() {
   const [taiLai, setTaiLai] = useState(0);
 
   const [moBoLocMobile, setMoBoLocMobile] = useState(false);
+  const [cheDoHienThi, setCheDoHienThi] = useState("3d");
   const [tuKhoaNhap, setTuKhoaNhap] = useState("");
 
   const [boLoc, setBoLoc] = useState({
@@ -42,6 +44,7 @@ export default function ProductsPage() {
     mauSacId: "",
     giaTu: "",
     giaDen: "",
+    chiCo3D: false,
     sapXep: "moi-nhat",
   });
 
@@ -108,6 +111,7 @@ export default function ProductsPage() {
         if (boLoc.mauSacId) params.mauSacId = boLoc.mauSacId;
         if (boLoc.giaTu !== "") params.giaTu = Number(boLoc.giaTu);
         if (boLoc.giaDen !== "") params.giaDen = Number(boLoc.giaDen);
+        if (boLoc.chiCo3D) params.coMoHinh3D = true;
 
         const ketQua = await layDanhSachSanPham(params);
         if (!alive) return;
@@ -167,6 +171,7 @@ export default function ProductsPage() {
       mauSacId: "",
       giaTu: "",
       giaDen: "",
+      chiCo3D: false,
       sapXep: "moi-nhat",
     });
   }
@@ -179,6 +184,7 @@ export default function ProductsPage() {
     boLoc.mauSacId,
     boLoc.giaTu,
     boLoc.giaDen,
+    boLoc.chiCo3D,
   ].filter(Boolean).length;
 
   const filterContent = (
@@ -458,7 +464,54 @@ export default function ProductsPage() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  aria-pressed={boLoc.chiCo3D}
+                  onClick={() => capNhatBoLoc("chiCo3D", !boLoc.chiCo3D)}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                    boLoc.chiCo3D
+                      ? "border-ink bg-ink text-white"
+                      : "border-line-strong bg-surface text-ink-secondary hover:border-ink hover:text-ink"
+                  }`}
+                >
+                  <Box size={13} aria-hidden="true" />
+                  <span>Chỉ có 3D</span>
+                </button>
+
+                <div
+                  role="group"
+                  aria-label="Kiểu hiển thị sản phẩm"
+                  className="inline-flex items-center rounded-control border border-line-strong bg-paper-dark p-0.5"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={cheDoHienThi === "3d"}
+                    onClick={() => setCheDoHienThi("3d")}
+                    className={`inline-flex h-7 items-center gap-1.5 rounded-[5px] px-2.5 text-xs font-semibold transition-colors ${
+                      cheDoHienThi === "3d"
+                        ? "bg-ink text-white"
+                        : "text-ink-secondary hover:text-ink"
+                    }`}
+                  >
+                    <Box size={13} aria-hidden="true" />
+                    <span>Cuộn ngang 3D</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={cheDoHienThi === "grid"}
+                    onClick={() => setCheDoHienThi("grid")}
+                    className={`inline-flex h-7 items-center gap-1.5 rounded-[5px] px-2.5 text-xs font-semibold transition-colors ${
+                      cheDoHienThi === "grid"
+                        ? "bg-ink text-white"
+                        : "text-ink-secondary hover:text-ink"
+                    }`}
+                  >
+                    <LayoutGrid size={13} aria-hidden="true" />
+                    <span>Lưới</span>
+                  </button>
+                </div>
+
                 <label
                   htmlFor="sort-products"
                   className="text-xs text-muted whitespace-nowrap"
@@ -517,8 +570,15 @@ export default function ProductsPage() {
               </div>
             )}
 
-            {/* PRODUCTS GRID */}
-            {!dangTai && !loi && sanPhams.length > 0 && (
+            {/* PRODUCTS SHOWROOM / GRID */}
+            {!dangTai && !loi && sanPhams.length > 0 && cheDoHienThi === "3d" && (
+              <ProductCarousel3D
+                key={`${trang}-${boLoc.sapXep}-${boLoc.chiCo3D}-${sanPhams[0]?.id || ""}`}
+                sanPhams={sanPhams}
+              />
+            )}
+
+            {!dangTai && !loi && sanPhams.length > 0 && cheDoHienThi === "grid" && (
               <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
                 {sanPhams.map((sp, index) => (
                   <div key={sp.id} className="h-full">

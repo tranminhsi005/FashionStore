@@ -404,3 +404,26 @@
 [aria-label^="Trình xem mô hình 3D"] canvas {
   touch-action: none;
 }
+
+/* =========================================================
+   HORIZONTAL 3D SHOWROOM CAROUSEL
+   ========================================================= */
+
+.fs-carousel-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(28, 25, 23, 0.22) transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fs-carousel-track {
+    scroll-behavior: smooth;
+  }
+}
+
+.fs-carousel-slide {
+  scroll-snap-align: center;
+}

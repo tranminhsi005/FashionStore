@@ -37,6 +37,8 @@ namespace FashionStore.API.DTOs.Products
 
         public bool CoMoHinh3D { get; set; }
 
+        public string? DuongDanMoHinh3D { get; set; }
+
         public DateTimeOffset NgayTao { get; set; }
     }
 }

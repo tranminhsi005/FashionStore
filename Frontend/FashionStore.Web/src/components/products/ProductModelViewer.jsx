@@ -158,6 +158,7 @@ export default function ProductModelViewer({
   title = "Mô hình 3D sản phẩm",
   posterUrl = "",
   compact = false,
+  allowWheelZoom = true,
   onFallback2D = null,
   className = "",
 }) {
@@ -188,6 +189,7 @@ export default function ProductModelViewer({
 
   const presetRef = useRef(presetKey);
   const autoRotateRef = useRef(autoRotate);
+  const allowZoomRef = useRef(allowWheelZoom);
 
   useEffect(() => {
     presetRef.current = presetKey;
@@ -214,6 +216,15 @@ export default function ProductModelViewer({
       rig.controls.autoRotate = autoRotate;
     }
   }, [autoRotate]);
+
+  useEffect(() => {
+    const canZoom = allowWheelZoom || isFullscreen;
+    allowZoomRef.current = canZoom;
+    const rig = sceneRigRef.current;
+    if (rig?.controls) {
+      rig.controls.enableZoom = canZoom;
+    }
+  }, [allowWheelZoom, isFullscreen]);
 
   useEffect(() => {
     function handleFsChange() {
@@ -358,6 +369,7 @@ export default function ProductModelViewer({
       controls.enableDamping = true;
       controls.dampingFactor = 0.07;
       controls.enablePan = false;
+      controls.enableZoom = allowZoomRef.current;
       controls.maxPolarAngle = Math.PI * 0.52;
       controls.minPolarAngle = 0.12;
       controls.minDistance = 1.1;
@@ -620,7 +632,7 @@ export default function ProductModelViewer({
               : "border-line bg-white/85 text-ink-secondary shadow-subtle"
           }`}
         >
-          Kéo xoay 360° · Cuộn để phóng to
+          Kéo xoay 360°{allowWheelZoom || isFullscreen ? " · Cuộn để phóng to" : ""}
         </div>
       )}
 

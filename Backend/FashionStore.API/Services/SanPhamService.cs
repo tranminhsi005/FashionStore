@@ -1087,6 +1087,16 @@ namespace FashionStore.API.Services
                 );
             }
 
+            // LOC SAN PHAM CO MO HINH 3D
+            if (query.CoMoHinh3D.HasValue)
+            {
+                danhSach = query.CoMoHinh3D.Value
+                    ? danhSach.Where(x => x.AnhSanPhams.Any(
+                        a => a.DuongDanLuuTru.ToLower().EndsWith(".glb")))
+                    : danhSach.Where(x => !x.AnhSanPhams.Any(
+                        a => a.DuongDanLuuTru.ToLower().EndsWith(".glb")));
+            }
+
             int tongSoBanGhi = await danhSach.CountAsync(
                 cancellationToken
             );
@@ -1183,6 +1193,13 @@ namespace FashionStore.API.Services
                         a => a.DuongDanLuuTru.ToLower().EndsWith(".glb")
                     ),
 
+                    DuongDanMoHinh3D = x.AnhSanPhams
+                        .Where(a => a.DuongDanLuuTru.ToLower().EndsWith(".glb"))
+                        .OrderBy(a => a.ThuTuHienThi)
+                        .ThenBy(a => a.NgayTao)
+                        .Select(a => a.DuongDanLuuTru)
+                        .FirstOrDefault(),
+
                     NgayTao = x.NgayTao
                 })
                 .ToListAsync(cancellationToken);
@@ -1196,6 +1213,15 @@ namespace FashionStore.API.Services
                     sanPham.DuongDanAnhChinh =
                         _storage.TaoUrlCongKhai(
                             sanPham.DuongDanAnhChinh
+                        );
+                }
+
+                if (!string.IsNullOrWhiteSpace(
+                    sanPham.DuongDanMoHinh3D))
+                {
+                    sanPham.DuongDanMoHinh3D =
+                        _storage.TaoUrlCongKhai(
+                            sanPham.DuongDanMoHinh3D
                         );
                 }
             }
