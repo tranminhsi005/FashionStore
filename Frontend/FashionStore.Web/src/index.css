@@ -400,3 +400,7 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+[aria-label^="Trình xem mô hình 3D"] canvas {
+  touch-action: none;
+}
