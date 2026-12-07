@@ -23,7 +23,8 @@ function inlineCssPlugin() {
           );
           if (linkPattern.test(out)) {
             out = out.replace(linkPattern, () => `<style>${css}</style>`);
-            delete ctx.bundle[fileName];
+            // Keep the CSS asset in dist/assets/ so Vite preload-helper resolves
+            // __vite__mapDeps CSS dependencies in lazy chunks without hitting SPA HTML fallback.
           }
         }
       }
