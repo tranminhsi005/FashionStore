@@ -302,13 +302,13 @@ export default function AdminProductImages({ sanPhamId }) {
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-pill bg-cobalt-soft px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-cobalt">
             <Box size={12} aria-hidden="true" />
-            <span>3D MEDIA STUDIO</span>
+            <span>THƯ VIỆN MEDIA</span>
           </span>
           <h2 className="mt-2.5 font-display text-xl font-bold text-ink-strong sm:text-2xl">
-            Hình ảnh 2D & Mô hình 3D (.glb)
+            Hình ảnh & Mô hình 3D (.glb)
           </h2>
           <p className="mt-1 font-mono text-xs text-muted">
-            {danhSachAnh2D.length} ẢNH 2D · {danhSachMoHinh3D.length} MÔ HÌNH 3D
+            {danhSachAnh2D.length} ẢNH · {danhSachMoHinh3D.length} MÔ HÌNH 3D
           </p>
         </div>
 
@@ -519,8 +519,8 @@ export default function AdminProductImages({ sanPhamId }) {
           Thư viện Media đã tải lên
         </h3>
         <p className="mt-1 text-xs text-muted">
-          Ảnh chính 2D hiển thị trên thẻ danh mục; tệp .glb kích hoạt sân khấu
-          xoay 3D trên trang chủ, Runway và chi tiết sản phẩm.
+          Ảnh chính hiển thị trên thẻ danh mục; tệp .glb kích hoạt chế độ
+          xem 3D tại trang sản phẩm và chi tiết sản phẩm.
         </p>
 
         {danhSachAnh.length === 0 ? (

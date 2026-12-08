@@ -46,22 +46,22 @@ function Header() {
 
   return (
     <header className="sticky top-0 z-50">
-      {/* High-contrast Neo-Streetwear 3D drop bar */}
+      {/* High-contrast announcement bar */}
       <div className="bg-surface-dark text-white">
         <div className="container-shell flex min-h-8 items-center justify-center gap-2.5 py-1 text-center font-mono text-[11px] font-medium tracking-[0.1em] uppercase">
           <span className="inline-flex items-center gap-1.5 rounded-pill bg-lime px-2 py-0.5 text-[10px] font-semibold text-ink">
             <span className="fs-live-dot h-1.5 w-1.5 rounded-full bg-ink" aria-hidden="true" />
-            <span>LIVE 3D</span>
+            <span>SS26</span>
           </span>
           <span className="hidden sm:inline text-white/85">
-            SS26 Streetwear Drop — Xoay 360° sản phẩm thật ngay trên trình duyệt
+            Bộ sưu tập Xuân / Hạ 2026 — Thiết kế đương đại, chất liệu tuyển chọn
           </span>
-          <span className="sm:hidden text-white/85">SS26 3D Streetwear Drop</span>
+          <span className="sm:hidden text-white/85">Bộ sưu tập mới 2026</span>
           <Link
-            to="/san-pham?coMoHinh3D=true"
+            to="/san-pham"
             className="hidden md:inline-flex items-center gap-1 font-semibold text-lime underline-offset-4 hover:underline"
           >
-            <span>Thử ngay</span>
+            <span>Xem ngay</span>
             <Sparkles size={11} aria-hidden="true" />
           </Link>
         </div>
@@ -84,7 +84,7 @@ function Header() {
 
             <Link
               to="/"
-              title="FashionStore 3D Studio - Trang chủ"
+              title="FashionStore - Trang chủ"
               className="fs-tactile inline-flex items-center gap-2.5 whitespace-nowrap"
             >
               <span
@@ -95,7 +95,7 @@ function Header() {
                 <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-flame" />
               </span>
               <span className="font-display text-lg font-bold tracking-tight text-ink-strong sm:text-xl">
-                FASHION<span className="text-accent">3D</span>
+                FASHION<span className="text-accent">STORE</span>
               </span>
             </Link>
           </div>
@@ -118,11 +118,11 @@ function Header() {
               <Link
                 to="/admin-preview"
                 aria-label="Không gian quản trị"
-                title="Creator Console (Admin)"
+                title="Quản trị"
                 className="fs-tactile hidden sm:inline-flex h-9 items-center gap-1.5 rounded-pill bg-surface-dark px-3.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-lime shadow-subtle hover:bg-primary-hover"
               >
                 <ShieldCheck size={14} aria-hidden="true" />
-                <span>Console</span>
+                <span>Quản trị</span>
               </Link>
             )}
 
@@ -196,7 +196,7 @@ function Header() {
                 >
                   <span className="flex items-center gap-3">
                     <ShieldCheck size={16} className="text-lime" aria-hidden="true" />
-                    <span>Creator Console (Admin)</span>
+                    <span>Không gian quản trị</span>
                   </span>
                   <span className="rounded-pill bg-lime px-2 py-0.5 font-mono text-[10px] font-semibold text-ink">
                     ADMIN

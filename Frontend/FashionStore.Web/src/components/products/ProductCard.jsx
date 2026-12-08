@@ -106,7 +106,7 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
                   <Box size={22} aria-hidden="true" />
                 </div>
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-lime">
-                  3D STUDIO
+                  Mô hình 3D
                 </span>
                 <span className="text-[11px] text-white/70">Bấm để xoay 360°</span>
               </div>
@@ -140,7 +140,7 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
             )}
 
             <div className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-1.5 rounded-pill bg-surface-dark/92 py-2 text-xs font-semibold text-white opacity-0 shadow-subtle backdrop-blur-xs transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
-              <span>{sanPham.coMoHinh3D ? "Xoay xem 3D" : "Xem chi tiết"}</span>
+              <span>{sanPham.coMoHinh3D ? "Xem chi tiết" : "Xem chi tiết"}</span>
               <ArrowUpRight size={14} aria-hidden="true" />
             </div>
           </Link>
@@ -151,7 +151,7 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
           >
             <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
               <span className="truncate">
-                {sanPham.tenThuongHieu || "FASHION3D"}
+                {sanPham.tenThuongHieu || "FashionStore"}
               </span>
               {sanPham.tenDanhMuc && (
                 <span className="truncate text-muted-light">

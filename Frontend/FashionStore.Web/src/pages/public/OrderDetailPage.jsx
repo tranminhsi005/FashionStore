@@ -156,7 +156,7 @@ export default function OrderDetailPage() {
                 Đặt hàng thành công!
               </p>
               <p className="mt-1 text-sm opacity-90">
-                FashionStore 3D Studio đã tiếp nhận đơn hàng của bạn. Chúng tôi
+                FashionStore đã tiếp nhận đơn hàng của bạn. Chúng tôi
                 sẽ xác nhận và chuẩn bị giao hàng sớm nhất.
               </p>
             </div>

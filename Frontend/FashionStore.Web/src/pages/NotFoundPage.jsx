@@ -22,7 +22,7 @@ function NotFoundPage() {
             </h2>
             <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/70">
               Đường dẫn có thể đã thay đổi hoặc thiết kế bạn tìm kiếm không còn tồn
-              tại. Hãy quay lại 3D Showroom để tiếp tục khám phá.
+              tại. Hãy quay lại cửa hàng để tiếp tục khám phá.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
@@ -36,7 +36,7 @@ function NotFoundPage() {
                 to="/san-pham"
                 className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill border border-white/20 bg-white/8 px-5 text-sm font-bold text-white hover:border-white/40 hover:bg-white/14"
               >
-                <span>Mở 3D Showroom</span>
+                <span>Về trang sản phẩm</span>
                 <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
             </div>

@@ -307,7 +307,7 @@ export default function AdminProductFormPage() {
           <p className="mt-2 text-sm text-muted">
             {laChinhSua
               ? "Cập nhật thông tin cơ bản của sản phẩm."
-              : "Tạo thiết kế mới và khai báo các biến thể ban đầu (tải ảnh 2D & file .glb 3D ở bước kế tiếp)."}
+              : "Tạo sản phẩm mới và khai báo các biến thể ban đầu (tải ảnh & tệp .glb ở bước kế tiếp)."}
           </p>
         </div>
       </div>
@@ -344,7 +344,7 @@ export default function AdminProductFormPage() {
                 maxLength={250}
                 value={form.ten}
                 onChange={(event) => capNhatForm("ten", event.target.value)}
-                placeholder="Ví dụ: Áo khoác Bomber Streetwear 3D"
+                placeholder="Ví dụ: Áo khoác Bomber Streetwear"
                 className="field-control"
               />
             </div>
@@ -626,7 +626,7 @@ export default function AdminProductFormPage() {
             <p className="mt-5 text-xs leading-6 text-muted">
               SKU phải duy nhất và tổ hợp kích cỡ + màu sắc không được trùng
               lặp. Sau khi tạo sản phẩm, bạn sẽ được chuyển sang trang chi tiết
-              để tải ảnh 2D & mô hình .glb 3D.
+              để tải ảnh sản phẩm & mô hình .glb.
             </p>
           </section>
         )}
@@ -634,7 +634,7 @@ export default function AdminProductFormPage() {
         {laChinhSua && (
           <AlertBanner
             variant="info"
-            message="Biểu mẫu này cập nhật thông tin chung của sản phẩm. Để quản lý biến thể hoặc tải ảnh 2D & mô hình .glb 3D, hãy vào trang chi tiết sản phẩm."
+            message="Biểu mẫu này cập nhật thông tin chung của sản phẩm. Để quản lý biến thể hoặc tải ảnh & mô hình .glb, hãy vào trang chi tiết sản phẩm."
           />
         )}
 

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight, ArrowUp, Box, Sparkles } from "lucide-react";
+import { ArrowUpRight, ArrowUp, Sparkles } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 
 function Footer() {
@@ -12,39 +12,38 @@ function Footer() {
   return (
     <footer className="mt-12 border-t border-surface-dark-border bg-surface-dark text-white">
       <div className="container-shell py-14 md:py-20">
-        {/* Bold Neo-Streetwear 3D Bento statement */}
+        {/* Bold Bento statement */}
         <div className="fs-studio-grid-dark grid gap-8 rounded-bento border border-surface-dark-border bg-surface-dark-elevated p-7 sm:p-10 lg:grid-cols-[1.25fr_0.75fr] lg:items-end">
           <div>
             <span className="inline-flex items-center gap-2 rounded-pill bg-lime px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-ink">
-              <Box size={13} aria-hidden="true" />
-              <span>FashionStore // 3D Studio</span>
+              <Sparkles size={13} aria-hidden="true" />
+              <span>FashionStore // SS26</span>
             </span>
             <h2 className="mt-4 font-display text-3xl font-bold leading-[1.06] tracking-tight text-white sm:text-5xl">
-              Thời trang không phẳng.
+              Phong cách hiện đại.
               <br />
-              <span className="text-flame">Xoay 360°</span> trước khi lên đồ.
+              <span className="text-flame">Trực quan</span> trong từng chi tiết.
             </h2>
           </div>
 
           <div className="flex flex-col items-start lg:items-end lg:text-right">
             <p className="max-w-sm text-sm leading-relaxed text-white/75">
-              Trải nghiệm mô hình `.glb` thời gian thực với ánh sáng PBR Studio, phom dáng
-              Streetwear chuẩn tỷ lệ và chất liệu tuyển chọn cho thế hệ mới.
+              Tủ đồ đương đại với phom dáng chuẩn mực, chất liệu tuyển chọn kỹ
+              lưỡng và trải nghiệm mua sắm sống động trên mọi thiết bị.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
                 to="/san-pham"
                 className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-lime px-5 text-sm font-bold text-ink hover:bg-lime-strong"
               >
-                <span>Vào 3D Showroom</span>
+                <span>Khám phá sản phẩm</span>
                 <ArrowUpRight size={16} aria-hidden="true" />
               </Link>
               <Link
-                to="/san-pham?coMoHinh3D=true"
+                to="/#about"
                 className="fs-tactile inline-flex h-11 items-center gap-1.5 rounded-pill border border-white/20 bg-white/5 px-4 text-xs font-semibold text-white hover:border-white/40 hover:bg-white/10"
               >
-                <Sparkles size={14} className="text-lime" aria-hidden="true" />
-                <span>Lọc mẫu 3D</span>
+                <span>Về thương hiệu</span>
               </Link>
             </div>
           </div>
@@ -59,45 +58,37 @@ function Footer() {
                 <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface-dark bg-flame" />
               </span>
               <span className="font-display text-xl font-bold tracking-tight text-white">
-                FASHION<span className="text-flame">3D</span>
+                FASHION<span className="text-flame">STORE</span>
               </span>
             </Link>
             <p className="mt-4 text-sm leading-relaxed text-white/65">
-              Neo-Streetwear & Interactive 3D Commerce. Thiết kế năng động, trực quan từng
-              góc nhìn ngay trên mọi thiết bị.
+              Thời trang đương đại dành cho những người đề cao phom dáng, chất
+              liệu và bản sắc cá nhân.
             </p>
             <div className="mt-4 inline-flex items-center gap-2 rounded-pill border border-white/12 bg-white/5 px-3 py-1 font-mono text-[11px] text-white/80">
               <span className="h-1.5 w-1.5 rounded-full bg-lime" aria-hidden="true" />
-              <span>WEBGL PBR · GLTF 2.0</span>
+              <span>NEW COLLECTION · 2026</span>
             </div>
           </div>
 
           <div>
             <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-white/55">
-              Showroom
+              Khám phá
             </p>
             <ul className="mt-4 space-y-2.5 text-sm font-medium text-white/80">
               <li>
                 <Link to="/" className="transition-colors hover:text-lime">
-                  Trang chủ Studio
+                  Trang chủ
                 </Link>
               </li>
               <li>
                 <Link to="/san-pham" className="transition-colors hover:text-lime">
-                  3D Runway & Danh mục
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/san-pham?coMoHinh3D=true"
-                  className="transition-colors hover:text-lime"
-                >
-                  Bộ sưu tập mô hình 3D
+                  Tất cả sản phẩm
                 </Link>
               </li>
               <li>
                 <Link to="/#about" className="transition-colors hover:text-lime">
-                  DNA Thiết kế & Công nghệ
+                  Về thương hiệu
                 </Link>
               </li>
             </ul>
@@ -158,8 +149,8 @@ function Footer() {
               Điều hướng nhanh
             </p>
             <p className="mt-4 text-xs leading-relaxed text-white/60">
-              Hỗ trợ kéo xoay 360° bằng chuột hoặc cử chỉ chạm trên điện thoại, tự động tối
-              ưu GPU & tiết kiệm pin.
+              Hỗ trợ xem chi tiết sản phẩm trực quan, chọn kích cỡ nhanh chóng
+              và đặt hàng tiện lợi trên mọi thiết bị.
             </p>
             <button
               type="button"
@@ -174,8 +165,8 @@ function Footer() {
 
         {/* Bottom bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6 font-mono text-xs text-white/55">
-          <span>© 2026 FASHIONSTORE 3D STUDIO. ALL RIGHTS RESERVED.</span>
-          <span>NEO-STREETWEAR · VIETNAM</span>
+          <span>© 2026 FASHIONSTORE. ALL RIGHTS RESERVED.</span>
+          <span>CONTEMPORARY FASHION · VIETNAM</span>
         </div>
       </div>
     </footer>

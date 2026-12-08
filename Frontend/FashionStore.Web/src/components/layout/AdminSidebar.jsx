@@ -20,7 +20,7 @@ const adminMenus = [
     end: true,
   },
   {
-    label: "Sản phẩm & 3D",
+    label: "Sản phẩm",
     path: "/admin-preview/san-pham",
     icon: Package,
   },
@@ -77,7 +77,7 @@ function AdminSidebar() {
           </span>
           <div>
             <p className="font-display text-base font-bold leading-none tracking-tight text-white">
-              FASHION<span className="text-flame">3D</span>
+              FASHION<span className="text-flame">STORE</span>
             </p>
             <p className="mt-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-lime">
               Creator Console
@@ -130,10 +130,10 @@ function AdminSidebar() {
         <div className="rounded-2xl border border-white/10 bg-surface-dark-elevated px-3.5 py-3">
           <div className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-lime">
             <Box size={13} aria-hidden="true" />
-            <span>3D Storage Active</span>
+            <span>Cloud Storage Active</span>
           </div>
           <p className="mt-1 text-xs text-white/65">
-            Hỗ trợ tải ảnh 2D & mô hình .glb trực tiếp lên đám mây.
+            Hỗ trợ lưu trữ hình ảnh và mô hình .glb trên đám mây.
           </p>
         </div>
       </div>

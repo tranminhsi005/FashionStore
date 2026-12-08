@@ -104,7 +104,7 @@ export default function AdminProductsPage() {
     return (
       <div className="space-y-6">
         <div>
-          <p className="eyebrow">ADMIN // PRODUCTS & 3D</p>
+          <p className="eyebrow">ADMIN // PRODUCTS</p>
           <h1 className="section-heading mt-3">Quản lý sản phẩm</h1>
         </div>
         <div className="bento-card p-10">
@@ -119,10 +119,10 @@ export default function AdminProductsPage() {
       {/* HEADER */}
       <div className="flex flex-wrap items-end justify-between gap-5 border-b border-line pb-6">
         <div>
-          <p className="eyebrow">ADMIN // PRODUCTS & 3D</p>
+          <p className="eyebrow">ADMIN // PRODUCTS</p>
           <h1 className="section-heading mt-3">Quản lý sản phẩm</h1>
           <p className="mt-2 text-sm text-muted">
-            Quản lý thiết kế, biến thể SKU, hình ảnh 2D và mô hình .glb 3D.
+            Quản lý sản phẩm, biến thể SKU, hình ảnh và mô hình .glb.
           </p>
         </div>
 
@@ -323,12 +323,12 @@ export default function AdminProductsPage() {
                           <div className="flex justify-end gap-2">
                             <Link
                               to={`/admin-preview/san-pham/${sanPham.id}`}
-                              title="Chi tiết & Media 3D"
+                              title="Chi tiết & hình ảnh"
                               aria-label={`Chi tiết ${sanPham.ten}`}
                               className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-xs font-bold text-ink hover:border-ink hover:bg-surface-muted"
                             >
                               <Eye size={14} aria-hidden="true" />
-                              <span>Chi tiết & 3D</span>
+                              <span>Chi tiết</span>
                             </Link>
 
                             <Link

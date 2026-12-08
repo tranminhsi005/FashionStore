@@ -158,7 +158,7 @@ export default function OrdersPage() {
                 to="/san-pham"
                 className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-surface-dark px-6 text-sm font-bold text-white hover:bg-primary-hover"
               >
-                <span>Khám phá 3D Showroom</span>
+                <span>Khám phá sản phẩm</span>
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
             }

@@ -54,7 +54,7 @@ export default function DangNhapPage() {
                   className="fs-tactile inline-flex items-center gap-2 rounded-pill border border-white/15 bg-white/6 px-3.5 py-1.5 text-xs font-semibold text-white/85 hover:border-white/35 hover:text-white"
                 >
                   <ArrowLeft size={14} aria-hidden="true" />
-                  <span>Về Showroom 3D</span>
+                  <span>Về trang sản phẩm</span>
                 </Link>
 
                 <div className="mt-10">
@@ -65,7 +65,7 @@ export default function DangNhapPage() {
                   <h2 className="mt-5 font-display text-4xl font-bold leading-[1.08] tracking-tight text-white">
                     Mở khóa tủ đồ
                     <br />
-                    <span className="text-flame">Neo-Streetwear 3D.</span>
+                    <span className="text-flame">Neo-Streetwear.</span>
                   </h2>
                   <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">
                     Lưu giỏ hàng đa thiết bị, đặt đơn tức thì với VietQR / COD và
@@ -75,7 +75,7 @@ export default function DangNhapPage() {
               </div>
 
               <div className="relative z-10 flex items-center justify-between border-t border-white/12 pt-5 font-mono text-xs text-white/60">
-                <span>FASHION3D STUDIO</span>
+                <span>FASHIONSTORE STUDIO</span>
                 <span className="inline-flex items-center gap-1 text-lime">
                   <Sparkles size={12} aria-hidden="true" />
                   360° READY
@@ -90,7 +90,7 @@ export default function DangNhapPage() {
           <div className="flex items-center justify-between gap-3">
             <Link
               to="/"
-              title="FashionStore 3D Studio - Trang chủ"
+              title="FashionStore - Trang chủ"
               className="inline-flex items-center gap-2.5"
             >
               <span
@@ -101,7 +101,7 @@ export default function DangNhapPage() {
                 <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-flame" />
               </span>
               <span className="font-display text-lg font-bold tracking-tight text-ink-strong">
-                FASHION<span className="text-accent">3D</span>
+                FASHION<span className="text-accent">STORE</span>
               </span>
             </Link>
 
@@ -119,7 +119,7 @@ export default function DangNhapPage() {
               Đăng nhập
             </h1>
             <p className="mt-2 text-sm text-muted">
-              Tiếp tục khám phá 3D Showroom và quản lý đơn hàng của bạn.
+              Tiếp tục khám phá sản phẩm và quản lý đơn hàng của bạn.
             </p>
           </div>
 
@@ -207,7 +207,7 @@ export default function DangNhapPage() {
           </p>
 
           <p className="mt-8 border-t border-line pt-5 text-center font-mono text-[11px] tracking-wider text-muted-light">
-            © 2026 FASHIONSTORE 3D STUDIO
+            © 2026 FASHIONSTORE
           </p>
         </div>
       </div>

@@ -80,7 +80,7 @@ export default function DangKyPage() {
                   className="fs-tactile inline-flex items-center gap-2 rounded-pill border border-white/15 bg-white/6 px-3.5 py-1.5 text-xs font-semibold text-white/85 hover:border-white/35 hover:text-white"
                 >
                   <ArrowLeft size={14} aria-hidden="true" />
-                  <span>Về Showroom 3D</span>
+                  <span>Về trang sản phẩm</span>
                 </Link>
 
                 <div className="mt-10">
@@ -91,11 +91,11 @@ export default function DangKyPage() {
                   <h2 className="mt-5 font-display text-4xl font-bold leading-[1.08] tracking-tight text-white">
                     Gia nhập cộng đồng
                     <br />
-                    <span className="text-lime">Fashion3D Studio.</span>
+                    <span className="text-lime">FashionStore.</span>
                   </h2>
                   <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">
                     Tạo hồ sơ chỉ trong 30 giây để lưu sổ địa chỉ, đặt mua các
-                    thiết kế 3D mới nhất và quản lý đơn hàng tiện lợi.
+                    thiết kế mới nhất và quản lý đơn hàng tiện lợi.
                   </p>
                 </div>
               </div>
@@ -116,7 +116,7 @@ export default function DangKyPage() {
           <div className="flex items-center justify-between gap-3">
             <Link
               to="/"
-              title="FashionStore 3D Studio - Trang chủ"
+              title="FashionStore - Trang chủ"
               className="inline-flex items-center gap-2.5"
             >
               <span
@@ -127,7 +127,7 @@ export default function DangKyPage() {
                 <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-flame" />
               </span>
               <span className="font-display text-lg font-bold tracking-tight text-ink-strong">
-                FASHION<span className="text-accent">3D</span>
+                FASHION<span className="text-accent">STORE</span>
               </span>
             </Link>
 

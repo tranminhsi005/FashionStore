@@ -258,7 +258,7 @@ export default function ProductCarousel3D({
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Trưng bày sản phẩm 3D cuộn ngang"
+      aria-label="Danh sách sản phẩm lướt ngang"
       className="space-y-5"
     >
       {/* RUNWAY CONTROL BAR */}
@@ -272,7 +272,7 @@ export default function ProductCarousel3D({
             </span>
           </span>
           <p className="text-xs font-medium text-muted">
-            Lướt ngang hoặc bấm mũi tên để xoay xem từng sản phẩm 3D trên Runway
+            Lướt ngang hoặc bấm mũi tên để xem từng sản phẩm
           </p>
         </div>
 
@@ -393,7 +393,7 @@ export default function ProductCarousel3D({
                   {!isActive && sp.coMoHinh3D && (
                     <span className="absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1 rounded-pill bg-cobalt px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-white shadow-glow-cobalt">
                       <Box size={11} aria-hidden="true" />
-                      3D · CHỌN ĐỂ XOAY
+                      3D · Bấm để xem
                     </span>
                   )}
 
@@ -403,7 +403,7 @@ export default function ProductCarousel3D({
                         <div className="flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
                           <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
                           <p className="mt-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
-                            ĐANG KHỞI TẠO STUDIO 3D...
+                            Đang tải trình xem 3D...
                           </p>
                         </div>
                       }
@@ -428,7 +428,7 @@ export default function ProductCarousel3D({
                     <div className="flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
                       <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
                       <p className="mt-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
-                        ĐANG CHUẨN BỊ MÔ HÌNH 3D...
+                        Đang chuẩn bị mô hình 3D...
                       </p>
                     </div>
                   ) : anh2D ? (
@@ -462,7 +462,7 @@ export default function ProductCarousel3D({
                         <Box size={28} aria-hidden="true" />
                       </div>
                       <p className="mt-4 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-lime">
-                        MÔ HÌNH 3D TƯƠNG TÁC
+                        Mô hình 3D tương tác
                       </p>
                       <p className="mt-1.5 text-xs text-white/70">
                         Chọn sản phẩm này để xoay xem 360° trực tiếp
@@ -483,14 +483,14 @@ export default function ProductCarousel3D({
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
-                        {sp.tenThuongHieu || "FASHION3D"}
+                        {sp.tenThuongHieu || "FashionStore"}
                         {sp.tenDanhMuc ? ` // ${sp.tenDanhMuc}` : ""}
                       </p>
                       <div className="flex items-center gap-1.5">
                         {sp.coMoHinh3D && (
                           <span className="inline-flex items-center gap-1 rounded-pill bg-cobalt-soft px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-cobalt">
                             <Box size={10} aria-hidden="true" />
-                            3D GLB
+                            3D
                           </span>
                         )}
                         {sp.noiBat && (
@@ -578,7 +578,7 @@ export default function ProductCarousel3D({
                       onClick={(e) => e.stopPropagation()}
                       className="fs-tactile inline-flex h-10.5 w-full items-center justify-center gap-1.5 rounded-pill border border-line-strong bg-surface px-4 text-xs font-semibold text-ink hover:border-ink hover:bg-surface-muted"
                     >
-                      <span>Mở trang chi tiết 3D</span>
+                      <span>Xem chi tiết sản phẩm</span>
                       <ArrowUpRight size={14} aria-hidden="true" />
                     </Link>
                   </div>

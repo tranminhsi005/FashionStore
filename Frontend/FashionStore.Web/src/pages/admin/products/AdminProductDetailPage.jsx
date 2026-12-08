@@ -396,7 +396,7 @@ export default function AdminProductDetailPage() {
               to={`/san-pham/${sanPham.slug}`}
               className="fs-tactile inline-flex h-10.5 items-center gap-1.5 rounded-pill border border-line-strong bg-surface px-4 text-xs font-bold text-ink hover:border-ink hover:bg-surface-muted"
             >
-              <span>Xem trên Showroom</span>
+              <span>Xem trên cửa hàng</span>
               <ExternalLink size={14} aria-hidden="true" />
             </Link>
           )}

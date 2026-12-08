@@ -61,7 +61,7 @@ const CAU_HINH = {
   },
   "thuong-hieu": {
     tieuDe: "Quản lý thương hiệu",
-    moTa: "Quản lý các thương hiệu thời trang xuất hiện trên Showroom.",
+    moTa: "Quản lý các thương hiệu thời trang xuất hiện trên cửa hàng.",
     tenTruong: "ten",
     formMacDinh: {
       ten: "",
@@ -75,7 +75,7 @@ const CAU_HINH = {
         required: true,
         minLength: 2,
         maxLength: 150,
-        placeholder: "Ví dụ: Fashion3D Studio",
+        placeholder: "Ví dụ: FashionStore",
       },
       {
         name: "moTa",

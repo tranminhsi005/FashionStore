@@ -3,14 +3,14 @@ import { ArrowLeft, Sparkles } from "lucide-react";
 
 function ComingSoonPage({
   title = "Đang phát triển",
-  description = "Chức năng này đang được hoàn thiện tại FashionStore 3D Studio.",
+  description = "Chức năng này đang được hoàn thiện tại FashionStore.",
 }) {
   return (
     <section className="container-shell flex min-h-[65vh] items-center justify-center py-16">
       <div className="bento-card fs-studio-grid max-w-2xl p-8 sm:p-12">
         <span className="inline-flex items-center gap-1.5 rounded-pill bg-cobalt-soft px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-cobalt">
           <Sparkles size={13} aria-hidden="true" />
-          <span>FASHION3D // LABS</span>
+          <span>FASHIONSTORE // LABS</span>
         </span>
 
         <h1 className="mt-5 font-display text-4xl font-bold tracking-tight text-ink-strong sm:text-6xl">

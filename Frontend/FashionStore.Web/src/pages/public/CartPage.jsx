@@ -288,13 +288,13 @@ export default function CartPage() {
           <EmptyState
             icon={ShoppingBag}
             title="Giỏ hàng đang trống"
-            description="Bạn chưa chọn thiết kế nào. Bước vào 3D Showroom để xoay 360° và chọn ngay trang phục yêu thích."
+            description="Bạn chưa chọn thiết kế nào. Khám phá bộ sưu tập để chọn ngay trang phục yêu thích."
             action={
               <Link
                 to="/san-pham"
                 className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-surface-dark px-6 text-sm font-bold text-white hover:bg-primary-hover"
               >
-                <span>Khám phá 3D Showroom</span>
+                <span>Khám phá sản phẩm</span>
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
             }
@@ -500,7 +500,7 @@ export default function CartPage() {
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-secondary transition-colors hover:text-ink"
                 >
                   <ArrowLeft size={14} aria-hidden="true" />
-                  <span>Tiếp tục khám phá 3D Showroom</span>
+                  <span>Tiếp tục mua sắm</span>
                 </Link>
 
                 <button

@@ -92,7 +92,7 @@ export default function AccountPage() {
               </div>
               <div>
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-lime">
-                  FASHION3D MEMBER
+                  FASHIONSTORE MEMBER
                 </p>
                 <h2 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
                   {nguoiDung.hoTen}
@@ -217,7 +217,7 @@ export default function AccountPage() {
                     Creator Console
                   </h3>
                   <p className="mt-2 text-sm text-white/70">
-                    Quản trị sản phẩm, tải lên mô hình .glb 3D, tồn kho và xử lý
+                    Quản trị sản phẩm, hình ảnh, tồn kho và xử lý
                     đơn hàng.
                   </p>
                 </div>

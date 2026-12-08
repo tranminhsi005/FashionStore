@@ -390,7 +390,7 @@ export default function ProductsPage() {
           </Link>
           <span aria-hidden="true">/</span>
           <span className="font-semibold text-ink">
-            {chiCo3D ? "Bộ sưu tập 3D" : "3D Showroom"}
+            {chiCo3D ? "Mẫu có 3D" : "Sản phẩm"}
           </span>
         </nav>
 
@@ -399,26 +399,23 @@ export default function ProductsPage() {
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
               <p className="eyebrow">
-                {chiCo3D ? "GLB 360° COLLECTION" : "SHOWROOM // SS26 DROP"}
+                {chiCo3D ? "BỘ SƯU TẬP CÓ 3D" : "BỘ SƯU TẬP 2026"}
               </p>
               <h1 className="section-heading mt-3">
                 {chiCo3D ? (
                   <>
-                    Bộ sưu tập <span className="text-cobalt">Mô hình 3D</span>
+                    Sản phẩm có <span className="text-cobalt">mô hình 3D</span>
                   </>
                 ) : (
                   <>
-                    3D Runway & <span className="text-accent">Streetwear</span>
+                    Bộ sưu tập <span className="text-accent">Sản phẩm</span>
                   </>
                 )}
               </h1>
             </div>
             <p className="max-w-md text-sm leading-relaxed text-muted">
-              Chuyển đổi linh hoạt giữa chế độ{" "}
-              <strong className="font-semibold text-ink">Cuộn ngang 3D</strong>{" "}
-              trực quan và{" "}
-              <strong className="font-semibold text-ink">Lưới sản phẩm</strong>{" "}
-              tốc độ cao.
+              Khám phá các thiết kế đương đại được tuyển chọn kỹ về phom dáng và
+              chất liệu cho tủ đồ hàng ngày.
             </p>
           </div>
 
@@ -575,7 +572,7 @@ export default function ProductsPage() {
                     }`}
                   >
                     <Box size={13} aria-hidden="true" />
-                    <span>Cuộn ngang 3D</span>
+                    <span>Lướt ngang</span>
                   </button>
                   <button
                     type="button"
@@ -678,7 +675,7 @@ export default function ProductsPage() {
               <EmptyState
                 icon={ShoppingBag}
                 title="Không tìm thấy thiết kế phù hợp"
-                description="Thử thay đổi từ khóa hoặc đặt lại bộ lọc để xem toàn bộ sản phẩm trong Showroom."
+                description="Thử thay đổi từ khóa hoặc đặt lại bộ lọc để xem thêm sản phẩm."
                 action={
                   <Button variant="primary" size="small" onClick={xoaBoLoc}>
                     Đặt lại bộ lọc

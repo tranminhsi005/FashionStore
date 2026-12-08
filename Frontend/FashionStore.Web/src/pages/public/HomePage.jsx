@@ -6,8 +6,6 @@ import { useGSAP } from "@gsap/react";
 import {
   ArrowRight,
   ArrowUpRight,
-  Box,
-  Cpu,
   Layers3,
   Orbit,
   ShieldCheck,
@@ -31,12 +29,12 @@ const ProductModelViewer = lazy(
 );
 
 const TICKER_ITEMS = [
-  "360° REALTIME GLB",
   "NEO-STREETWEAR SS26",
-  "PBR STUDIO LIGHTING",
-  "HORIZONTAL 3D RUNWAY",
-  "TACTILE BENTO UI",
   "CURATED SILHOUETTES",
+  "CHẤT LIỆU CAO CẤP",
+  "PHOM DÁNG ĐƯƠNG ĐẠI",
+  "GIAO HÀNG TOÀN QUỐC",
+  "LOOKBOOK XUÂN HẠ 2026",
 ];
 
 function dinhDangGiaNgan(sanPham) {
@@ -261,7 +259,7 @@ export default function HomePage() {
           {/* LEFT: KINETIC HEADLINE & TACTILE CTAS */}
           <div className="flex flex-col items-start">
             <p className="eyebrow js-hero-stagger">
-              <span>SS26 · NEO-STREETWEAR 3D STUDIO</span>
+              <span>SS26 · NEO-STREETWEAR STUDIO</span>
             </p>
 
             {/* Keep H1 immediately visible at opacity: 1 for sub-second LCP */}
@@ -274,9 +272,8 @@ export default function HomePage() {
             </h1>
 
             <p className="js-hero-stagger mt-5 max-w-xl text-base leading-relaxed text-muted">
-              Đập tan trải nghiệm mua sắm 2D phẳng lặng. Tương tác mô hình{" "}
-              <strong className="font-semibold text-ink">.glb 3D thời gian thực</strong>,
-              soi từng đường cắt, nếp vải và phom dáng Streetwear trước khi lên đồ.
+              Khám phá bộ sưu tập Streetwear đương đại với góc nhìn trực quan,
+              giúp bạn cảm nhận từng đường cắt, nếp vải và phom dáng chuẩn xác trước khi lên đồ.
             </p>
 
             <div className="js-hero-stagger mt-7 flex flex-wrap items-center gap-3">
@@ -284,7 +281,7 @@ export default function HomePage() {
                 to="/san-pham"
                 className="fs-tactile inline-flex h-12 items-center gap-2.5 rounded-pill bg-surface-dark px-6 text-sm font-bold text-white shadow-card hover:bg-primary-hover"
               >
-                <span>Vào 3D Showroom</span>
+                <span>Khám phá sản phẩm</span>
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
 
@@ -292,23 +289,23 @@ export default function HomePage() {
                 to="/san-pham?coMoHinh3D=true"
                 className="fs-tactile inline-flex h-12 items-center gap-2 rounded-pill border border-cobalt/30 bg-cobalt-soft px-5 text-sm font-bold text-cobalt hover:bg-cobalt hover:text-white"
               >
-                <Box size={16} aria-hidden="true" />
-                <span>Bộ sưu tập 3D</span>
+                <Layers3 size={16} aria-hidden="true" />
+                <span>Xem mẫu có 3D</span>
               </Link>
             </div>
 
             {/* Tactile Feature Micro-Pills */}
             <div className="js-hero-stagger mt-8 grid w-full max-w-xl grid-cols-3 gap-2.5 border-t border-line pt-6">
               <div className="rounded-2xl border border-line bg-surface p-3 shadow-subtle">
-                <p className="font-mono text-xs font-bold text-cobalt">360° GLB</p>
+                <p className="font-mono text-xs font-bold text-cobalt">SS26 DROP</p>
                 <p className="mt-0.5 text-xs font-medium text-muted">
-                  Xoay trực tiếp
+                  Thiết kế mới nhất
                 </p>
               </div>
               <div className="rounded-2xl border border-line bg-surface p-3 shadow-subtle">
-                <p className="font-mono text-xs font-bold text-ink">PBR LIGHT</p>
+                <p className="font-mono text-xs font-bold text-ink">TRỰC QUAN</p>
                 <p className="mt-0.5 text-xs font-medium text-muted">
-                  3 chế độ Studio
+                  Góc nhìn đa chiều
                 </p>
               </div>
               <div className="rounded-2xl border border-line bg-surface p-3 shadow-subtle">
@@ -330,7 +327,7 @@ export default function HomePage() {
                     className="fs-live-dot h-2 w-2 rounded-full bg-lime"
                     aria-hidden="true"
                   />
-                  <span>STAGE // 360° GLB</span>
+                  <span>LOOKBOOK // SS26</span>
                 </div>
 
                 {heroCandidates.length > 1 ? (
@@ -374,7 +371,7 @@ export default function HomePage() {
                       <div className="fs-studio-grid-dark flex h-full flex-col items-center justify-center p-6 text-center">
                         <div className="h-9 w-9 animate-spin rounded-full border-2 border-white/20 border-t-lime" />
                         <p className="mt-3 font-mono text-xs font-semibold uppercase tracking-wider text-lime">
-                          KHỞI TẠO SÂN KHẤU 3D...
+                          KHỞI TẠO...
                         </p>
                       </div>
                     }
@@ -408,10 +405,10 @@ export default function HomePage() {
                         <Orbit size={30} className="animate-spin" aria-hidden="true" />
                       </div>
                       <p className="relative z-10 mt-4 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-lime">
-                        ĐANG KẾT NỐI KHO MÔ HÌNH 3D...
+                        ĐANG TẢI SẢN PHẨM NỔI BẬT...
                       </p>
                       <p className="relative z-10 mt-1 max-w-xs text-xs text-white/65">
-                        Đang nạp tệp .glb với ánh sáng PBR Studio thời gian thực
+                        Đang chuẩn bị góc nhìn trực quan...
                       </p>
                     </div>
                   </Tilt3DCard>
@@ -426,7 +423,7 @@ export default function HomePage() {
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/20" />
                       {heroProduct && heroModelUrl && active3DZone !== "hero" && (
                         <span className="absolute bottom-3 left-3 rounded-pill border border-white/20 bg-black/60 px-3 py-1 font-mono text-[10px] font-semibold uppercase text-lime backdrop-blur-sm">
-                          3D ĐANG CHUYỂN XUỐNG RUNWAY
+                          ĐANG HIỂN THỊ Ở BỘ SƯU TẬP
                         </span>
                       )}
                     </div>
@@ -451,21 +448,21 @@ export default function HomePage() {
                         className="fs-float-slow relative grid h-28 w-28 place-items-center rounded-3xl border border-white/20 bg-gradient-to-br from-cobalt/35 via-white/10 to-flame/35 shadow-glow-cobalt backdrop-blur-md"
                       >
                         <span className="font-display text-4xl font-bold tracking-tight text-white">
-                          3D
+                          FS
                         </span>
                       </div>
                       <p
                         style={{ transform: "translateZ(24px)" }}
                         className="mt-5 font-display text-xl font-bold text-white"
                       >
-                        FashionStore 3D Engine
+                        FashionStore Lookbook
                       </p>
                       <p
                         style={{ transform: "translateZ(18px)" }}
                         className="mt-1.5 max-w-xs text-xs leading-relaxed text-white/70"
                       >
-                        Sẵn sàng hiển thị mô hình .glb tương tác 360° từ kho lưu trữ
-                        đám mây với ánh sáng PBR sắc nét.
+                        Khám phá các thiết kế mới nhất với phom dáng hiện đại và
+                        góc nhìn trực quan sắc nét.
                       </p>
                     </div>
                   </Tilt3DCard>
@@ -480,7 +477,7 @@ export default function HomePage() {
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-lime">
                           {featuredFallbackProduct.coMoHinh3D
-                            ? "MẪU 3D NỔI BẬT"
+                            ? "SẢN PHẨM NỔI BẬT"
                             : "DROP MỚI NHẤT"}
                         </span>
                         {featuredFallbackProduct.tenThuongHieu && (
@@ -517,17 +514,17 @@ export default function HomePage() {
                   <>
                     <div>
                       <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-lime">
-                        WEBGL PBR · GLTF 2.0
+                        BỘ SƯU TẬP 2026
                       </p>
                       <p className="mt-0.5 font-display text-sm font-bold text-white">
-                        Khám phá trọn bộ sản phẩm trên 3D Runway
+                        Khám phá trọn bộ sản phẩm mới nhất
                       </p>
                     </div>
                     <Link
                       to="/san-pham"
                       className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-lime px-4 text-xs font-bold text-ink hover:bg-lime-strong"
                     >
-                      <span>Mở Showroom</span>
+                      <span>Xem sản phẩm</span>
                       <ArrowUpRight size={14} aria-hidden="true" />
                     </Link>
                   </>
@@ -571,21 +568,14 @@ export default function HomePage() {
           <div className="container-shell">
             <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div>
-                <p className="eyebrow">LIVE 3D RUNWAY</p>
+                <p className="eyebrow">SẢN PHẨM NỔI BẬT</p>
                 <h2 className="section-heading mt-3">
                   Lướt ngang từng thiết kế.{" "}
-                  <span className="text-cobalt">Xoay trực tiếp.</span>
+                  <span className="text-cobalt">Chọn đúng gu của bạn.</span>
                 </h2>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
-                <Link
-                  to="/san-pham?coMoHinh3D=true"
-                  className="fs-tactile inline-flex h-10 items-center gap-1.5 rounded-pill border border-cobalt/30 bg-cobalt-soft px-4 text-xs font-bold text-cobalt hover:bg-cobalt hover:text-white"
-                >
-                  <Box size={14} aria-hidden="true" />
-                  <span>Xem riêng mẫu 3D</span>
-                </Link>
                 <Link
                   to="/san-pham"
                   className="fs-tactile inline-flex h-10 items-center gap-1.5 rounded-pill bg-surface-dark px-4 text-xs font-bold text-white hover:bg-primary-hover"
@@ -611,15 +601,15 @@ export default function HomePage() {
         <div className="container-shell">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
-              <p className="eyebrow">DNA // NEO-STREETWEAR 3D</p>
+              <p className="eyebrow">VỀ THƯƠNG HIỆU</p>
               <h2 className="section-heading mt-3 max-w-2xl">
-                Không chỉ là nhìn ảnh tĩnh.
+                Thiết kế có chủ đích.
                 <br />
-                <span className="text-accent">Trải nghiệm chiều sâu thật.</span>
+                <span className="text-accent">Trải nghiệm mua sắm hiện đại.</span>
               </h2>
             </div>
             <p className="max-w-md text-sm leading-relaxed text-muted">
-              Kết hợp kỹ thuật dựng hình 3D chuẩn PBR với tư duy thời trang Streetwear
+              Kết hợp tư duy thời trang đương đại cùng giao diện trực quan
               hiện đại — giúp bạn tự tin chọn đúng phom dáng ngay từ cái nhìn đầu tiên.
             </p>
           </div>
@@ -633,42 +623,42 @@ export default function HomePage() {
                   <div>
                     <div className="flex items-center justify-between gap-3">
                       <span className="inline-flex items-center gap-1.5 rounded-pill bg-lime px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-ink">
-                        <Cpu size={12} aria-hidden="true" />
-                        <span>3D PBR ENGINE</span>
+                        <Sparkles size={12} aria-hidden="true" />
+                        <span>LOOKBOOK STUDIO</span>
                       </span>
                       <span className="font-mono text-xs text-white/50">01 // 04</span>
                     </div>
 
                     <h3 className="mt-6 font-display text-2xl font-bold leading-tight text-white sm:text-3xl">
-                      Ánh sáng Studio chân thực, soi rõ từng chi tiết phom cắt.
+                      Trực quan sắc nét từng đường cắt và phom dáng.
                     </h3>
                     <p className="mt-3 max-w-md text-sm leading-relaxed text-white/75">
-                      Chuyển đổi tức thì giữa 3 môi trường ánh sáng{" "}
+                      Quan sát chi tiết sản phẩm dưới nhiều chế độ ánh sáng{" "}
                       <strong className="text-white">Studio</strong>,{" "}
                       <strong className="text-white">Obsidian</strong> và{" "}
-                      <strong className="text-white">Warm</strong>. Tối ưu GPU với
-                      ACES Filmic Tone Mapping và bóng đổ mềm tự nhiên.
+                      <strong className="text-white">Warm</strong> — dễ dàng đánh
+                      giá phom dáng và tỷ lệ trước khi đặt mua.
                     </p>
                   </div>
 
                   <div className="mt-8 space-y-4">
                     <div className="flex flex-wrap gap-2 font-mono text-[11px]">
                       <span className="rounded-pill border border-white/15 bg-white/6 px-3 py-1 text-white/85">
-                        GLB / GLTF 2.0
+                        PHOM DÁNG CHUẨN
                       </span>
                       <span className="rounded-pill border border-white/15 bg-white/6 px-3 py-1 text-white/85">
-                        1-WEBGL BUDGET
+                        CHẤT LIỆU BỀN ĐẸP
                       </span>
                       <span className="rounded-pill border border-white/15 bg-white/6 px-3 py-1 text-lime">
-                        60FPS SMOOTH
+                        GÓC NHÌN 360°
                       </span>
                     </div>
 
                     <Link
-                      to="/san-pham?coMoHinh3D=true"
+                      to="/san-pham"
                       className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-white px-5 text-xs font-bold text-ink hover:bg-lime"
                     >
-                      <span>Trải nghiệm mẫu 3D ngay</span>
+                      <span>Khám phá sản phẩm</span>
                       <ArrowUpRight size={15} aria-hidden="true" />
                     </Link>
                   </div>
@@ -685,17 +675,17 @@ export default function HomePage() {
                       <Layers3 size={20} aria-hidden="true" />
                     </span>
                     <span className="font-mono text-xs font-semibold text-cobalt">
-                      02 // RUNWAY UX
+                      02 // TRẢI NGHIỆM
                     </span>
                   </div>
 
                   <div className="mt-6">
                     <h3 className="font-display text-xl font-bold text-ink-strong sm:text-2xl">
-                      Cuộn ngang Runway 3D mượt mà như chọn trang phục trong Studio
+                      Lướt xem sản phẩm mượt mà trên mọi thiết bị
                     </h3>
                     <p className="mt-2 text-sm leading-relaxed text-muted">
-                      Lướt từng sản phẩm với cơ chế tự động kích hoạt 3D cho thiết kế ở
-                      trung tâm — nhanh, nhẹ, không giật lag trên cả điện thoại lẫn máy
+                      Chuyển đổi linh hoạt giữa chế độ lướt ngang trực quan và xem
+                      dạng lưới nhanh gọn — mượt mà trên cả điện thoại lẫn máy
                       tính.
                     </p>
                   </div>
@@ -772,7 +762,7 @@ export default function HomePage() {
                 <span className="text-cobalt">trực quan nhất?</span>
               </h2>
               <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted sm:text-base">
-                Bước vào 3D Showroom để xoay 360°, chọn phân loại yêu thích và đặt hàng
+                Khám phá danh mục sản phẩm mới nhất, chọn kích cỡ yêu thích và đặt hàng
                 chỉ trong vài thao tác chạm.
               </p>
 

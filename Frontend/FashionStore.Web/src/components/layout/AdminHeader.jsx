@@ -23,10 +23,10 @@ function AdminHeader() {
     <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b border-line bg-surface/90 px-4 py-2.5 backdrop-blur-md md:px-7">
       <div className="min-w-0">
         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-cobalt">
-          FASHION3D // CREATOR WORKSPACE
+          FASHIONSTORE // ADMIN WORKSPACE
         </p>
         <p className="truncate font-display text-sm font-bold text-ink-strong">
-          Không gian quản trị & 3D Studio
+          Không gian quản trị cửa hàng
         </p>
       </div>
 
@@ -54,7 +54,7 @@ function AdminHeader() {
           to="/"
           className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-surface-dark px-3.5 text-xs font-bold text-white hover:bg-primary-hover"
         >
-          <span className="hidden sm:inline">Mở 3D Showroom</span>
+          <span className="hidden sm:inline">Xem cửa hàng</span>
           <ExternalLink size={13} aria-hidden="true" />
         </Link>
 

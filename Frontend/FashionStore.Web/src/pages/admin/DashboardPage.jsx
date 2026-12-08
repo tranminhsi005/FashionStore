@@ -16,12 +16,12 @@ import { Reveal, Tilt3DCard } from "../../components/ui";
 
 const primaryModules = [
   {
-    title: "Sản phẩm & 3D",
+    title: "Sản phẩm",
     description:
-      "Tạo thiết kế mới, tải lên mô hình .glb 360°, ảnh 2D và quản lý biến thể.",
+      "Tạo sản phẩm mới, quản lý hình ảnh, mô hình .glb và biến thể SKU.",
     icon: Package,
     href: "/admin-preview/san-pham",
-    tag: "3D CATALOG",
+    tag: "CATALOG",
     badgeClass: "bg-cobalt text-white shadow-glow-cobalt",
   },
   {
@@ -56,7 +56,7 @@ const primaryModules = [
 const catalogModules = [
   {
     title: "Danh mục",
-    description: "Phân loại cấu trúc nhóm sản phẩm hiển thị trên Showroom.",
+    description: "Phân loại cấu trúc nhóm sản phẩm hiển thị trên cửa hàng.",
     icon: Tags,
     href: "/admin-preview/danh-muc",
   },
@@ -91,10 +91,10 @@ function DashboardPage() {
             <span>CREATOR CONSOLE // SS26</span>
           </span>
           <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Trung tâm điều hành Fashion3D
+            Trung tâm điều hành FashionStore
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/70">
-            Quản trị toàn diện danh mục thiết kế, thư viện mô hình 3D (.glb),
+            Quản trị toàn diện danh mục sản phẩm, hình ảnh & tệp .glb,
             tồn kho thời gian thực và luồng xử lý đơn hàng.
           </p>
         </div>
@@ -111,7 +111,7 @@ function DashboardPage() {
             to="/san-pham"
             className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill border border-white/20 bg-white/8 px-5 text-xs font-bold text-white hover:border-white/40 hover:bg-white/14"
           >
-            <span>Xem 3D Showroom</span>
+            <span>Xem cửa hàng</span>
             <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
         </div>

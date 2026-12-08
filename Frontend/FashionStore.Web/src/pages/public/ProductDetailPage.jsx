@@ -288,7 +288,7 @@ export default function ProductDetailPage() {
               to="/san-pham"
               className="fs-tactile inline-flex h-11 items-center rounded-pill bg-surface-dark px-6 text-sm font-bold text-white hover:bg-primary-hover"
             >
-              Quay lại 3D Showroom
+              Quay lại cửa hàng
             </Link>
           </div>
         </div>
@@ -328,7 +328,7 @@ export default function ProductDetailPage() {
           </Link>
           <span aria-hidden="true">/</span>
           <Link to="/san-pham" className="transition-colors hover:text-ink">
-            3D Showroom
+            Sản phẩm
           </Link>
           <span aria-hidden="true">/</span>
           <span className="font-semibold text-ink">{sanPhamHienThi.ten}</span>
@@ -370,7 +370,7 @@ export default function ProductDetailPage() {
                     }`}
                   >
                     <Box size={13} aria-hidden="true" />
-                    3D 360°
+                    3D
                   </button>
                 </div>
               )}
@@ -382,7 +382,7 @@ export default function ProductDetailPage() {
                       <div className="fs-studio-grid flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
                         <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
                         <p className="mt-3 font-mono text-xs font-semibold uppercase tracking-wider text-ink">
-                          ĐANG KHỞI TẠO STUDIO 3D...
+                          Đang tải trình xem 3D...
                         </p>
                       </div>
                     }
@@ -488,7 +488,7 @@ export default function ProductDetailPage() {
                     >
                       <Box size={22} strokeWidth={1.8} aria-hidden="true" />
                       <span className="font-mono text-[11px] font-bold uppercase tracking-wider">
-                        3D GLB
+                        3D
                       </span>
                       <span
                         className={`line-clamp-1 text-[10px] ${
@@ -511,11 +511,11 @@ export default function ProductDetailPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="eyebrow">
-                {sanPhamHienThi.tenThuongHieu || "FASHION3D"}
+                {sanPhamHienThi.tenThuongHieu || "FashionStore"}
               </p>
               <div className="flex items-center gap-1.5">
                 {coMoHinh3D && (
-                  <StatusBadge label="3D Studio" tone="cobalt" showDot={false} />
+                  <StatusBadge label="Có 3D" tone="cobalt" showDot={false} />
                 )}
                 {sanPhamHienThi.noiBat && (
                   <span className="inline-flex items-center gap-1 rounded-pill bg-lime px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-ink">
