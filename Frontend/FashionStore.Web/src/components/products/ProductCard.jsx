@@ -1,10 +1,11 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Box, Check, ImageOff, ShoppingBag } from "lucide-react";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { Tilt3DCard } from "../ui";
+import { lazyWithRetry } from "../../utils/lazyWithRetry";
 
-const AddToCartModal = lazy(() => import("./AddToCartModal"));
+const AddToCartModal = lazyWithRetry(() => import("./AddToCartModal"));
 
 export default function ProductCard({ sanPham, loadMode = "deferred" }) {
   const [moModalThemGio, setMoModalThemGio] = useState(false);

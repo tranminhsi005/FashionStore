@@ -1,6 +1,5 @@
 import {
   Suspense,
-  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -23,9 +22,11 @@ import { Tilt3DCard } from "../ui";
 import { layChiTietSanPham } from "../../services/productService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layAnh2DChinh, tachMediaSanPham } from "../../utils/mediaType";
+import ChunkErrorBoundary from "../common/ChunkErrorBoundary";
+import { lazyWithRetry } from "../../utils/lazyWithRetry";
 
-const ProductModelViewer = lazy(() => import("./ProductModelViewer"));
-const AddToCartModal = lazy(() => import("./AddToCartModal"));
+const ProductModelViewer = lazyWithRetry(() => import("./ProductModelViewer"));
+const AddToCartModal = lazyWithRetry(() => import("./AddToCartModal"));
 
 function dinhDangGiaSanPham(sanPham) {
   const giaThapNhat = Number(sanPham.giaThapNhat || 0);
@@ -398,32 +399,34 @@ export default function ProductCarousel3D({
                   )}
 
                   {is3DShowing ? (
-                    <Suspense
-                      fallback={
-                        <div className="flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
-                          <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
-                          <p className="mt-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
-                            Đang tải trình xem 3D...
-                          </p>
-                        </div>
-                      }
-                    >
-                      <ProductModelViewer
-                        src={modelUrl}
-                        title={sp.ten}
-                        posterUrl={anh2D}
-                        allowWheelZoom={false}
-                        onFallback2D={
-                          anh2D
-                            ? () =>
-                                setForce2DIds((prev) => ({
-                                  ...prev,
-                                  [sp.id]: true,
-                                }))
-                            : null
+                    <ChunkErrorBoundary compact>
+                      <Suspense
+                        fallback={
+                          <div className="flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
+                            <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
+                            <p className="mt-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
+                              Đang tải trình xem 3D...
+                            </p>
+                          </div>
                         }
-                      />
-                    </Suspense>
+                      >
+                        <ProductModelViewer
+                          src={modelUrl}
+                          title={sp.ten}
+                          posterUrl={anh2D}
+                          allowWheelZoom={false}
+                          onFallback2D={
+                            anh2D
+                              ? () =>
+                                  setForce2DIds((prev) => ({
+                                    ...prev,
+                                    [sp.id]: true,
+                                  }))
+                              : null
+                          }
+                        />
+                      </Suspense>
+                    </ChunkErrorBoundary>
                   ) : isFetching3D ? (
                     <div className="flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
                       <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />

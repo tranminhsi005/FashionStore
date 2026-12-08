@@ -1,6 +1,5 @@
 import {
   Suspense,
-  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -36,13 +35,14 @@ import {
   layDanhSachSanPham,
 } from "../../services/productService";
 import { layAnh2DChinh, tachMediaSanPham } from "../../utils/mediaType";
+import { lazyWithRetry } from "../../utils/lazyWithRetry";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-const ProductModelViewer = lazy(
+const ProductModelViewer = lazyWithRetry(
   () => import("../../components/products/ProductModelViewer"),
 );
-const AddToCartModal = lazy(
+const AddToCartModal = lazyWithRetry(
   () => import("../../components/products/AddToCartModal"),
 );
 
@@ -336,9 +336,8 @@ export default function HomePage() {
             onPointerMove={handleDragMove}
             onPointerUp={handleDragEnd}
             onPointerCancel={handleDragEnd}
-            className={`relative z-10 my-4 flex min-h-[210px] w-full max-w-xl touch-pan-y select-none flex-col items-center justify-end rounded-3xl transition-colors sm:min-h-[270px] ${
-              isDraggingStage ? "cursor-grabbing" : "cursor-grab"
-            }`}
+            className={`relative z-10 my-4 flex min-h-[210px] w-full max-w-xl touch-pan-y select-none flex-col items-center justify-end rounded-3xl transition-colors sm:min-h-[270px] ${isDraggingStage ? "cursor-grabbing" : "cursor-grab"
+              }`}
           >
             <span className="inline-flex items-center gap-2 rounded-pill border border-line-strong bg-[#FDFEF7]/88 px-3.5 py-1.5 font-mono text-[11px] font-semibold text-ink shadow-subtle backdrop-blur-md">
               <MoveHorizontal
@@ -361,11 +360,10 @@ export default function HomePage() {
                   type="button"
                   onClick={() => setSelectedStageIdx(idx)}
                   aria-pressed={active}
-                  className={`fs-tactile rounded-pill px-3.5 py-1.5 font-mono text-[11px] font-bold ${
-                    active
-                      ? "bg-[#C94D14] text-white shadow-subtle"
-                      : "border border-line-strong bg-[#FDFEF7]/88 text-ink backdrop-blur-xs hover:border-[#162A45]"
-                  }`}
+                  className={`fs-tactile rounded-pill px-3.5 py-1.5 font-mono text-[11px] font-bold ${active
+                    ? "bg-[#C94D14] text-white shadow-subtle"
+                    : "border border-line-strong bg-[#FDFEF7]/88 text-ink backdrop-blur-xs hover:border-[#162A45]"
+                    }`}
                 >
                   {String(idx + 1).padStart(2, "0")} · {mod.label}
                 </button>
@@ -460,9 +458,8 @@ export default function HomePage() {
                 onPointerMove={handleDragMove}
                 onPointerUp={handleDragEnd}
                 onPointerCancel={handleDragEnd}
-                className={`relative flex min-h-[430px] touch-pan-y select-none flex-col justify-between rounded-bento border border-[#162A45]/15 bg-transparent p-5 ${
-                  isDraggingStage ? "cursor-grabbing" : "cursor-grab"
-                }`}
+                className={`relative flex min-h-[430px] touch-pan-y select-none flex-col justify-between rounded-bento border border-[#162A45]/15 bg-transparent p-5 ${isDraggingStage ? "cursor-grabbing" : "cursor-grab"
+                  }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-pill bg-[#162A45] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
@@ -489,11 +486,10 @@ export default function HomePage() {
                           setSelectedStageIdx(idx);
                         }}
                         aria-pressed={active}
-                        className={`fs-tactile rounded-pill px-3 py-1.5 font-mono text-[10px] font-bold ${
-                          active
-                            ? "bg-[#C94D14] text-white shadow-subtle"
-                            : "border border-line-strong bg-[#FDFEF7]/92 text-ink hover:border-[#162A45]"
-                        }`}
+                        className={`fs-tactile rounded-pill px-3 py-1.5 font-mono text-[10px] font-bold ${active
+                          ? "bg-[#C94D14] text-white shadow-subtle"
+                          : "border border-line-strong bg-[#FDFEF7]/92 text-ink hover:border-[#162A45]"
+                          }`}
                       >
                         {mod.label}
                       </button>

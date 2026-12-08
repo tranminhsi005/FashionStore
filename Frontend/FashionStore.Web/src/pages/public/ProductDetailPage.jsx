@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   ArrowRight,
@@ -26,12 +26,14 @@ import AlertBanner from "../../components/common/AlertBanner";
 import StatusBadge from "../../components/common/StatusBadge";
 import Button from "../../components/common/Button";
 import Skeleton from "../../components/common/Skeleton";
+import ChunkErrorBoundary from "../../components/common/ChunkErrorBoundary";
+import { lazyWithRetry } from "../../utils/lazyWithRetry";
 
-const AddToCartModal = lazy(() =>
+const AddToCartModal = lazyWithRetry(() =>
   import("../../components/products/AddToCartModal"),
 );
 
-const ProductModelViewer = lazy(() =>
+const ProductModelViewer = lazyWithRetry(() =>
   import("../../components/products/ProductModelViewer"),
 );
 
@@ -377,27 +379,29 @@ export default function ProductDetailPage() {
 
               {dangXem3D ? (
                 <div className="relative aspect-[4/5] overflow-hidden rounded-bento border border-line bg-surface-muted shadow-bento">
-                  <Suspense
-                    fallback={
-                      <div className="fs-studio-grid flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
-                        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
-                        <p className="mt-3 font-mono text-xs font-semibold uppercase tracking-wider text-ink">
-                          Đang tải trình xem 3D...
-                        </p>
-                      </div>
-                    }
-                  >
-                    <ProductModelViewer
-                      src={moHinh3DDangChon}
-                      title={sanPhamHienThi.ten}
-                      posterUrl={anhChinhHienThi}
-                      onFallback2D={
-                        danhSachAnh2D.length > 0
-                          ? () => setCheDoXem("2d")
-                          : null
+                  <ChunkErrorBoundary compact>
+                    <Suspense
+                      fallback={
+                        <div className="fs-studio-grid flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
+                          <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
+                          <p className="mt-3 font-mono text-xs font-semibold uppercase tracking-wider text-ink">
+                            Đang tải trình xem 3D...
+                          </p>
+                        </div>
                       }
-                    />
-                  </Suspense>
+                    >
+                      <ProductModelViewer
+                        src={moHinh3DDangChon}
+                        title={sanPhamHienThi.ten}
+                        posterUrl={anhChinhHienThi}
+                        onFallback2D={
+                          danhSachAnh2D.length > 0
+                            ? () => setCheDoXem("2d")
+                            : null
+                        }
+                      />
+                    </Suspense>
+                  </ChunkErrorBoundary>
                 </div>
               ) : (
                 <Tilt3DCard maxTilt={4} glare={false} className="rounded-bento">

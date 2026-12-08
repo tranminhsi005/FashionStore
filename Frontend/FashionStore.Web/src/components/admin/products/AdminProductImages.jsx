@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
   Box,
   ImagePlus,
@@ -20,8 +20,9 @@ import ConfirmModal from "../../common/ConfirmModal";
 import AlertBanner from "../../common/AlertBanner";
 import Loading from "../../common/Loading";
 import Button from "../../common/Button";
+import { lazyWithRetry } from "../../../utils/lazyWithRetry";
 
-const ProductModelViewer = lazy(() =>
+const ProductModelViewer = lazyWithRetry(() =>
   import("../../products/ProductModelViewer"),
 );
 

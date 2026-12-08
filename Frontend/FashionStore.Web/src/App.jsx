@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 
 // =============================================
@@ -9,6 +9,8 @@ import MainLayout from "./components/layout/MainLayout";
 import GuestRoute from "./components/auth/GuestRoute";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import Loading from "./components/common/Loading";
+import ChunkErrorBoundary from "./components/common/ChunkErrorBoundary";
+import { lazyWithRetry } from "./utils/lazyWithRetry";
 
 import HomePage from "./pages/public/HomePage";
 import ProductsPage from "./pages/public/ProductsPage";
@@ -18,51 +20,51 @@ import ProductDetailPage from "./pages/public/ProductDetailPage";
 // LAZY ROUTES (AUTH, CUSTOMER, ADMIN, 404)
 // =============================================
 
-const DangNhapPage = lazy(() => import("./pages/auth/DangNhapPage"));
-const DangKyPage = lazy(() => import("./pages/auth/DangKyPage"));
+const DangNhapPage = lazyWithRetry(() => import("./pages/auth/DangNhapPage"));
+const DangKyPage = lazyWithRetry(() => import("./pages/auth/DangKyPage"));
 
-const CartPage = lazy(() => import("./pages/public/CartPage"));
-const AddressPage = lazy(() => import("./pages/public/AddressPage"));
-const CheckoutPage = lazy(() => import("./pages/public/CheckoutPage"));
-const OrdersPage = lazy(() => import("./pages/public/OrdersPage"));
-const OrderDetailPage = lazy(() => import("./pages/public/OrderDetailPage"));
-const AccountPage = lazy(() => import("./pages/public/AccountPage"));
+const CartPage = lazyWithRetry(() => import("./pages/public/CartPage"));
+const AddressPage = lazyWithRetry(() => import("./pages/public/AddressPage"));
+const CheckoutPage = lazyWithRetry(() => import("./pages/public/CheckoutPage"));
+const OrdersPage = lazyWithRetry(() => import("./pages/public/OrdersPage"));
+const OrderDetailPage = lazyWithRetry(() => import("./pages/public/OrderDetailPage"));
+const AccountPage = lazyWithRetry(() => import("./pages/public/AccountPage"));
 
-const AdminLayout = lazy(() => import("./components/layout/AdminLayout"));
-const DashboardPage = lazy(() => import("./pages/admin/DashboardPage"));
-const AdminModulePreviewPage = lazy(() =>
+const AdminLayout = lazyWithRetry(() => import("./components/layout/AdminLayout"));
+const DashboardPage = lazyWithRetry(() => import("./pages/admin/DashboardPage"));
+const AdminModulePreviewPage = lazyWithRetry(() =>
   import("./pages/admin/AdminModulePreviewPage"),
 );
 
-const AdminProductsPage = lazy(() =>
+const AdminProductsPage = lazyWithRetry(() =>
   import("./pages/admin/products/AdminProductsPage"),
 );
-const AdminProductFormPage = lazy(() =>
+const AdminProductFormPage = lazyWithRetry(() =>
   import("./pages/admin/products/AdminProductFormPage"),
 );
-const AdminProductDetailPage = lazy(() =>
+const AdminProductDetailPage = lazyWithRetry(() =>
   import("./pages/admin/products/AdminProductDetailPage"),
 );
 
-const AdminCatalogPage = lazy(() =>
+const AdminCatalogPage = lazyWithRetry(() =>
   import("./pages/admin/catalog/AdminCatalogPage"),
 );
 
-const AdminInventoryPage = lazy(() =>
+const AdminInventoryPage = lazyWithRetry(() =>
   import("./pages/admin/inventory/AdminInventoryPage"),
 );
-const AdminInventoryDetailPage = lazy(() =>
+const AdminInventoryDetailPage = lazyWithRetry(() =>
   import("./pages/admin/inventory/AdminInventoryDetailPage"),
 );
 
-const AdminOrdersPage = lazy(() =>
+const AdminOrdersPage = lazyWithRetry(() =>
   import("./pages/admin/orders/AdminOrdersPage"),
 );
-const AdminOrderDetailPage = lazy(() =>
+const AdminOrderDetailPage = lazyWithRetry(() =>
   import("./pages/admin/orders/AdminOrderDetailPage"),
 );
 
-const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
+const NotFoundPage = lazyWithRetry(() => import("./pages/NotFoundPage"));
 
 function RouteFallback() {
   return (
@@ -78,7 +80,8 @@ function RouteFallback() {
 
 function App() {
   return (
-    <Suspense fallback={<RouteFallback />}>
+    <ChunkErrorBoundary>
+      <Suspense fallback={<RouteFallback />}>
       <Routes>
         {/* =====================================
             CUSTOMER WEBSITE
@@ -180,7 +183,8 @@ function App() {
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-    </Suspense>
+      </Suspense>
+    </ChunkErrorBoundary>
   );
 }
 
