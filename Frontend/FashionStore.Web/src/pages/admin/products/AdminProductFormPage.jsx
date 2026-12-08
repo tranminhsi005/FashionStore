@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
-
 import { Link, useNavigate, useParams } from "react-router-dom";
-
 import { ArrowLeft, Plus, Trash2, Save } from "lucide-react";
-
 import {
   layChiTietSanPhamAdmin,
   layDanhSachDanhMucAdmin,
@@ -13,12 +10,10 @@ import {
   taoSanPhamAdmin,
   capNhatSanPhamAdmin,
 } from "../../../services/adminProductService";
-
 import { layThongBaoLoi } from "../../../utils/apiError";
-
-// =============================================
-// FORM SẢN PHẨM MẶC ĐỊNH
-// =============================================
+import AlertBanner from "../../../components/common/AlertBanner";
+import Loading from "../../../components/common/Loading";
+import Button from "../../../components/common/Button";
 
 const FORM_SAN_PHAM_MAC_DINH = {
   ten: "",
@@ -29,10 +24,6 @@ const FORM_SAN_PHAM_MAC_DINH = {
   doiTuong: "",
   noiBat: false,
 };
-
-// =============================================
-// BIẾN THỂ MẶC ĐỊNH
-// =============================================
 
 function taoBienTheMacDinh() {
   return {
@@ -45,207 +36,120 @@ function taoBienTheMacDinh() {
   };
 }
 
-// =============================================
-// COMPONENT
-// =============================================
-
 export default function AdminProductFormPage() {
   const { id } = useParams();
-
   const navigate = useNavigate();
-
   const laChinhSua = Boolean(id);
 
-  // =============================================
-  // DỮ LIỆU DANH MỤC
-  // =============================================
-
   const [danhMucs, setDanhMucs] = useState([]);
-
   const [thuongHieus, setThuongHieus] = useState([]);
-
   const [kichCos, setKichCos] = useState([]);
-
   const [mauSacs, setMauSacs] = useState([]);
 
-  // =============================================
-  // FORM
-  // =============================================
-
   const [form, setForm] = useState(FORM_SAN_PHAM_MAC_DINH);
-
   const [bienThes, setBienThes] = useState([taoBienTheMacDinh()]);
 
-  // =============================================
-  // TRẠNG THÁI
-  // =============================================
-
   const [dangTai, setDangTai] = useState(true);
-
   const [dangLuu, setDangLuu] = useState(false);
-
   const [loi, setLoi] = useState("");
 
-  // =============================================
-  // TẢI DỮ LIỆU BAN ĐẦU
-  // =============================================
+  useEffect(() => {
+    const state = { alive: true };
 
-  useEffect(
-    function () {
-      let componentConTonTai = true;
+    async function taiDuLieu() {
+      setDangTai(true);
+      setLoi("");
 
-      async function taiDuLieu() {
-        setDangTai(true);
+      try {
+        const ketQua = await Promise.all([
+          layDanhSachDanhMucAdmin(),
+          layDanhSachThuongHieuAdmin(),
+          layDanhSachKichCoAdmin(),
+          layDanhSachMauSacAdmin(),
+          laChinhSua ? layChiTietSanPhamAdmin(id) : Promise.resolve(null),
+        ]);
 
-        setLoi("");
+        if (!state.alive) return;
 
-        try {
-          const ketQua = await Promise.all([
-            layDanhSachDanhMucAdmin(),
-            layDanhSachThuongHieuAdmin(),
-            layDanhSachKichCoAdmin(),
-            layDanhSachMauSacAdmin(),
+        const [
+          danhSachDanhMuc,
+          danhSachThuongHieu,
+          danhSachKichCo,
+          danhSachMauSac,
+          sanPham,
+        ] = ketQua;
 
-            laChinhSua ? layChiTietSanPhamAdmin(id) : Promise.resolve(null),
-          ]);
+        setDanhMucs(
+          Array.isArray(danhSachDanhMuc)
+            ? danhSachDanhMuc.filter((item) => item.dangHoatDong !== false)
+            : [],
+        );
+        setThuongHieus(
+          Array.isArray(danhSachThuongHieu)
+            ? danhSachThuongHieu.filter((item) => item.dangHoatDong === true)
+            : [],
+        );
+        setKichCos(
+          Array.isArray(danhSachKichCo)
+            ? danhSachKichCo.filter((item) => item.dangHoatDong === true)
+            : [],
+        );
+        setMauSacs(
+          Array.isArray(danhSachMauSac)
+            ? danhSachMauSac.filter((item) => item.dangHoatDong === true)
+            : [],
+        );
 
-          if (!componentConTonTai) {
-            return;
-          }
-
-          const [
-            danhSachDanhMuc,
-            danhSachThuongHieu,
-            danhSachKichCo,
-            danhSachMauSac,
-            sanPham,
-          ] = ketQua;
-
-          setDanhMucs(
-            Array.isArray(danhSachDanhMuc)
-              ? danhSachDanhMuc.filter(function (item) {
-                  return item.dangHoatDong !== false;
-                })
-              : [],
-          );
-
-          setThuongHieus(
-            Array.isArray(danhSachThuongHieu)
-              ? danhSachThuongHieu.filter(function (item) {
-                  return item.dangHoatDong === true;
-                })
-              : [],
-          );
-
-          setKichCos(
-            Array.isArray(danhSachKichCo)
-              ? danhSachKichCo.filter(function (item) {
-                  return item.dangHoatDong === true;
-                })
-              : [],
-          );
-
-          setMauSacs(
-            Array.isArray(danhSachMauSac)
-              ? danhSachMauSac.filter(function (item) {
-                  return item.dangHoatDong === true;
-                })
-              : [],
-          );
-
-          // Nếu đang chỉnh sửa, đổ dữ liệu sản phẩm lên form.
-          if (laChinhSua && sanPham) {
-            setForm({
-              ten: sanPham.ten || "",
-              danhMucId: sanPham.danhMucId || "",
-              thuongHieuId: sanPham.thuongHieuId || "",
-              moTa: sanPham.moTa || "",
-              chatLieu: sanPham.chatLieu || "",
-              doiTuong: sanPham.doiTuong || "",
-              noiBat: Boolean(sanPham.noiBat),
-            });
-          }
-        } catch (error) {
-          if (componentConTonTai) {
-            setLoi(layThongBaoLoi(error));
-          }
-        } finally {
-          if (componentConTonTai) {
-            setDangTai(false);
-          }
+        if (laChinhSua && sanPham) {
+          setForm({
+            ten: sanPham.ten || "",
+            danhMucId: sanPham.danhMucId || "",
+            thuongHieuId: sanPham.thuongHieuId || "",
+            moTa: sanPham.moTa || "",
+            chatLieu: sanPham.chatLieu || "",
+            doiTuong: sanPham.doiTuong || "",
+            noiBat: Boolean(sanPham.noiBat),
+          });
+        }
+      } catch (error) {
+        if (state.alive) {
+          setLoi(layThongBaoLoi(error));
+        }
+      } finally {
+        if (state.alive) {
+          setDangTai(false);
         }
       }
+    }
 
-      taiDuLieu();
-
-      return function () {
-        componentConTonTai = false;
-      };
-    },
-    [id, laChinhSua],
-  );
-
-  // =============================================
-  // CẬP NHẬT FORM SẢN PHẨM
-  // =============================================
+    taiDuLieu();
+    return () => {
+      state.alive = false;
+    };
+  }, [id, laChinhSua]);
 
   function capNhatForm(tenTruong, giaTri) {
-    setForm(function (formCu) {
-      return {
-        ...formCu,
-        [tenTruong]: giaTri,
-      };
-    });
+    setForm((formCu) => ({ ...formCu, [tenTruong]: giaTri }));
   }
-
-  // =============================================
-  // CẬP NHẬT MỘT BIẾN THỂ
-  // =============================================
 
   function capNhatBienThe(index, tenTruong, giaTri) {
-    setBienThes(function (danhSachCu) {
-      return danhSachCu.map(function (item, viTri) {
-        if (viTri !== index) {
-          return item;
-        }
-
-        return {
-          ...item,
-          [tenTruong]: giaTri,
-        };
-      });
-    });
+    setBienThes((danhSachCu) =>
+      danhSachCu.map((item, viTri) =>
+        viTri !== index ? item : { ...item, [tenTruong]: giaTri },
+      ),
+    );
   }
-
-  // =============================================
-  // THÊM DÒNG BIẾN THỂ
-  // =============================================
 
   function themDongBienThe() {
-    setBienThes(function (danhSachCu) {
-      return [...danhSachCu, taoBienTheMacDinh()];
-    });
+    setBienThes((danhSachCu) => [...danhSachCu, taoBienTheMacDinh()]);
   }
-
-  // =============================================
-  // XÓA DÒNG BIẾN THỂ
-  // =============================================
 
   function xoaDongBienThe(index) {
-    setBienThes(function (danhSachCu) {
-      if (danhSachCu.length <= 1) {
-        return danhSachCu;
-      }
-
-      return danhSachCu.filter(function (_, viTri) {
-        return viTri !== index;
-      });
+    setBienThes((danhSachCu) => {
+      if (danhSachCu.length <= 1) return danhSachCu;
+      return danhSachCu.filter((_, viTri) => viTri !== index);
     });
   }
-
-  // =============================================
-  // KIỂM TRA FORM
-  // =============================================
 
   function kiemTraDuLieu() {
     const ten = form.ten.trim();
@@ -253,46 +157,37 @@ export default function AdminProductFormPage() {
     if (ten.length < 2 || ten.length > 250) {
       return "Tên sản phẩm phải từ 2 đến 250 ký tự.";
     }
-
     if (!form.danhMucId) {
       return "Vui lòng chọn danh mục sản phẩm.";
     }
-
     if (form.chatLieu.trim().length > 200) {
       return "Chất liệu không được vượt quá 200 ký tự.";
     }
-
     if (laChinhSua) {
       return "";
     }
-
     if (bienThes.length === 0) {
       return "Sản phẩm phải có ít nhất một biến thể.";
     }
 
     const danhSachSku = new Set();
-
     const danhSachToHop = new Set();
 
-    for (let i = 0; i < bienThes.length; i++) {
+    for (let i = 0; i < bienThes.length; i += 1) {
       const bienThe = bienThes[i];
-
       const sku = bienThe.sku.trim();
 
       if (!sku) {
         return `Biến thể ${i + 1}: SKU không được để trống.`;
       }
-
       if (sku.length > 100) {
         return `Biến thể ${i + 1}: SKU không được vượt quá 100 ký tự.`;
       }
 
       const skuChuanHoa = sku.toLowerCase();
-
       if (danhSachSku.has(skuChuanHoa)) {
         return `SKU "${sku}" đang bị trùng trong form.`;
       }
-
       danhSachSku.add(skuChuanHoa);
 
       if (
@@ -312,38 +207,26 @@ export default function AdminProductFormPage() {
       }
 
       const soLuongTon = Number(bienThe.soLuongTon);
-
       if (!Number.isInteger(soLuongTon) || soLuongTon < 0) {
         return `Biến thể ${i + 1}: Số lượng tồn phải là số nguyên không âm.`;
       }
 
       const toHop = `${bienThe.kichCoId || "null"}_${bienThe.mauSacId || "null"}`;
-
       if (danhSachToHop.has(toHop)) {
         return `Biến thể ${i + 1}: Tổ hợp kích cỡ và màu sắc đang bị trùng.`;
       }
-
       danhSachToHop.add(toHop);
     }
 
     return "";
   }
 
-  // =============================================
-  // LƯU SẢN PHẨM
-  // =============================================
-
   async function xuLyLuuSanPham(event) {
     event.preventDefault();
-
-    if (dangLuu) {
-      return;
-    }
+    if (dangLuu) return;
 
     setLoi("");
-
     const thongBaoLoi = kiemTraDuLieu();
-
     if (thongBaoLoi) {
       setLoi(thongBaoLoi);
       return;
@@ -363,22 +246,17 @@ export default function AdminProductFormPage() {
 
     try {
       let ketQua;
-
       if (laChinhSua) {
-        // DTO cập nhật không nhận danh sách biến thể.
         ketQua = await capNhatSanPhamAdmin(id, thongTinCoBan);
       } else {
-        // Tạo sản phẩm phải gửi ít nhất một biến thể.
-        const danhSachBienThe = bienThes.map(function (item) {
-          return {
-            kichCoId: item.kichCoId || null,
-            mauSacId: item.mauSacId || null,
-            sku: item.sku.trim(),
-            giaBan: Number(item.giaBan),
-            giaNiemYet: item.giaNiemYet === "" ? null : Number(item.giaNiemYet),
-            soLuongTon: Number(item.soLuongTon),
-          };
-        });
+        const danhSachBienThe = bienThes.map((item) => ({
+          kichCoId: item.kichCoId || null,
+          mauSacId: item.mauSacId || null,
+          sku: item.sku.trim(),
+          giaBan: Number(item.giaBan),
+          giaNiemYet: item.giaNiemYet === "" ? null : Number(item.giaNiemYet),
+          soLuongTon: Number(item.soLuongTon),
+        }));
 
         ketQua = await taoSanPhamAdmin({
           ...thongTinCoBan,
@@ -387,18 +265,12 @@ export default function AdminProductFormPage() {
       }
 
       const sanPhamId = ketQua?.id || id;
-
       if (!sanPhamId) {
-        navigate("/admin-preview/san-pham", {
-          replace: true,
-        });
-
+        navigate("/admin-preview/san-pham", { replace: true });
         return;
       }
 
-      navigate(`/admin-preview/san-pham/${sanPhamId}`, {
-        replace: true,
-      });
+      navigate(`/admin-preview/san-pham/${sanPhamId}`, { replace: true });
     } catch (error) {
       setLoi(layThongBaoLoi(error));
     } finally {
@@ -406,183 +278,144 @@ export default function AdminProductFormPage() {
     }
   }
 
-  // =============================================
-  // LOADING
-  // =============================================
-
   if (dangTai) {
     return (
-      <div className="flex min-h-64 items-center justify-center border border-line bg-white">
-        <div className="text-center">
-          <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-gray-300 border-t-black" />
-
-          <p className="mt-4 text-sm text-muted">Đang tải dữ liệu form...</p>
-        </div>
+      <div className="bento-card p-10">
+        <Loading label="Đang tải dữ liệu biểu mẫu sản phẩm..." />
       </div>
     );
   }
 
-  // =============================================
-  // GIAO DIỆN
-  // =============================================
-
   return (
     <div className="space-y-7">
-      {/* HEADER */}
-
       <div>
         <Link
           to="/admin-preview/san-pham"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-muted transition hover:text-ink"
+          className="inline-flex items-center gap-2 text-xs font-bold text-muted transition-colors hover:text-ink"
         >
-          <ArrowLeft size={15} />
-          Quay lại danh sách sản phẩm
+          <ArrowLeft size={15} aria-hidden="true" />
+          <span>Quay lại danh sách sản phẩm</span>
         </Link>
 
-        <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-muted">
-          Admin / Products / {laChinhSua ? "Edit" : "Create"}
-        </p>
-
-        <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight">
-          {laChinhSua ? "Chỉnh sửa sản phẩm" : "Thêm sản phẩm mới"}
-        </h1>
-
-        <p className="mt-2 text-sm text-muted">
-          {laChinhSua
-            ? "Cập nhật thông tin cơ bản của sản phẩm."
-            : "Tạo sản phẩm và khai báo các biến thể ban đầu."}
-        </p>
+        <div className="mt-4 border-b border-line pb-5">
+          <p className="eyebrow">
+            ADMIN // {laChinhSua ? "EDIT PRODUCT" : "NEW PRODUCT"}
+          </p>
+          <h1 className="section-heading mt-3">
+            {laChinhSua ? "Chỉnh sửa sản phẩm" : "Thêm sản phẩm mới"}
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            {laChinhSua
+              ? "Cập nhật thông tin cơ bản của sản phẩm."
+              : "Tạo thiết kế mới và khai báo các biến thể ban đầu (tải ảnh 2D & file .glb 3D ở bước kế tiếp)."}
+          </p>
+        </div>
       </div>
 
-      {/* ERROR */}
-
       {loi && (
-        <div className="border border-red-200 bg-red-50 px-5 py-4 text-sm leading-6 text-red-600">
-          {loi}
-        </div>
+        <AlertBanner
+          variant="error"
+          message={loi}
+          onClose={() => setLoi("")}
+        />
       )}
 
       <form onSubmit={xuLyLuuSanPham} className="space-y-7">
-        {/* =====================================
-            THÔNG TIN CƠ BẢN
-        ===================================== */}
-
-        <section className="border border-line bg-white p-5 md:p-8">
-          <div className="mb-7 border-b border-line pb-5">
-            <h2 className="text-lg font-bold">Thông tin sản phẩm</h2>
-
-            <p className="mt-2 text-xs text-muted">
+        {/* THÔNG TIN CƠ BẢN */}
+        <section className="bento-card p-6 md:p-8">
+          <div className="mb-6 border-b border-line pb-4">
+            <h2 className="font-display text-xl font-bold text-ink-strong">
+              Thông tin thiết kế
+            </h2>
+            <p className="mt-1 text-xs text-muted">
               Nhập tên, mô tả và thông tin phân loại sản phẩm.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            {/* TÊN */}
-
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="md:col-span-2">
-              <label className="mb-2 block text-xs font-semibold">
-                Tên sản phẩm *
+              <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
+                Tên sản phẩm <span className="text-danger">*</span>
               </label>
-
               <input
                 type="text"
                 required
                 minLength={2}
                 maxLength={250}
                 value={form.ten}
-                onChange={function (event) {
-                  capNhatForm("ten", event.target.value);
-                }}
-                placeholder="Ví dụ: Áo thun oversize basic"
-                className="w-full border border-line bg-transparent px-4 py-3 text-sm outline-none focus:border-ink"
+                onChange={(event) => capNhatForm("ten", event.target.value)}
+                placeholder="Ví dụ: Áo khoác Bomber Streetwear 3D"
+                className="field-control"
               />
             </div>
 
-            {/* DANH MỤC */}
-
             <div>
-              <label className="mb-2 block text-xs font-semibold">
-                Danh mục *
+              <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
+                Danh mục <span className="text-danger">*</span>
               </label>
-
               <select
                 required
                 value={form.danhMucId}
-                onChange={function (event) {
-                  capNhatForm("danhMucId", event.target.value);
-                }}
-                className="w-full border border-line bg-white px-4 py-3 text-sm outline-none focus:border-ink"
+                onChange={(event) =>
+                  capNhatForm("danhMucId", event.target.value)
+                }
+                className="field-control"
               >
                 <option value="">-- Chọn danh mục --</option>
-
-                {danhMucs.map(function (item) {
-                  return (
-                    <option key={item.id} value={item.id}>
-                      {item.ten}
-                    </option>
-                  );
-                })}
+                {danhMucs.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.ten}
+                  </option>
+                ))}
               </select>
             </div>
 
-            {/* THƯƠNG HIỆU */}
-
             <div>
-              <label className="mb-2 block text-xs font-semibold">
+              <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
                 Thương hiệu
               </label>
-
               <select
                 value={form.thuongHieuId}
-                onChange={function (event) {
-                  capNhatForm("thuongHieuId", event.target.value);
-                }}
-                className="w-full border border-line bg-white px-4 py-3 text-sm outline-none focus:border-ink"
+                onChange={(event) =>
+                  capNhatForm("thuongHieuId", event.target.value)
+                }
+                className="field-control"
               >
                 <option value="">-- Không chọn thương hiệu --</option>
-
-                {thuongHieus.map(function (item) {
-                  return (
-                    <option key={item.id} value={item.id}>
-                      {item.ten}
-                    </option>
-                  );
-                })}
+                {thuongHieus.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.ten}
+                  </option>
+                ))}
               </select>
             </div>
 
-            {/* CHẤT LIỆU */}
-
             <div>
-              <label className="mb-2 block text-xs font-semibold">
+              <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
                 Chất liệu
               </label>
-
               <input
                 type="text"
                 maxLength={200}
                 value={form.chatLieu}
-                onChange={function (event) {
-                  capNhatForm("chatLieu", event.target.value);
-                }}
-                placeholder="Ví dụ: Cotton 100%"
-                className="w-full border border-line bg-transparent px-4 py-3 text-sm outline-none focus:border-ink"
+                onChange={(event) =>
+                  capNhatForm("chatLieu", event.target.value)
+                }
+                placeholder="Ví dụ: Heavyweight Cotton 320gsm"
+                className="field-control"
               />
             </div>
 
-            {/* ĐỐI TƯỢNG */}
-
             <div>
-              <label className="mb-2 block text-xs font-semibold">
+              <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
                 Đối tượng
               </label>
-
               <select
                 value={form.doiTuong}
-                onChange={function (event) {
-                  capNhatForm("doiTuong", event.target.value);
-                }}
-                className="w-full border border-line bg-white px-4 py-3 text-sm outline-none focus:border-ink"
+                onChange={(event) =>
+                  capNhatForm("doiTuong", event.target.value)
+                }
+                className="field-control"
               >
                 <option value="">-- Chưa xác định --</option>
                 <option value="nam">Nam</option>
@@ -593,295 +426,242 @@ export default function AdminProductFormPage() {
               </select>
             </div>
 
-            {/* MÔ TẢ */}
-
             <div className="md:col-span-2">
-              <label className="mb-2 block text-xs font-semibold">
+              <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
                 Mô tả sản phẩm
               </label>
-
               <textarea
                 rows={5}
                 value={form.moTa}
-                onChange={function (event) {
-                  capNhatForm("moTa", event.target.value);
-                }}
-                placeholder="Mô tả chi tiết sản phẩm..."
-                className="w-full resize-y border border-line bg-transparent px-4 py-3 text-sm leading-6 outline-none focus:border-ink"
+                onChange={(event) => capNhatForm("moTa", event.target.value)}
+                placeholder="Mô tả chi tiết phom dáng, chất liệu và hướng dẫn bảo quản..."
+                className="field-control resize-y leading-6"
               />
             </div>
 
-            {/* NỔI BẬT */}
-
             <div className="md:col-span-2">
-              <label className="flex cursor-pointer items-center gap-3 text-sm">
+              <label className="inline-flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface-muted/60 px-4 py-3 text-sm font-semibold text-ink">
                 <input
                   type="checkbox"
                   checked={form.noiBat}
-                  onChange={function (event) {
-                    capNhatForm("noiBat", event.target.checked);
-                  }}
-                  className="h-4 w-4 accent-black"
+                  onChange={(event) =>
+                    capNhatForm("noiBat", event.target.checked)
+                  }
+                  className="h-4 w-4 accent-ink"
                 />
-
-                <span>Đánh dấu sản phẩm nổi bật</span>
+                <span>Đánh dấu sản phẩm nổi bật (HOT DROP)</span>
               </label>
             </div>
           </div>
         </section>
 
-        {/* =====================================
-            BIẾN THỂ BAN ĐẦU
-            Chỉ hiện khi tạo mới
-        ===================================== */}
-
+        {/* BIẾN THỂ BAN ĐẦU */}
         {!laChinhSua && (
-          <section className="border border-line bg-white p-5 md:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
+          <section className="bento-card p-6 md:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
               <div>
-                <h2 className="text-lg font-bold">Biến thể sản phẩm</h2>
-
-                <p className="mt-2 text-xs text-muted">
+                <h2 className="font-display text-xl font-bold text-ink-strong">
+                  Biến thể SKU ban đầu
+                </h2>
+                <p className="mt-1 text-xs text-muted">
                   Sản phẩm phải có ít nhất một biến thể.
                 </p>
               </div>
 
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="small"
                 onClick={themDongBienThe}
-                className="inline-flex items-center gap-2 border border-ink px-4 py-3 text-xs font-semibold transition hover:bg-ink hover:text-white"
               >
-                <Plus size={15} />
-                Thêm biến thể
-              </button>
+                <Plus size={15} aria-hidden="true" />
+                <span>Thêm biến thể</span>
+              </Button>
             </div>
 
-            <div className="mt-6 space-y-6">
-              {bienThes.map(function (item, index) {
-                return (
-                  <div
-                    key={index}
-                    className="border border-line bg-paper/40 p-5"
-                  >
-                    <div className="mb-5 flex items-center justify-between">
-                      <h3 className="text-sm font-bold">
-                        Biến thể {index + 1}
-                      </h3>
+            <div className="mt-6 space-y-5">
+              {bienThes.map((item, index) => (
+                <div
+                  key={index}
+                  className="rounded-2xl border border-line bg-surface-muted/50 p-5"
+                >
+                  <div className="mb-4 flex items-center justify-between">
+                    <span className="rounded-pill bg-surface-dark px-3 py-1 font-mono text-xs font-bold text-lime">
+                      BIẾN THỂ #{index + 1}
+                    </span>
 
-                      <button
-                        type="button"
-                        disabled={bienThes.length <= 1}
-                        onClick={function () {
-                          xoaDongBienThe(index);
-                        }}
-                        className="inline-flex items-center gap-2 text-xs font-semibold text-red-600 disabled:cursor-not-allowed disabled:opacity-30"
+                    <button
+                      type="button"
+                      disabled={bienThes.length <= 1}
+                      onClick={() => xoaDongBienThe(index)}
+                      className="fs-tactile inline-flex items-center gap-1.5 rounded-pill px-3 py-1 text-xs font-bold text-danger hover:bg-danger-bg disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                      <span>Xóa</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
+                        Kích cỡ
+                      </label>
+                      <select
+                        value={item.kichCoId}
+                        onChange={(event) =>
+                          capNhatBienThe(index, "kichCoId", event.target.value)
+                        }
+                        className="field-control"
                       >
-                        <Trash2 size={15} />
-                        Xóa
-                      </button>
+                        <option value="">Không chọn</option>
+                        {kichCos.map((kichCo) => (
+                          <option key={kichCo.id} value={kichCo.id}>
+                            {kichCo.tenHienThi}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-                      {/* SIZE */}
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
+                        Màu sắc
+                      </label>
+                      <select
+                        value={item.mauSacId}
+                        onChange={(event) =>
+                          capNhatBienThe(index, "mauSacId", event.target.value)
+                        }
+                        className="field-control"
+                      >
+                        <option value="">Không chọn</option>
+                        {mauSacs.map((mauSac) => (
+                          <option key={mauSac.id} value={mauSac.id}>
+                            {mauSac.ten}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                      <div>
-                        <label className="mb-2 block text-xs font-semibold">
-                          Kích cỡ
-                        </label>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
+                        SKU <span className="text-danger">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={100}
+                        value={item.sku}
+                        onChange={(event) =>
+                          capNhatBienThe(index, "sku", event.target.value)
+                        }
+                        placeholder="VD: AT-DEN-L"
+                        className="field-control font-mono"
+                      />
+                    </div>
 
-                        <select
-                          value={item.kichCoId}
-                          onChange={function (event) {
-                            capNhatBienThe(
-                              index,
-                              "kichCoId",
-                              event.target.value,
-                            );
-                          }}
-                          className="w-full border border-line bg-white px-3 py-3 text-sm outline-none focus:border-ink"
-                        >
-                          <option value="">Không chọn</option>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
+                        Giá bán (VNĐ) <span className="text-danger">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min="0"
+                        step="1000"
+                        value={item.giaBan}
+                        onChange={(event) =>
+                          capNhatBienThe(index, "giaBan", event.target.value)
+                        }
+                        placeholder="299000"
+                        className="field-control font-mono"
+                      />
+                    </div>
 
-                          {kichCos.map(function (kichCo) {
-                            return (
-                              <option key={kichCo.id} value={kichCo.id}>
-                                {kichCo.tenHienThi}
-                              </option>
-                            );
-                          })}
-                        </select>
-                      </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
+                        Giá niêm yết (VNĐ)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1000"
+                        value={item.giaNiemYet}
+                        onChange={(event) =>
+                          capNhatBienThe(
+                            index,
+                            "giaNiemYet",
+                            event.target.value,
+                          )
+                        }
+                        placeholder="399000"
+                        className="field-control font-mono"
+                      />
+                    </div>
 
-                      {/* COLOR */}
-
-                      <div>
-                        <label className="mb-2 block text-xs font-semibold">
-                          Màu sắc
-                        </label>
-
-                        <select
-                          value={item.mauSacId}
-                          onChange={function (event) {
-                            capNhatBienThe(
-                              index,
-                              "mauSacId",
-                              event.target.value,
-                            );
-                          }}
-                          className="w-full border border-line bg-white px-3 py-3 text-sm outline-none focus:border-ink"
-                        >
-                          <option value="">Không chọn</option>
-
-                          {mauSacs.map(function (mauSac) {
-                            return (
-                              <option key={mauSac.id} value={mauSac.id}>
-                                {mauSac.ten}
-                              </option>
-                            );
-                          })}
-                        </select>
-                      </div>
-
-                      {/* SKU */}
-
-                      <div>
-                        <label className="mb-2 block text-xs font-semibold">
-                          SKU *
-                        </label>
-
-                        <input
-                          type="text"
-                          required
-                          maxLength={100}
-                          value={item.sku}
-                          onChange={function (event) {
-                            capNhatBienThe(index, "sku", event.target.value);
-                          }}
-                          placeholder="VD: AT-TRANG-M"
-                          className="w-full border border-line bg-white px-3 py-3 text-sm outline-none focus:border-ink"
-                        />
-                      </div>
-
-                      {/* GIÁ BÁN */}
-
-                      <div>
-                        <label className="mb-2 block text-xs font-semibold">
-                          Giá bán (VNĐ) *
-                        </label>
-
-                        <input
-                          type="number"
-                          required
-                          min="0"
-                          step="1000"
-                          value={item.giaBan}
-                          onChange={function (event) {
-                            capNhatBienThe(index, "giaBan", event.target.value);
-                          }}
-                          placeholder="199000"
-                          className="w-full border border-line bg-white px-3 py-3 text-sm outline-none focus:border-ink"
-                        />
-                      </div>
-
-                      {/* GIÁ NIÊM YẾT */}
-
-                      <div>
-                        <label className="mb-2 block text-xs font-semibold">
-                          Giá niêm yết (VNĐ)
-                        </label>
-
-                        <input
-                          type="number"
-                          min="0"
-                          step="1000"
-                          value={item.giaNiemYet}
-                          onChange={function (event) {
-                            capNhatBienThe(
-                              index,
-                              "giaNiemYet",
-                              event.target.value,
-                            );
-                          }}
-                          placeholder="299000"
-                          className="w-full border border-line bg-white px-3 py-3 text-sm outline-none focus:border-ink"
-                        />
-                      </div>
-
-                      {/* TỒN BAN ĐẦU */}
-
-                      <div>
-                        <label className="mb-2 block text-xs font-semibold">
-                          Tồn kho ban đầu *
-                        </label>
-
-                        <input
-                          type="number"
-                          required
-                          min="0"
-                          step="1"
-                          value={item.soLuongTon}
-                          onChange={function (event) {
-                            capNhatBienThe(
-                              index,
-                              "soLuongTon",
-                              event.target.value,
-                            );
-                          }}
-                          className="w-full border border-line bg-white px-3 py-3 text-sm outline-none focus:border-ink"
-                        />
-                      </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
+                        Tồn kho ban đầu <span className="text-danger">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min="0"
+                        step="1"
+                        value={item.soLuongTon}
+                        onChange={(event) =>
+                          capNhatBienThe(
+                            index,
+                            "soLuongTon",
+                            event.target.value,
+                          )
+                        }
+                        className="field-control font-mono"
+                      />
                     </div>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
 
             <p className="mt-5 text-xs leading-6 text-muted">
-              SKU phải duy nhất. Tổ hợp kích cỡ và màu sắc không được trùng
-              trong cùng sản phẩm. Tồn kho ban đầu sẽ được backend ghi nhận vào
-              lịch sử kho. Sau khi tạo sản phẩm, việc nhập, xuất và điều chỉnh
-              tồn kho sẽ thực hiện trong module Tồn kho.
+              SKU phải duy nhất và tổ hợp kích cỡ + màu sắc không được trùng
+              lặp. Sau khi tạo sản phẩm, bạn sẽ được chuyển sang trang chi tiết
+              để tải ảnh 2D & mô hình .glb 3D.
             </p>
           </section>
         )}
 
-        {/* =====================================
-            THÔNG TIN KHI CHỈNH SỬA
-        ===================================== */}
-
         {laChinhSua && (
-          <div className="border border-blue-200 bg-blue-50 px-5 py-4 text-sm leading-6 text-blue-800">
-            Form này chỉ cập nhật thông tin chung của sản phẩm. Để thêm, sửa
-            hoặc ngừng kinh doanh biến thể, hãy lưu thông tin rồi vào trang chi
-            tiết sản phẩm.
-          </div>
+          <AlertBanner
+            variant="info"
+            message="Biểu mẫu này cập nhật thông tin chung của sản phẩm. Để quản lý biến thể hoặc tải ảnh 2D & mô hình .glb 3D, hãy vào trang chi tiết sản phẩm."
+          />
         )}
-
-        {/* =====================================
-            BUTTON
-        ===================================== */}
 
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link
             to="/admin-preview/san-pham"
-            className="inline-flex h-11 items-center rounded-control border border-line-strong bg-surface px-5 text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-paper-dark"
+            className="fs-tactile inline-flex h-11 items-center rounded-pill border border-line-strong bg-surface px-6 text-xs font-bold text-ink hover:border-ink hover:bg-surface-muted"
           >
             Hủy
           </Link>
 
-          <button
+          <Button
             type="submit"
-            disabled={dangLuu}
-            className="inline-flex h-11 items-center gap-2 rounded-control bg-ink px-6 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+            variant="primary"
+            size="large"
+            loading={dangLuu}
+            className="!rounded-pill"
           >
             <Save size={15} aria-hidden="true" />
-
-            {dangLuu
-              ? "Đang lưu..."
-              : laChinhSua
-                ? "Lưu thay đổi"
-                : "Tạo sản phẩm"}
-          </button>
+            <span>
+              {dangLuu
+                ? "Đang lưu..."
+                : laChinhSua
+                  ? "Lưu thay đổi"
+                  : "Tạo sản phẩm & Tải Media"}
+            </span>
+          </Button>
         </div>
       </form>
     </div>

@@ -20,10 +20,14 @@ function Input({
       {label && (
         <label
           htmlFor={inputId}
-          className="mb-1.5 block text-xs font-semibold tracking-wide text-ink-secondary"
+          className="mb-1.5 block text-xs font-bold tracking-wide text-ink-secondary"
         >
           {label}
-          {required && <span className="ml-0.5 text-danger" aria-hidden="true">*</span>}
+          {required && (
+            <span className="ml-0.5 text-danger" aria-hidden="true">
+              *
+            </span>
+          )}
         </label>
       )}
       <input
@@ -33,11 +37,13 @@ function Input({
         required={required}
         aria-invalid={Boolean(error)}
         aria-describedby={error || hint ? messageId : undefined}
-        className={`field-control ${error ? "!border-danger focus:!ring-danger/15" : ""}`}
+        className={`field-control ${
+          error ? "!border-danger focus:!shadow-[0_0_0_3.5px_rgba(220,38,38,0.12)]" : ""
+        }`}
         {...rest}
       />
       {error && (
-        <p id={messageId} role="alert" className="mt-1.5 text-xs font-medium text-danger">
+        <p id={messageId} role="alert" className="mt-1.5 text-xs font-semibold text-danger">
           {error}
         </p>
       )}

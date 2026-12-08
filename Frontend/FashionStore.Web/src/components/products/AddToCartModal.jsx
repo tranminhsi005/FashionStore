@@ -282,7 +282,6 @@ function AddToCartModalBody({
   }
 
   const anhChinh = layAnh2DChinh(sanPham);
-
   const tenMauDangChon = mauSacs.find(
     (ms) => ms.id === luaChon.mauSacId,
   )?.ten;
@@ -306,8 +305,8 @@ function AddToCartModalBody({
         />
       ) : (
         <>
-          <div className="flex gap-4 border-b border-line pb-4">
-            <div className="h-24 w-20 shrink-0 overflow-hidden rounded-control border border-line bg-paper-dark">
+          <div className="flex gap-4 rounded-2xl border border-line bg-surface-muted/70 p-3.5">
+            <div className="h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-line bg-surface">
               {anhChinh ? (
                 <img
                   src={anhChinh}
@@ -323,14 +322,14 @@ function AddToCartModalBody({
 
             <div className="min-w-0 flex-1">
               {sanPham.tenThuongHieu && (
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
                   {sanPham.tenThuongHieu}
                 </p>
               )}
-              <h3 className="mt-1 line-clamp-2 text-base font-semibold text-ink-strong">
+              <h3 className="mt-1 line-clamp-2 font-display text-base font-bold text-ink-strong">
                 {sanPham.ten}
               </h3>
-              <p className="mt-2 text-lg font-bold text-ink-strong tabular-nums">
+              <p className="mt-2 font-mono text-lg font-bold text-accent tabular-nums">
                 {bienTheDangChon
                   ? dinhDangTienVietNam(bienTheDangChon.giaBan)
                   : dinhDangTienVietNam(sanPham.giaThapNhat)}
@@ -340,7 +339,7 @@ function AddToCartModalBody({
 
           {kichCos.length > 0 && (
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+              <p className="mb-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
                 Kích cỡ
               </p>
               <div className="flex flex-wrap gap-2">
@@ -353,9 +352,9 @@ function AddToCartModalBody({
                       disabled={!kc.conHang}
                       aria-pressed={dangChon}
                       onClick={() => chonKichCo(kc.id)}
-                      className={`min-w-11 rounded-control border px-3.5 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:line-through disabled:opacity-35 ${
+                      className={`fs-tactile min-w-11 rounded-control border px-3.5 py-2 font-mono text-xs font-bold disabled:cursor-not-allowed disabled:line-through disabled:opacity-35 ${
                         dangChon
-                          ? "border-ink bg-ink text-white"
+                          ? "border-surface-dark bg-surface-dark text-white shadow-subtle"
                           : "border-line-strong bg-surface text-ink hover:border-ink"
                       }`}
                     >
@@ -369,10 +368,10 @@ function AddToCartModalBody({
 
           {mauSacs.length > 0 && (
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+              <p className="mb-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
                 Màu sắc
                 {tenMauDangChon && (
-                  <span className="ml-2 font-normal normal-case text-muted">
+                  <span className="ml-2 font-body font-medium normal-case text-muted">
                     — {tenMauDangChon}
                   </span>
                 )}
@@ -389,9 +388,9 @@ function AddToCartModalBody({
                       aria-pressed={dangChon}
                       disabled={!ms.conHang}
                       onClick={() => chonMauSac(ms.id)}
-                      className={`h-8 w-8 rounded-full border transition-transform disabled:cursor-not-allowed disabled:opacity-30 ${
+                      className={`fs-tactile h-8.5 w-8.5 rounded-full border disabled:cursor-not-allowed disabled:opacity-30 ${
                         dangChon
-                          ? "scale-110 border-ink ring-2 ring-accent ring-offset-2"
+                          ? "scale-110 border-surface-dark ring-2 ring-cobalt ring-offset-2"
                           : "border-line-strong hover:scale-105"
                       }`}
                       style={{ backgroundColor: ms.maHex || "#cccccc" }}
@@ -406,11 +405,11 @@ function AddToCartModalBody({
             <div>
               <label
                 htmlFor="modalSoLuong"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary"
               >
                 Số lượng
               </label>
-              <div className="inline-flex items-center rounded-control border border-line-strong bg-surface">
+              <div className="inline-flex items-center rounded-pill border border-line-strong bg-surface p-0.5">
                 <button
                   type="button"
                   aria-label="Giảm số lượng"
@@ -422,7 +421,7 @@ function AddToCartModalBody({
                       Math.max(1, Number(prev || 1) - 1),
                     )
                   }
-                  className="grid h-9 w-9 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
+                  className="fs-tactile grid h-8.5 w-8.5 place-items-center rounded-full text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <Minus size={14} aria-hidden="true" />
                 </button>
@@ -459,7 +458,7 @@ function AddToCartModalBody({
                       setSoLuong(soLuongConCoTheThem);
                     }
                   }}
-                  className="h-9 w-12 border-x border-line bg-transparent text-center text-sm font-semibold text-ink outline-none tabular-nums disabled:opacity-40"
+                  className="h-8.5 w-12 bg-transparent text-center font-mono text-sm font-bold text-ink outline-none tabular-nums disabled:opacity-40"
                 />
                 <button
                   type="button"
@@ -473,7 +472,7 @@ function AddToCartModalBody({
                       Math.min(soLuongConCoTheThem, Number(prev || 1) + 1),
                     )
                   }
-                  className="grid h-9 w-9 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
+                  className="fs-tactile grid h-8.5 w-8.5 place-items-center rounded-full text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <Plus size={14} aria-hidden="true" />
                 </button>
@@ -494,7 +493,7 @@ function AddToCartModalBody({
           </div>
 
           {bienTheDangChon?.conHang && soLuongConCoTheThem === 0 && (
-            <p className="rounded-control bg-paper-dark/60 px-3.5 py-2.5 text-xs text-muted">
+            <p className="rounded-control bg-surface-muted px-3.5 py-2.5 text-xs text-muted">
               Phiên bản này trong giỏ hàng của bạn đã đạt số lượng tối đa.
             </p>
           )}
@@ -507,7 +506,7 @@ function AddToCartModalBody({
             )}
 
           {thongBaoTam && (
-            <p className="rounded-control bg-paper-dark/60 px-3.5 py-2.5 text-xs text-ink-secondary">
+            <p className="rounded-control bg-surface-muted px-3.5 py-2.5 text-xs text-ink-secondary">
               {thongBaoTam}
             </p>
           )}
@@ -524,7 +523,7 @@ function AddToCartModalBody({
             <Link
               to="/gio-hang"
               onClick={onClose}
-              className="inline-flex h-10 items-center rounded-control border border-line-strong px-4 text-xs font-semibold text-ink-secondary transition-colors hover:border-ink hover:text-ink"
+              className="fs-tactile inline-flex h-10.5 items-center rounded-control border border-line-strong px-4 text-xs font-semibold text-ink-secondary hover:border-ink hover:text-ink"
             >
               Xem giỏ hàng
             </Link>
@@ -565,7 +564,7 @@ export default function AddToCartModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Thêm vào giỏ hàng"
-      description="Chọn kích cỡ, màu sắc và số lượng bạn muốn đặt mua."
+      description="Chọn kích cỡ, màu sắc và số lượng bạn muốn lên đồ."
       size="medium"
     >
       {isOpen && (

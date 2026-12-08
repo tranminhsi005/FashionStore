@@ -53,7 +53,22 @@ export default function AddressPage() {
   }
 
   useEffect(() => {
-    taiDanhSachDiaChi();
+    const state = { alive: true };
+    layDanhSachDiaChi()
+      .then((ketQua) => {
+        if (!state.alive) return;
+        setDanhSachDiaChi(Array.isArray(ketQua) ? ketQua : []);
+      })
+      .catch((error) => {
+        if (!state.alive) return;
+        setLoi(layThongBaoLoi(error));
+      })
+      .finally(() => {
+        if (state.alive) setDangTai(false);
+      });
+    return () => {
+      state.alive = false;
+    };
   }, []);
 
   function capNhatForm(tenTruong, giaTri) {
@@ -166,12 +181,11 @@ export default function AddressPage() {
   }
 
   return (
-    <div className="bg-paper py-10 md:py-14">
+    <div className="bg-paper py-8 md:py-12">
       <div className="container-shell max-w-5xl">
-        {/* BREADCRUMB */}
         <nav
           aria-label="Đường dẫn"
-          className="mb-6 flex items-center gap-2 text-xs text-muted"
+          className="mb-5 flex items-center gap-2 font-mono text-xs text-muted"
         >
           <Link to="/" className="transition-colors hover:text-ink">
             Trang chủ
@@ -181,26 +195,29 @@ export default function AddressPage() {
             Tài khoản
           </Link>
           <span aria-hidden="true">/</span>
-          <span className="font-medium text-ink">Địa chỉ giao hàng</span>
+          <span className="font-semibold text-ink">Địa chỉ giao hàng</span>
         </nav>
 
-        {/* HEADER */}
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
           <div>
-            <p className="eyebrow">Sổ địa chỉ</p>
-            <h1 className="section-heading mt-2">Địa chỉ giao hàng</h1>
+            <p className="eyebrow">ADDRESS BOOK</p>
+            <h1 className="section-heading mt-3">Địa chỉ giao hàng</h1>
             <p className="mt-2 text-sm text-muted">
-              Quản lý các địa chỉ nhận hàng của bạn để thanh toán nhanh chóng hơn.
+              Quản lý các địa chỉ nhận hàng để đặt đơn chỉ với một chạm.
             </p>
           </div>
 
-          <Button variant="primary" size="medium" onClick={moFormThemMoi}>
+          <Button
+            variant="primary"
+            size="medium"
+            onClick={moFormThemMoi}
+            className="!rounded-pill"
+          >
             <Plus size={16} aria-hidden="true" />
             <span>Thêm địa chỉ</span>
           </Button>
         </div>
 
-        {/* ALERTS */}
         {loi && (
           <AlertBanner
             variant="error"
@@ -218,21 +235,20 @@ export default function AddressPage() {
           />
         )}
 
-        {/* FORM */}
         {hienForm && (
           <form
             onSubmit={xuLyLuuDiaChi}
-            className="fs-fade-in surface-card mb-8 p-6 sm:p-8"
+            className="fs-fade-in bento-card mb-8 p-6 sm:p-8"
           >
             <div className="mb-6 flex items-center justify-between border-b border-line pb-4">
-              <h2 className="font-display text-2xl font-semibold text-ink-strong">
+              <h2 className="font-display text-2xl font-bold text-ink-strong">
                 {dangSuaId ? "Cập nhật địa chỉ" : "Thêm địa chỉ mới"}
               </h2>
               <button
                 type="button"
                 onClick={dongForm}
                 aria-label="Đóng biểu mẫu"
-                className="rounded-control p-1.5 text-muted hover:bg-paper-dark hover:text-ink"
+                className="fs-tactile rounded-full bg-surface-muted p-2 text-muted hover:text-ink"
               >
                 <X size={18} aria-hidden="true" />
               </button>
@@ -292,10 +308,12 @@ export default function AddressPage() {
               <div className="sm:col-span-2">
                 <label
                   htmlFor="addr-diaChiChiTiet"
-                  className="mb-1.5 block text-xs font-semibold tracking-wide text-ink-secondary"
+                  className="mb-1.5 block text-xs font-bold tracking-wide text-ink-secondary"
                 >
                   Địa chỉ chi tiết
-                  <span className="ml-0.5 text-danger" aria-hidden="true">*</span>
+                  <span className="ml-0.5 text-danger" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <textarea
                   id="addr-diaChiChiTiet"
@@ -310,7 +328,7 @@ export default function AddressPage() {
               </div>
             </div>
 
-            <label className="mt-5 inline-flex cursor-pointer items-center gap-2.5 text-sm text-ink">
+            <label className="mt-5 inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
               <input
                 type="checkbox"
                 checked={form.laMacDinh}
@@ -331,7 +349,6 @@ export default function AddressPage() {
           </form>
         )}
 
-        {/* ADDRESS LIST */}
         {danhSachDiaChi.length === 0 ? (
           <EmptyState
             icon={MapPin}
@@ -345,55 +362,63 @@ export default function AddressPage() {
             }
           />
         ) : (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {danhSachDiaChi.map((diaChi) => (
-              <article key={diaChi.id} className="surface-card p-5 sm:p-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="text-base font-semibold text-ink-strong">
-                        {diaChi.tenNguoiNhan}
-                      </h3>
-                      {diaChi.laMacDinh && (
-                        <StatusBadge
-                          label="Mặc định"
-                          tone="accent"
-                          showDot={false}
-                        />
-                      )}
+              <article
+                key={diaChi.id}
+                className={`bento-card flex flex-col justify-between p-5 sm:p-6 ${
+                  diaChi.laMacDinh ? "!border-cobalt/40" : ""
+                }`}
+              >
+                <div>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-display text-lg font-bold text-ink-strong">
+                          {diaChi.tenNguoiNhan}
+                        </h3>
+                        {diaChi.laMacDinh && (
+                          <StatusBadge
+                            label="Mặc định"
+                            tone="cobalt"
+                            showDot={false}
+                          />
+                        )}
+                      </div>
+                      <p className="mt-1 font-mono text-xs text-muted">
+                        {diaChi.soDienThoai}
+                      </p>
                     </div>
-                    <p className="mt-1.5 text-sm text-muted">
-                      {diaChi.soDienThoai}
-                    </p>
-                    <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                      {diaChi.diaChiChiTiet}, {diaChi.phuongXa},{" "}
-                      {diaChi.quanHuyen && `${diaChi.quanHuyen}, `}
-                      {diaChi.tinhThanh}
-                    </p>
+
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        variant="ghost"
+                        size="small"
+                        onClick={() => moFormCapNhat(diaChi)}
+                      >
+                        <Pencil size={14} aria-hidden="true" />
+                        <span>Sửa</span>
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="small"
+                        onClick={() => setDiaChiCanXoa(diaChi)}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                        <span>Xóa</span>
+                      </Button>
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="small"
-                      onClick={() => moFormCapNhat(diaChi)}
-                    >
-                      <Pencil size={14} aria-hidden="true" />
-                      <span>Sửa</span>
-                    </Button>
-                    <Button
-                      variant="danger"
-                      size="small"
-                      onClick={() => setDiaChiCanXoa(diaChi)}
-                    >
-                      <Trash2 size={14} aria-hidden="true" />
-                      <span>Xóa</span>
-                    </Button>
-                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+                    {diaChi.diaChiChiTiet}, {diaChi.phuongXa},{" "}
+                    {diaChi.quanHuyen && `${diaChi.quanHuyen}, `}
+                    {diaChi.tinhThanh}
+                  </p>
                 </div>
 
                 {!diaChi.laMacDinh && (
-                  <div className="mt-4 border-t border-line pt-4">
+                  <div className="mt-5 border-t border-line pt-4">
                     <Button
                       variant="outline"
                       size="small"
@@ -411,7 +436,7 @@ export default function AddressPage() {
         <div className="mt-8">
           <Link
             to="/thanh-toan"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-ink"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-muted transition-colors hover:text-ink"
           >
             <ArrowLeft size={14} aria-hidden="true" />
             <span>Quay lại thanh toán</span>

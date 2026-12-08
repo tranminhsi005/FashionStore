@@ -42,10 +42,10 @@ export default function CancelOrderSection({ donHangId, onHuyThanhCong }) {
   }
 
   return (
-    <section className="rounded-card border border-danger-border bg-surface p-6">
+    <section className="bento-card !border-danger-border p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-xl">
-          <p className="text-xs font-bold uppercase tracking-wider text-danger">
+          <p className="font-mono text-xs font-bold uppercase tracking-wider text-danger">
             Hủy đơn hàng
           </p>
           <p className="mt-1.5 text-sm text-muted">
@@ -84,7 +84,7 @@ export default function CancelOrderSection({ donHangId, onHuyThanhCong }) {
         >
           <label
             htmlFor="lyDoHuyDon"
-            className="mb-1.5 block text-xs font-semibold text-ink-secondary"
+            className="mb-1.5 block text-xs font-bold text-ink-secondary"
           >
             Lý do hủy đơn hàng<span className="ml-0.5 text-danger">*</span>
           </label>
@@ -103,7 +103,7 @@ export default function CancelOrderSection({ donHangId, onHuyThanhCong }) {
             placeholder="Ví dụ: Tôi muốn thay đổi sản phẩm hoặc địa chỉ giao hàng..."
             className="field-control resize-none"
           />
-          <p className="mt-1 text-right text-xs text-muted-light tabular-nums">
+          <p className="mt-1 text-right font-mono text-xs text-muted-light tabular-nums">
             {lyDoHuy.length}/500 ký tự
           </p>
 

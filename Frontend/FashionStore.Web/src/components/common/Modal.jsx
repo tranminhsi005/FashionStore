@@ -56,7 +56,7 @@ function Modal({
 
   return createPortal(
     <div
-      className="fs-fade-in fixed inset-0 z-[9999] flex items-center justify-center bg-ink-strong/45 p-4 backdrop-blur-[3px]"
+      className="fs-fade-in fixed inset-0 z-[9999] flex items-center justify-center bg-ink-strong/55 p-4 backdrop-blur-sm"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -70,11 +70,11 @@ function Modal({
         aria-describedby={description ? descriptionId : undefined}
         className={`fs-modal-in w-full ${sizes[size] || sizes.medium} flex max-h-[90vh] flex-col overflow-hidden rounded-dialog border border-line bg-surface text-ink shadow-dialog`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4.5">
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="font-display text-2xl font-semibold leading-tight text-ink-strong"
+              className="font-display text-xl font-bold tracking-tight text-ink-strong sm:text-2xl"
             >
               {title}
             </h2>
@@ -90,7 +90,7 @@ function Modal({
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-paper-dark hover:text-ink"
+            className="fs-tactile inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-muted text-muted hover:bg-surface-subtle hover:text-ink"
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -99,7 +99,7 @@ function Modal({
         <div className="overflow-y-auto px-6 py-5">{children}</div>
 
         {footer && (
-          <div className="flex flex-wrap justify-end gap-2.5 border-t border-line bg-paper-dark/60 px-6 py-3.5">
+          <div className="flex flex-wrap justify-end gap-2.5 border-t border-line bg-surface-muted/70 px-6 py-3.5">
             {footer}
           </div>
         )}

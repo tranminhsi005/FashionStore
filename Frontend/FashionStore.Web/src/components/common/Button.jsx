@@ -2,22 +2,26 @@ import { LoaderCircle } from "lucide-react";
 
 const buttonVariants = {
   primary:
-    "bg-ink text-white border border-ink hover:bg-primary-hover shadow-subtle",
+    "bg-surface-dark text-white border border-surface-dark hover:bg-primary-hover shadow-subtle",
   accent:
-    "bg-accent text-white border border-accent hover:bg-accent-dark shadow-subtle",
+    "bg-accent text-white border border-accent hover:bg-accent-dark shadow-glow-flame",
+  cobalt:
+    "bg-cobalt text-white border border-cobalt hover:bg-cobalt-dark shadow-glow-cobalt",
+  lime:
+    "bg-lime text-ink border border-lime hover:bg-lime-strong shadow-subtle",
   secondary:
-    "bg-paper-dark text-ink border border-line hover:bg-surface-subtle hover:border-line-strong",
+    "bg-surface-muted text-ink border border-line hover:bg-surface-subtle hover:border-line-strong",
   outline:
-    "bg-surface text-ink border border-line-strong hover:border-ink hover:bg-paper-dark",
+    "bg-surface text-ink border border-line-strong hover:border-ink hover:bg-surface-muted",
   ghost:
-    "bg-transparent text-ink-secondary border border-transparent hover:bg-paper-dark hover:text-ink",
+    "bg-transparent text-ink-secondary border border-transparent hover:bg-surface-muted hover:text-ink",
   danger:
     "bg-danger-bg text-danger border border-danger-border hover:bg-danger hover:text-white hover:border-danger",
 };
 
 const buttonSizes = {
-  small: "h-8 px-3 text-xs",
-  medium: "h-10 px-4.5 text-sm",
+  small: "h-9 px-3.5 text-xs",
+  medium: "h-10.5 px-5 text-sm",
   large: "h-12 px-6 text-sm",
 };
 
@@ -35,7 +39,7 @@ function Button({
     <button
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-control font-medium tracking-[0.01em] transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${
+      className={`fs-tactile inline-flex items-center justify-center gap-2 rounded-control font-semibold tracking-[0.01em] disabled:cursor-not-allowed disabled:opacity-50 ${
         buttonVariants[variant] || buttonVariants.primary
       } ${buttonSizes[size] || buttonSizes.medium} ${className}`}
       {...rest}

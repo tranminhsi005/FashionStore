@@ -20,31 +20,31 @@ function AdminHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b border-line bg-surface/95 px-4 py-2.5 backdrop-blur-md md:px-7">
+    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b border-line bg-surface/90 px-4 py-2.5 backdrop-blur-md md:px-7">
       <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent">
-          FashionStore · Control Panel
+        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-cobalt">
+          FASHION3D // CREATOR WORKSPACE
         </p>
-        <p className="truncate text-sm font-semibold text-ink-strong">
-          Không gian quản trị
+        <p className="truncate font-display text-sm font-bold text-ink-strong">
+          Không gian quản trị & 3D Studio
         </p>
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-        <div className="hidden items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft/50 px-3 py-1 text-xs font-medium text-accent-dark lg:flex">
-          <ShieldCheck size={14} aria-hidden="true" />
-          <span>Quản trị viên</span>
+        <div className="hidden items-center gap-1.5 rounded-pill border border-cobalt/25 bg-cobalt-soft px-3 py-1 font-mono text-[11px] font-bold text-cobalt lg:flex">
+          <ShieldCheck size={13} aria-hidden="true" />
+          <span>ADMIN</span>
         </div>
 
-        <div className="hidden items-center gap-2 rounded-full border border-line bg-paper-dark px-2.5 py-1 sm:flex">
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-white">
+        <div className="hidden items-center gap-2 rounded-pill border border-line bg-surface-muted px-2.5 py-1 sm:flex">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-surface-dark text-lime">
             <UserRound size={14} aria-hidden="true" />
           </span>
           <div className="max-w-[150px] pr-1">
-            <p className="truncate text-xs font-semibold leading-tight text-ink">
+            <p className="truncate text-xs font-bold leading-tight text-ink">
               {nguoiDung?.hoTen || "Quản trị viên"}
             </p>
-            <p className="truncate text-[11px] leading-tight text-muted">
+            <p className="truncate font-mono text-[10px] leading-tight text-muted">
               {nguoiDung?.email || ""}
             </p>
           </div>
@@ -52,10 +52,10 @@ function AdminHeader() {
 
         <Link
           to="/"
-          className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-xs font-medium text-ink transition-colors hover:border-ink hover:bg-paper-dark"
+          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-surface-dark px-3.5 text-xs font-bold text-white hover:bg-primary-hover"
         >
-          <span className="hidden sm:inline">Xem Website</span>
-          <ExternalLink size={14} aria-hidden="true" />
+          <span className="hidden sm:inline">Mở 3D Showroom</span>
+          <ExternalLink size={13} aria-hidden="true" />
         </Link>
 
         <button
@@ -64,9 +64,9 @@ function AdminHeader() {
           disabled={dangXuLyDangXuat}
           title="Đăng xuất"
           aria-label="Đăng xuất"
-          className="inline-flex h-9 items-center gap-1.5 rounded-control border border-danger-border bg-danger-bg px-3 text-xs font-medium text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-50"
+          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border border-danger-border bg-danger-bg px-3.5 text-xs font-bold text-danger hover:bg-danger hover:text-white disabled:opacity-50"
         >
-          <LogOut size={14} aria-hidden="true" />
+          <LogOut size={13} aria-hidden="true" />
           <span className="hidden md:inline">
             {dangXuLyDangXuat ? "Đang thoát..." : "Đăng xuất"}
           </span>

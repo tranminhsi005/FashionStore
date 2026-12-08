@@ -17,6 +17,7 @@ import {
   Image as ImageIcon,
   ImageOff,
   ShoppingBag,
+  Sparkles,
 } from "lucide-react";
 import { Tilt3DCard } from "../ui";
 import { layChiTietSanPham } from "../../services/productService";
@@ -53,7 +54,10 @@ function timSlideGanTamNhat(track) {
   return bestIdx;
 }
 
-export default function ProductCarousel3D({ sanPhams = [] }) {
+export default function ProductCarousel3D({
+  sanPhams = [],
+  enableWebGL = true,
+}) {
   const trackRef = useRef(null);
   const markerNavRef = useRef(null);
   const prevBtnRef = useRef(null);
@@ -89,10 +93,9 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
     };
   }, []);
 
-  // Nếu API danh sách chưa trả trực tiếp duongDanMoHinh3D (tương thích ngược),
-  // tự lấy URL .glb 1 lần cho sản phẩm đang đứng ở trung tâm.
   useEffect(() => {
     if (
+      !enableWebGL ||
       !activeProduct ||
       !activeProduct.coMoHinh3D ||
       activeProduct.duongDanMoHinh3D ||
@@ -101,10 +104,10 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
       return undefined;
     }
 
-    let cancelled = false;
+    const fetchState = { cancelled: false };
     layChiTietSanPham(activeProduct.slug)
       .then((chiTiet) => {
-        if (cancelled) return;
+        if (fetchState.cancelled) return;
         const { danhSachMoHinh3D } = tachMediaSanPham(
           chiTiet?.anhSanPhams || [],
         );
@@ -112,16 +115,15 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
         setResolved3DUrls((prev) => ({ ...prev, [activeProduct.id]: url }));
       })
       .catch(() => {
-        if (cancelled) return;
+        if (fetchState.cancelled) return;
         setResolved3DUrls((prev) => ({ ...prev, [activeProduct.id]: "" }));
       });
 
     return () => {
-      cancelled = true;
+      fetchState.cancelled = true;
     };
-  }, [activeProduct, resolved3DUrls]);
+  }, [enableWebGL, activeProduct, resolved3DUrls]);
 
-  // Căn giữa thanh marker thu nhỏ khi đổi slide mà không làm cuộn trang.
   useEffect(() => {
     const nav = markerNavRef.current;
     if (!nav) return;
@@ -259,18 +261,18 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
       aria-label="Trưng bày sản phẩm 3D cuộn ngang"
       className="space-y-5"
     >
-      {/* HEADER BAR + CONTROLS (before track in DOM order) */}
-      <div className="surface-card flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
+      {/* RUNWAY CONTROL BAR */}
+      <div className="bento-card flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 font-mono text-[11px] font-semibold text-white tabular-nums">
-            <Box size={12} aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface-dark px-3.5 py-1.5 font-mono text-xs font-semibold text-lime tabular-nums">
+            <Box size={13} aria-hidden="true" />
             <span>
               {String(safeIndex + 1).padStart(2, "0")} /{" "}
               {String(sanPhams.length).padStart(2, "0")}
             </span>
           </span>
-          <p className="text-xs text-muted">
-            Cuộn ngang, kéo thẻ hoặc bấm mũi tên để lướt xem từng sản phẩm 3D
+          <p className="text-xs font-medium text-muted">
+            Lướt ngang hoặc bấm mũi tên để xoay xem từng sản phẩm 3D trên Runway
           </p>
         </div>
 
@@ -281,7 +283,7 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
             disabled={safeIndex <= 0}
             aria-label="Sản phẩm trước"
             onClick={() => diChuyenDenSlide(safeIndex - 1)}
-            className="grid h-10 w-10 touch-manipulation place-items-center rounded-full border border-line-strong bg-surface text-ink transition-colors hover:border-ink hover:bg-paper-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-35"
+            className="fs-tactile grid h-10 w-10 touch-manipulation place-items-center rounded-full border border-line-strong bg-surface text-ink hover:border-ink hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronLeft size={18} aria-hidden="true" />
           </button>
@@ -291,7 +293,7 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
             disabled={safeIndex >= sanPhams.length - 1}
             aria-label="Sản phẩm tiếp theo"
             onClick={() => diChuyenDenSlide(safeIndex + 1)}
-            className="grid h-10 w-10 touch-manipulation place-items-center rounded-full border border-line-strong bg-surface text-ink transition-colors hover:border-ink hover:bg-paper-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-35"
+            className="fs-tactile grid h-10 w-10 touch-manipulation place-items-center rounded-full border border-line-strong bg-surface text-ink hover:border-ink hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronRight size={18} aria-hidden="true" />
           </button>
@@ -305,18 +307,22 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
         role="group"
         aria-label="Danh sách sản phẩm trưng bày"
         onKeyDown={xuLyPhimTrack}
-        className="fs-carousel-track relative gap-5 px-[5%] pb-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:px-[8%]"
+        className="fs-carousel-track relative gap-5 px-[4%] pb-4 sm:px-[7%]"
       >
         {sanPhams.map((sp, index) => {
           const isActive = index === safeIndex;
           const modelUrl = danhSachUrl3D[sp.id] || "";
           const isFetching3D =
+            enableWebGL &&
             isActive &&
             sp.coMoHinh3D &&
             !sp.duongDanMoHinh3D &&
             resolved3DUrls[sp.id] === undefined;
           const is3DShowing =
-            isActive && Boolean(modelUrl) && !force2DIds[sp.id];
+            enableWebGL &&
+            isActive &&
+            Boolean(modelUrl) &&
+            !force2DIds[sp.id];
           const anh2D = layAnh2DChinh(sp);
           const linkState = {
             previewProduct: sp,
@@ -330,24 +336,26 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
               aria-roledescription="slide"
               aria-label={`${index + 1} / ${sanPhams.length} — ${sp.ten}`}
               onClick={!isActive ? () => diChuyenDenSlide(index) : undefined}
-              className={`fs-carousel-slide flex-none w-[88%] sm:w-[82%] xl:w-[78%] transition-all duration-300 ${
+              className={`fs-carousel-slide w-[90%] flex-none transition-all duration-300 sm:w-[84%] xl:w-[78%] ${
                 isActive
-                  ? "opacity-100 scale-100"
-                  : "cursor-pointer opacity-60 scale-[0.97] hover:opacity-85"
+                  ? "scale-100 opacity-100"
+                  : "scale-[0.97] cursor-pointer opacity-60 hover:opacity-85"
               }`}
             >
               <div
-                className={`surface-card grid h-full grid-cols-1 overflow-hidden md:grid-cols-[1.12fr_0.88fr] ${
-                  isActive ? "border-ink/35 shadow-elevated" : "shadow-card"
+                className={`bento-card grid h-full grid-cols-1 overflow-hidden md:grid-cols-[1.14fr_0.86fr] ${
+                  isActive
+                    ? "!border-ink/30 shadow-elevated"
+                    : "shadow-card"
                 }`}
               >
                 {/* MEDIA / 3D STAGE */}
-                <div className="relative aspect-[4/5] min-h-[340px] w-full overflow-hidden border-b border-line bg-paper-dark md:aspect-auto md:h-[500px] md:border-b-0 md:border-r">
+                <div className="fs-studio-grid relative aspect-[4/5] min-h-[340px] w-full overflow-hidden border-b border-line bg-surface-muted md:aspect-auto md:h-[510px] md:border-r md:border-b-0">
                   {isActive && sp.coMoHinh3D && anh2D && (modelUrl || isFetching3D) && (
                     <div
                       role="group"
                       aria-label="Chế độ xem"
-                      className="absolute right-3.5 top-3.5 z-20 inline-flex items-center gap-1 rounded-full border border-line bg-white/92 p-1 shadow-subtle backdrop-blur-sm"
+                      className="absolute top-3.5 right-3.5 z-20 inline-flex items-center gap-1 rounded-pill border border-line bg-white/92 p-1 shadow-subtle backdrop-blur-md"
                     >
                       <button
                         type="button"
@@ -355,14 +363,14 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
                         onClick={() =>
                           setForce2DIds((prev) => ({ ...prev, [sp.id]: true }))
                         }
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        className={`fs-tactile inline-flex items-center gap-1 rounded-pill px-2.5 py-1 font-mono text-[10px] font-semibold uppercase ${
                           !is3DShowing
-                            ? "bg-ink text-white"
+                            ? "bg-surface-dark text-white"
                             : "text-ink-secondary hover:text-ink"
                         }`}
                       >
-                        <ImageIcon size={12} aria-hidden="true" />
-                        Ảnh 2D
+                        <ImageIcon size={11} aria-hidden="true" />
+                        2D
                       </button>
                       <button
                         type="button"
@@ -370,32 +378,32 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
                         onClick={() =>
                           setForce2DIds((prev) => ({ ...prev, [sp.id]: false }))
                         }
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        className={`fs-tactile inline-flex items-center gap-1 rounded-pill px-2.5 py-1 font-mono text-[10px] font-semibold uppercase ${
                           is3DShowing
-                            ? "bg-ink text-white"
+                            ? "bg-cobalt text-white"
                             : "text-ink-secondary hover:text-ink"
                         }`}
                       >
-                        <Box size={12} aria-hidden="true" />
+                        <Box size={11} aria-hidden="true" />
                         3D
                       </button>
                     </div>
                   )}
 
                   {!isActive && sp.coMoHinh3D && (
-                    <span className="absolute right-3.5 top-3.5 z-10 inline-flex items-center gap-1 rounded-full border border-line bg-surface/92 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink shadow-subtle backdrop-blur-xs">
+                    <span className="absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1 rounded-pill bg-cobalt px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-white shadow-glow-cobalt">
                       <Box size={11} aria-hidden="true" />
-                      3D · Bấm để xoay
+                      3D · CHỌN ĐỂ XOAY
                     </span>
                   )}
 
                   {is3DShowing ? (
                     <Suspense
                       fallback={
-                        <div className="flex h-full flex-col items-center justify-center bg-paper-dark p-6 text-center">
-                          <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-ink" />
-                          <p className="mt-3 text-xs font-semibold text-ink">
-                            Đang khởi tạo không gian 3D...
+                        <div className="flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
+                          <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
+                          <p className="mt-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
+                            ĐANG KHỞI TẠO STUDIO 3D...
                           </p>
                         </div>
                       }
@@ -417,10 +425,10 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
                       />
                     </Suspense>
                   ) : isFetching3D ? (
-                    <div className="flex h-full flex-col items-center justify-center bg-paper-dark p-6 text-center">
-                      <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-ink" />
-                      <p className="mt-3 text-xs font-semibold text-ink">
-                        Đang chuẩn bị mô hình 3D...
+                    <div className="flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
+                      <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
+                      <p className="mt-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
+                        ĐANG CHUẨN BỊ MÔ HÌNH 3D...
                       </p>
                     </div>
                   ) : anh2D ? (
@@ -449,21 +457,21 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
                       />
                     )
                   ) : sp.coMoHinh3D ? (
-                    <div className="flex h-full flex-col items-center justify-center bg-gradient-to-b from-white to-paper-dark px-6 text-center">
-                      <div className="grid h-16 w-16 place-items-center rounded-full border border-line bg-white shadow-subtle">
-                        <Box size={28} className="text-ink" aria-hidden="true" />
+                    <div className="flex h-full flex-col items-center justify-center bg-surface-dark px-6 text-center text-white">
+                      <div className="grid h-16 w-16 place-items-center rounded-2xl border border-white/15 bg-white/10 text-lime">
+                        <Box size={28} aria-hidden="true" />
                       </div>
-                      <p className="mt-4 text-xs font-bold uppercase tracking-[0.16em] text-ink">
-                        Mô hình 3D tương tác
+                      <p className="mt-4 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-lime">
+                        MÔ HÌNH 3D TƯƠNG TÁC
                       </p>
-                      <p className="mt-1.5 text-xs text-muted">
+                      <p className="mt-1.5 text-xs text-white/70">
                         Chọn sản phẩm này để xoay xem 360° trực tiếp
                       </p>
                     </div>
                   ) : (
                     <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
                       <ImageOff size={28} strokeWidth={1.4} aria-hidden="true" />
-                      <span className="text-xs uppercase tracking-[0.14em]">
+                      <span className="font-mono text-xs uppercase tracking-[0.12em]">
                         Chưa có hình ảnh
                       </span>
                     </div>
@@ -474,20 +482,21 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
                 <div className="flex flex-col justify-between p-5 sm:p-7">
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-                        {sp.tenThuongHieu || "FashionStore"}
-                        {sp.tenDanhMuc ? ` · ${sp.tenDanhMuc}` : ""}
+                      <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+                        {sp.tenThuongHieu || "FASHION3D"}
+                        {sp.tenDanhMuc ? ` // ${sp.tenDanhMuc}` : ""}
                       </p>
                       <div className="flex items-center gap-1.5">
                         {sp.coMoHinh3D && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-ink/20 bg-paper-dark px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink">
+                          <span className="inline-flex items-center gap-1 rounded-pill bg-cobalt-soft px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-cobalt">
                             <Box size={10} aria-hidden="true" />
-                            3D Studio
+                            3D GLB
                           </span>
                         )}
                         {sp.noiBat && (
-                          <span className="rounded-full bg-ink px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
-                            Nổi bật
+                          <span className="inline-flex items-center gap-1 rounded-pill bg-lime px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
+                            <Sparkles size={10} aria-hidden="true" />
+                            HOT DROP
                           </span>
                         )}
                       </div>
@@ -496,41 +505,43 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
                     <Link
                       to={`/san-pham/${sp.slug}`}
                       state={linkState}
-                      className="mt-3 block group"
+                      className="group mt-3 block"
                     >
-                      <h2 className="font-display text-2xl font-semibold leading-tight text-ink-strong transition-colors group-hover:text-accent sm:text-3xl">
+                      <h3 className="font-display text-2xl font-bold leading-tight tracking-tight text-ink-strong transition-colors group-hover:text-accent sm:text-3xl">
                         {sp.ten}
-                      </h2>
+                      </h3>
                     </Link>
 
                     <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3 border-y border-line py-4">
-                      <p className="text-xl font-bold text-ink-strong tabular-nums sm:text-2xl">
+                      <p className="font-mono text-xl font-bold text-ink-strong tabular-nums sm:text-2xl">
                         {dinhDangGiaSanPham(sp)}
                       </p>
                       <span
-                        className={`text-xs font-semibold ${
-                          sp.conHang ? "text-success" : "text-danger"
+                        className={`rounded-pill px-2.5 py-0.5 text-xs font-semibold ${
+                          sp.conHang
+                            ? "bg-success-bg text-success"
+                            : "bg-danger-bg text-danger"
                         }`}
                       >
-                        {sp.conHang ? "Còn hàng" : "Tạm hết hàng"}
+                        {sp.conHang ? "Còn hàng" : "Tạm hết"}
                       </span>
                     </div>
 
-                    <dl className="mt-4 grid grid-cols-2 gap-3 rounded-control border border-line bg-paper-dark/60 p-3.5 text-xs">
+                    <dl className="mt-4 grid grid-cols-2 gap-3 rounded-2xl border border-line bg-surface-muted/80 p-3.5 text-xs">
                       <div>
-                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                        <dt className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
                           Chất liệu
                         </dt>
-                        <dd className="mt-1 font-medium text-ink">
-                          {sp.chatLieu || "Đang cập nhật"}
+                        <dd className="mt-1 font-semibold text-ink">
+                          {sp.chatLieu || "Tuyển chọn"}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-                          Đối tượng
+                        <dt className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
+                          Phân khúc
                         </dt>
-                        <dd className="mt-1 font-medium text-ink">
-                          {sp.doiTuong || "Đang cập nhật"}
+                        <dd className="mt-1 font-semibold text-ink">
+                          {sp.doiTuong || "Unisex / Modern"}
                         </dd>
                       </div>
                     </dl>
@@ -544,18 +555,18 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
                         e.stopPropagation();
                         setModalSlug(sp.slug);
                       }}
-                      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-control bg-ink px-5 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-45"
+                      className="fs-tactile inline-flex h-11.5 w-full items-center justify-center gap-2 rounded-pill bg-surface-dark px-5 text-xs font-bold text-white shadow-subtle hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       {addedIds[sp.id] ? (
                         <>
-                          <Check size={15} aria-hidden="true" />
+                          <Check size={15} className="text-lime" aria-hidden="true" />
                           <span>Đã thêm vào giỏ</span>
                         </>
                       ) : (
                         <>
                           <ShoppingBag size={15} aria-hidden="true" />
                           <span>
-                            {sp.conHang ? "Thêm vào giỏ hàng" : "Tạm hết hàng"}
+                            {sp.conHang ? "Thêm nhanh vào giỏ" : "Tạm hết hàng"}
                           </span>
                         </>
                       )}
@@ -565,9 +576,9 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
                       to={`/san-pham/${sp.slug}`}
                       state={linkState}
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-control border border-line-strong bg-surface px-4 text-xs font-semibold text-ink transition-colors hover:border-ink"
+                      className="fs-tactile inline-flex h-10.5 w-full items-center justify-center gap-1.5 rounded-pill border border-line-strong bg-surface px-4 text-xs font-semibold text-ink hover:border-ink hover:bg-surface-muted"
                     >
-                      <span>Xem chi tiết đầy đủ</span>
+                      <span>Mở trang chi tiết 3D</span>
                       <ArrowUpRight size={14} aria-hidden="true" />
                     </Link>
                   </div>
@@ -578,7 +589,7 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
         })}
       </div>
 
-      {/* LIVE STATUS REGION (visually hidden) */}
+      {/* LIVE STATUS REGION */}
       <p className="sr-only" role="status" aria-live="polite">
         {statusText}
       </p>
@@ -588,7 +599,7 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
         <nav
           ref={markerNavRef}
           aria-label="Chọn sản phẩm"
-          className="relative flex items-center gap-2.5 overflow-x-auto pb-2 pt-1"
+          className="relative flex items-center gap-2.5 overflow-x-auto pt-1 pb-2"
         >
           {sanPhams.map((sp, index) => {
             const isCurrent = index === safeIndex;
@@ -600,13 +611,13 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
                 aria-label={`Đi tới sản phẩm ${index + 1}: ${sp.ten}`}
                 aria-current={isCurrent ? "true" : undefined}
                 onClick={() => diChuyenDenSlide(index)}
-                className={`group relative flex w-16 shrink-0 flex-col items-center overflow-hidden rounded-control border-2 bg-surface p-1 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                className={`fs-tactile group relative flex w-16 shrink-0 flex-col items-center overflow-hidden rounded-2xl border-2 bg-surface p-1 ${
                   isCurrent
-                    ? "border-ink shadow-card"
+                    ? "border-surface-dark shadow-card"
                     : "border-line opacity-65 hover:border-line-strong hover:opacity-100"
                 }`}
               >
-                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[4px] bg-paper-dark">
+                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-surface-muted">
                   {thumb ? (
                     <img
                       src={thumb}
@@ -623,7 +634,7 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
                     </div>
                   )}
                   {sp.coMoHinh3D && (
-                    <span className="absolute bottom-1 right-1 rounded bg-ink/90 px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white">
+                    <span className="absolute right-1 bottom-1 rounded-md bg-cobalt px-1 py-0.5 font-mono text-[8px] font-bold uppercase text-white">
                       3D
                     </span>
                   )}
@@ -631,7 +642,7 @@ export default function ProductCarousel3D({ sanPhams = [] }) {
                 <span
                   aria-hidden="true"
                   className={`mt-1 h-1 rounded-full transition-all ${
-                    isCurrent ? "w-full bg-ink" : "w-3 bg-line-strong"
+                    isCurrent ? "w-full bg-accent" : "w-3 bg-line-strong"
                   }`}
                 />
               </button>

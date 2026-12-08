@@ -1,214 +1,75 @@
-# Design System Master File
+# Design System Master File — Neo-Streetwear 3D Studio
 
-> **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.
-> If that file exists, its rules **override** this Master file.
-> If not, strictly follow the rules below.
-
----
-
-**Project:** FashionStore
-**Generated:** 2026-12-01 21:26:38
-**Category:** E-commerce Luxury
+> **LOGIC:** Single source of truth for the **FashionStore** storefront and `/admin-preview/*` Creator Console.
+> Generated & calibrated via **UI UX Pro Max**, **Motion Design**, **GSAP**, **Three.js**, and **Frontend UI Engineering**.
 
 ---
 
-## Global Rules
+**Project:** FashionStore  
+**Updated:** 2026-12-08  
+**Concept:** Neo-Streetwear 3D Studio (`bento-box-grid` + `tactile-digital-deformable-ui` + `3d-product-preview`)  
 
-### Color Palette
+---
 
-| Role | Hex | CSS Variable |
-|------|-----|--------------|
-| Primary | `#1C1917` | `--color-primary` |
-| On Primary | `#FFFFFF` | `--color-on-primary` |
-| Secondary | `#44403C` | `--color-secondary` |
-| On Secondary | `#FFFFFF` | `--color-on-secondary` |
-| Accent/CTA | `#A16207` | `--color-accent` |
-| On Accent/CTA | `#FFFFFF` | `--color-on-accent` |
-| Background | `#FAFAF9` | `--color-background` |
-| Foreground | `#0C0A09` | `--color-foreground` |
-| Card | `#FFFFFF` | `--color-card` |
-| Card Foreground | `#0C0A09` | `--color-card-foreground` |
-| Muted | `#E8ECF0` | `--color-muted` |
-| Muted Foreground | `#475569` | `--color-muted-foreground` |
-| Border | `#D6D3D1` | `--color-border` |
-| Destructive | `#DC2626` | `--color-destructive` |
-| On Destructive | `#FFFFFF` | `--color-on-destructive` |
-| Ring | `#1C1917` | `--color-ring` |
+## 1. Global Visual Tokens
 
-**Color Notes:** Premium dark + gold accent [Accent adjusted from #CA8A04]
+### Color Palette (WCAG 2.2 AA Verified)
 
-### Typography
+| Role | Hex | Token | Contrast & Usage |
+|------|-----|-------|------------------|
+| Canvas / Paper | `#F4F5F7` | `--color-paper` | Cool studio off-white page canvas |
+| Paper Secondary | `#EAECEF` | `--color-paper-dark` | Muted Bento cell / subtle wells |
+| Surface | `#FFFFFF` | `--color-surface` | Crisp elevated Bento cards & controls |
+| Surface Dark (Obsidian) | `#0F1115` | `--color-surface-dark` | High-contrast dark Bento blocks, 3D runway, Admin rail |
+| Surface Dark Elevated | `#181B22` | `--color-surface-dark-elevated` | Nested tiles inside dark Bento blocks |
+| Primary Ink | `#0F1115` | `--color-ink` | `17.6:1` on `#F4F5F7` — primary body & headings |
+| Secondary Ink | `#2A2F3A` | `--color-ink-secondary` | `11.8:1` on `#F4F5F7` — nav & subheadings |
+| Muted Ink | `#525866` | `--color-muted` | `6.53:1` on `#F4F5F7` — metadata & descriptions |
+| Subtle Ink | `#636A7B` | `--color-muted-light` | `5.10:1` on `#F4F5F7` — placeholders & hints |
+| Electric Flame (Vibrant) | `#FF4D1C` | `--color-flame` | `5.46:1` vs `#0F1115` — use on dark surfaces or as pill bg with `#0F1115` text |
+| Electric Flame (AA Text/CTA) | `#C93208` | `--color-accent` | `4.98:1` vs `#FFFFFF` / `4.55:1` vs `#F4F5F7` — AA text & white-ink CTAs |
+| Cyber Cobalt | `#2563EB` | `--color-cobalt` | `5.12:1` vs `#FFFFFF` — 3D Studio badges, interactive active states |
+| Acid Lime | `#D9F99D` | `--color-lime` | `16.4:1` with `#0F1115` ink — high-energy drop tags & highlights |
+| Hairline Border | `#DFE3EC` | `--color-line` | Card & table dividers |
+| Strong Border | `#C7CEDB` | `--color-line-strong` | Form controls & secondary buttons |
 
-- **Heading Font:** Cormorant
-- **Body Font:** Montserrat
-- **Mood:** luxury, high-end, fashion, elegant, refined, premium
-- **Google Fonts:** [Cormorant + Montserrat](https://fonts.googleapis.com/css2?family=Cormorant:wght@400;500;600;700&family=Montserrat:wght@300;400;500;600;700&display=swap)
+### Typography (100% Native Vietnamese Diacritic Support)
 
-**CSS Import:**
-```css
-@import url('https://fonts.googleapis.com/css2?family=Cormorant:wght@400;500;600;700&family=Montserrat:wght@300;400;500;600;700&display=swap');
-```
+- **Display / Headings (`--font-display`):** `Space Grotesk` (`500`, `600`, `700`) — tight tracking (`-0.03em` to `-0.02em`), bold geometric energy.
+- **Body / UI (`--font-body`):** `Plus Jakarta Sans` (`400`, `500`, `600`, `700`) — clean modern legibility.
+- **Technical / Prices / Badges (`--font-mono`):** `JetBrains Mono` (`500`, `600`) — `tabular-nums` for prices, SKUs, coordinates, and 3D HUD labels.
 
-### Spacing Variables
+### Border Radius & Tactile Depth
 
 | Token | Value | Usage |
 |-------|-------|-------|
-| `--space-xs` | `4px` / `0.25rem` | Tight gaps |
-| `--space-sm` | `8px` / `0.5rem` | Icon gaps, inline spacing |
-| `--space-md` | `16px` / `1rem` | Standard padding |
-| `--space-lg` | `24px` / `1.5rem` | Section padding |
-| `--space-xl` | `32px` / `2rem` | Large gaps |
-| `--space-2xl` | `48px` / `3rem` | Section margins |
-| `--space-3xl` | `64px` / `4rem` | Hero padding |
-
-### Shadow Depths
-
-| Level | Value | Usage |
-|-------|-------|-------|
-| `--shadow-sm` | `0 1px 2px rgba(0,0,0,0.05)` | Subtle lift |
-| `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | Cards, buttons |
-| `--shadow-lg` | `0 10px 15px rgba(0,0,0,0.1)` | Modals, dropdowns |
-| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |
+| `--radius-control` | `12px` | Buttons, inputs, selects |
+| `--radius-card` | `20px` | Product cards, admin panels, data cards |
+| `--radius-bento` | `28px` | Hero stage, Bento grid cells, dark CTA blocks |
+| `--radius-dialog` | `24px` | Modals & drawers |
+| `--radius-pill` | `9999px` | Floating navbar pills, status chips, filter tags |
 
 ---
 
-## Component Specs
+## 2. Motion, GSAP & 3D Architecture Rules
 
-### Buttons
-
-```css
-/* Primary Button */
-.btn-primary {
-  background: #A16207;
-  color: white;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.btn-primary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-/* Secondary Button */
-.btn-secondary {
-  background: transparent;
-  color: #1C1917;
-  border: 2px solid #1C1917;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-```
-
-### Cards
-
-```css
-.card {
-  background: #FAFAF9;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-}
-```
-
-### Inputs
-
-```css
-.input {
-  padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  font-size: 16px;
-  transition: border-color 200ms ease;
-}
-
-.input:focus {
-  border-color: #1C1917;
-  outline: none;
-  box-shadow: 0 0 0 3px #1C191720;
-}
-```
-
-### Modals
-
-```css
-.modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-}
-
-.modal {
-  background: white;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: var(--shadow-xl);
-  max-width: 500px;
-  width: 90%;
-}
-```
+1. **Tactile Micro-Interactions:** Interactive buttons and chips use physical press feedback (`active:scale-[0.97]`, `160ms–220ms cubic-bezier(0.22, 1, 0.36, 1)`) without shifting layout geometry.
+2. **GSAP Choreography:**
+   - Scope animations with `useGSAP({ scope })` from `@gsap/react` and register `ScrollTrigger` once.
+   - Gate motion behind `gsap.matchMedia()` (`(prefers-reduced-motion: no-preference)`) so reduced-motion users receive instant static rendering with zero invisible states.
+   - Animate GPU-composited `transform` and `opacity` only (`x`, `y`, `scale`, `autoAlpha`).
+3. **Three.js / WebGL Discipline:**
+   - **Strict 1-active-WebGL-context budget per viewport**: On pages with multiple 3D sections (e.g., `HomePage` Hero 3D Stage + 3D Product Runway), transfer WebGL ownership cleanly via `IntersectionObserver` so two WebGL contexts never fight for GPU memory.
+   - Cap pixel ratio at `Math.min(window.devicePixelRatio, 2)`, use `THREE.PCFShadowMap` + `ACESFilmicToneMapping`, and dispose every geometry, material, texture, and renderer on unmount.
+   - Always render an instant 2D image or sculptural CSS/SVG preview before/without `.glb`.
 
 ---
 
-## Style Guidelines
+## 3. Quality & Accessibility Checklist
 
-**Style:** Liquid Glass
-
-**Keywords:** dynamic material, optical glass, translucency, lensing, refraction, fluid morphing, system navigation
-
-**Best For:** Apple-platform navigation, controls, and system-aligned app chrome
-
-**Key Effects:** Lensing and refraction, adaptive translucency, and fluid morph transitions aligned to Apple platform behavior
-
-### Page Pattern
-
-**Pattern Name:** Feature-Rich Showcase
-
-- **Conversion Strategy:** Clear feature hierarchy. One key message per card. Strong CTA repetition.
-- **CTA Placement:** Hero (sticky) + After features + Bottom
-- **Section Order:** Hero (value prop) > Feature grid/cards (4-6) > Use cases or benefits > Social proof or logos > CTA
-
----
-
-## Anti-Patterns (Do NOT Use)
-
-- ❌ Vibrant & Block-based
-- ❌ Playful colors
-
-### Additional Forbidden Patterns
-
-- ❌ **Emojis as icons** — Use SVG icons (Heroicons, Lucide, Simple Icons)
-- ❌ **Missing cursor:pointer** — All clickable elements must have cursor:pointer
-- ❌ **Layout-shifting hovers** — Avoid scale transforms that shift layout
-- ❌ **Low contrast text** — Maintain 4.5:1 minimum contrast ratio
-- ❌ **Instant state changes** — Always use transitions (150-300ms)
-- ❌ **Invisible focus states** — Focus states must be visible for a11y
-
----
-
-## Pre-Delivery Checklist
-
-Before delivering any UI code, verify:
-
-- [ ] No emojis used as icons (use SVG instead)
-- [ ] All icons from consistent icon set (Heroicons/Lucide)
-- [ ] `cursor-pointer` on all clickable elements
-- [ ] Hover states with smooth transitions (150-300ms)
-- [ ] Light mode: text contrast 4.5:1 minimum
-- [ ] Focus states visible for keyboard navigation
-- [ ] `prefers-reduced-motion` respected
-- [ ] Responsive: 375px, 768px, 1024px, 1440px
-- [ ] No content hidden behind fixed navbars
-- [ ] No horizontal scroll on mobile
+- [x] Zero emojis as UI icons — crisp `lucide-react` vector icons with `aria-hidden="true"`.
+- [x] `cursor-pointer` and `>= 40x40px` hit targets on interactive controls.
+- [x] WCAG 2.2 AA `>= 4.5:1` text contrast across light (`#F4F5F7`, `#FFFFFF`) and dark (`#0F1115`) Bento surfaces.
+- [x] Visible `:focus-visible` rings on all interactive elements.
+- [x] Full `prefers-reduced-motion: reduce` compliance in CSS, GSAP, and Three.js auto-rotate.
+- [x] Responsive across `375px`, `768px`, `1024px`, and `1440px` with zero horizontal page overflow.

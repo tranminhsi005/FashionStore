@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="FashionStore - Thời trang đương đại tối giản, chất liệu tuyển chọn và trải nghiệm mua sắm tinh tế."
+      content="FashionStore 3D Studio — Thời trang Streetwear thế hệ mới với trải nghiệm xoay 3D 360° trực tiếp trên trình duyệt."
     />
-    <meta name="theme-color" content="#FAFAF9" />
+    <meta name="theme-color" content="#F4F5F7" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -17,7 +17,7 @@
 
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
       media="print"
       onload="this.media='all'"
       fetchpriority="low"
@@ -25,7 +25,7 @@
     <noscript>
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
       />
     </noscript>
 
@@ -125,101 +125,63 @@
       })();
     </script>
 
-    <title>FashionStore | Thời trang đương đại</title>
+    <title>FashionStore 3D Studio | Thời trang Streetwear & Showroom 3D</title>
   </head>
 
   <body>
     <div id="root">
       <div class="flex min-h-screen flex-col bg-paper text-ink">
-        <header class="sticky top-0 z-50 border-b border-line bg-surface/92 backdrop-blur-md">
-          <div class="bg-ink text-paper">
-            <div class="container-shell flex min-h-8 items-center justify-center gap-2 py-1 text-center text-[11px] font-medium tracking-[0.14em] uppercase">
-              <span class="text-accent-soft">FashionStore Atelier</span>
-              <span class="opacity-35" aria-hidden="true">·</span>
-              <span class="hidden sm:inline opacity-85">Bộ sưu tập mới — Thiết kế tối giản, chất liệu tuyển chọn</span>
-              <span class="sm:hidden opacity-85">Bộ sưu tập mới 2026</span>
+        <header class="sticky top-0 z-50">
+          <div class="bg-surface-dark text-white">
+            <div class="container-shell flex min-h-8 items-center justify-center gap-2.5 py-1 text-center font-mono text-[11px] font-medium tracking-[0.12em] uppercase">
+              <span class="inline-flex items-center gap-1.5 rounded-pill bg-lime px-2 py-0.5 text-[10px] font-semibold text-ink">LIVE 3D</span>
+              <span class="hidden sm:inline text-white/85">SS26 Streetwear Drop — Xoay 360° sản phẩm thật ngay trên trình duyệt</span>
+              <span class="sm:hidden text-white/85">SS26 3D Streetwear Drop</span>
             </div>
           </div>
-          <div class="container-shell flex h-16 items-center justify-between gap-4 md:h-[72px]">
-            <div class="flex items-center gap-2">
-              <button type="button" aria-label="Mở menu" class="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-secondary md:hidden">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
-              </button>
-              <a href="/" title="FashionStore - Trang chủ" class="inline-flex items-center gap-2.5 whitespace-nowrap">
-                <span aria-hidden="true" class="grid h-8 w-8 place-items-center rounded-control bg-ink font-display text-lg font-semibold text-white">F<span class="text-accent-soft">.</span></span>
-                <span class="font-display text-lg font-semibold tracking-[0.14em] text-ink-strong sm:text-xl">FASHIONSTORE</span>
+          <div class="container-shell pt-3 pb-2">
+            <div class="fs-glass-pill flex h-16 items-center justify-between gap-4 rounded-pill px-4 sm:px-6">
+              <a href="/" title="FashionStore 3D Studio - Trang chủ" class="inline-flex items-center gap-2.5 whitespace-nowrap">
+                <span aria-hidden="true" class="grid h-9 w-9 place-items-center rounded-full bg-surface-dark font-display text-base font-bold text-white">FS</span>
+                <span class="font-display text-lg font-bold tracking-tight text-ink-strong sm:text-xl">FASHION<span class="text-accent">3D</span></span>
               </a>
-            </div>
-            <nav aria-label="Điều hướng chính" class="hidden md:flex items-center gap-7">
-              <a href="/" class="relative py-1 text-sm font-semibold text-ink after:absolute after:inset-x-0 after:-bottom-1 after:h-[2px] after:bg-accent">Trang chủ</a>
-              <a href="/san-pham" class="py-1 text-sm font-medium text-ink-secondary">Sản phẩm</a>
-              <a href="/#about" class="py-1 text-sm font-medium text-ink-secondary">Về thương hiệu</a>
-            </nav>
-            <div class="flex items-center gap-1 sm:gap-1.5">
-              <a href="/san-pham" aria-label="Tìm kiếm sản phẩm" class="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-secondary">
-                <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              </a>
-              <a href="/dang-nhap" aria-label="Đăng nhập" class="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-secondary">
-                <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
-              </a>
-              <a href="/gio-hang" aria-label="Giỏ hàng, 0 sản phẩm" class="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-secondary">
-                <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-              </a>
+              <nav aria-label="Điều hướng chính" class="hidden md:flex items-center gap-1.5">
+                <a href="/" class="rounded-pill bg-surface-dark px-4 py-1.5 text-sm font-semibold text-white">Trang chủ</a>
+                <a href="/san-pham" class="rounded-pill px-4 py-1.5 text-sm font-medium text-ink-secondary">3D Showroom</a>
+                <a href="/#about" class="rounded-pill px-4 py-1.5 text-sm font-medium text-ink-secondary">DNA Thiết kế</a>
+              </nav>
+              <div class="flex items-center gap-1.5">
+                <a href="/san-pham" class="inline-flex h-10 items-center rounded-pill bg-surface-dark px-4 text-xs font-semibold text-white">Khám phá 3D</a>
+              </div>
             </div>
           </div>
         </header>
         <main class="flex-1">
           <div class="bg-paper text-ink">
-            <section class="overflow-x-clip border-b border-line bg-surface">
-              <div class="container-shell grid items-center gap-12 py-14 md:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
+            <section class="fs-studio-grid overflow-x-clip py-8 md:py-12 lg:py-14">
+              <div class="container-shell grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
                 <div class="flex flex-col items-start">
-                  <p class="eyebrow">
-                    <span>Bộ sưu tập Xuân / Hạ 2026</span>
-                  </p>
+                  <p class="eyebrow">SS26 · NEO-STREETWEAR 3D STUDIO</p>
                   <h1 class="editorial-title mt-5">
-                    Phong cách<br />bắt đầu từ sự<br /><span class="italic text-accent">tinh giản.</span>
+                    Chạm chiều sâu.<br />Xoay chất riêng<br /><span class="text-accent">không giới hạn.</span>
                   </h1>
-                  <p class="mt-6 max-w-xl text-base leading-relaxed text-muted">
-                    Tủ đồ hiện đại được xây dựng từ những lựa chọn có chủ đích. Khám phá
-                    phom dáng chuẩn mực, chất liệu tuyển chọn và cảm hứng thời trang đồng
-                    hành cùng bạn mỗi ngày.
+                  <p class="mt-5 max-w-xl text-base leading-relaxed text-muted">
+                    Đập tan trải nghiệm mua sắm 2D phẳng lặng. Tương tác mô hình 3D thời gian thực, soi từng đường cắt, nếp vải và phom dáng trước khi lên đồ.
                   </p>
-                  <div class="mt-8 flex flex-wrap items-center gap-3">
-                    <a href="/san-pham" class="inline-flex h-12 items-center gap-2.5 rounded-control bg-ink px-6 text-sm font-semibold text-white">
-                      <span>Khám phá bộ sưu tập</span>
+                  <div class="mt-7 flex flex-wrap items-center gap-3">
+                    <a href="/san-pham" class="inline-flex h-12 items-center gap-2.5 rounded-pill bg-surface-dark px-6 text-sm font-semibold text-white">
+                      <span>Vào 3D Showroom</span>
                     </a>
-                    <a href="/#about" class="inline-flex h-12 items-center gap-2 rounded-control border border-line-strong bg-surface px-6 text-sm font-medium text-ink">
-                      <span>Câu chuyện thương hiệu</span>
+                    <a href="/#bento-dna" class="inline-flex h-12 items-center gap-2 rounded-pill border border-line-strong bg-surface px-6 text-sm font-semibold text-ink">
+                      <span>Khám phá công nghệ</span>
                     </a>
-                  </div>
-                  <div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-6 text-xs font-medium text-muted">
-                    <span class="inline-flex items-center gap-2">Chất liệu tuyển chọn</span>
-                    <span class="inline-flex items-center gap-2">Giao hàng toàn quốc</span>
                   </div>
                 </div>
-                <div class="mx-auto w-full max-w-md lg:max-w-none">
-                  <div class="relative rounded-card border border-line bg-paper-dark p-6 shadow-elevated sm:p-8">
-                    <div class="flex items-center justify-between border-b border-line pb-4 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-                      <span>FS — EDITION 2026</span>
-                      <span>01 / 03</span>
-                    </div>
-                    <div class="relative my-8 flex aspect-square flex-col items-center justify-center rounded-control border border-line bg-surface px-6 text-center shadow-card">
-                      <span class="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">Atelier Study</span>
-                      <p aria-hidden="true" class="mt-3 font-display text-[clamp(5.5rem,12vw,8.5rem)] font-semibold leading-none tracking-tight text-ink-strong">
-                        F<span class="text-accent">.</span>
-                      </p>
-                      <p class="mt-4 max-w-[240px] text-xs leading-relaxed text-muted">
-                        Tối giản đường nét, tập trung vào tỷ lệ và trải nghiệm mặc thoải mái suốt cả ngày.
-                      </p>
-                    </div>
-                    <div class="flex items-end justify-between border-t border-line pt-4">
-                      <div>
-                        <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Triết lý thiết kế</p>
-                        <p class="mt-1 font-display text-lg font-semibold text-ink-strong">Less, but considered.</p>
-                      </div>
-                      <a href="/san-pham" class="inline-flex h-9 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink">
-                        <span>Xem ngay</span>
-                      </a>
+                <div class="w-full">
+                  <div class="bento-dark relative min-h-[420px] p-6 sm:min-h-[480px]">
+                    <div class="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-white/70">
+                      <span>STAGE // 360° GLB</span>
+                      <span class="rounded-pill bg-lime px-2.5 py-0.5 text-[10px] font-semibold text-ink">INTERACTIVE</span>
                     </div>
                   </div>
                 </div>

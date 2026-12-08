@@ -66,14 +66,14 @@ export default function CheckoutPage() {
   const khoaIdempotentRef = useRef(null);
 
   useEffect(() => {
-    let componentConTonTai = true;
+    const state = { alive: true };
 
     async function taiDuLieuCheckout() {
       setDangTaiTrang(true);
       setLoi("");
       try {
         const ketQua = await Promise.all([layDanhSachDiaChi(), taiGioHang()]);
-        if (!componentConTonTai) return;
+        if (!state.alive) return;
 
         const diaChis = ketQua[0] || [];
         setDanhSachDiaChi(diaChis);
@@ -82,17 +82,17 @@ export default function CheckoutPage() {
         const diaChiDauTien = diaChiMacDinh || diaChis[0];
         setDiaChiDuocChon(diaChiDauTien?.id || "");
       } catch (error) {
-        if (componentConTonTai) {
+        if (state.alive) {
           setLoi(layThongBaoLoi(error));
         }
       } finally {
-        if (componentConTonTai) setDangTaiTrang(false);
+        if (state.alive) setDangTaiTrang(false);
       }
     }
 
     taiDuLieuCheckout();
     return () => {
-      componentConTonTai = false;
+      state.alive = false;
     };
   }, [taiGioHang]);
 
@@ -222,7 +222,7 @@ export default function CheckoutPage() {
           action={
             <Link
               to={tatCaSanPhamGio.length > 0 ? "/gio-hang" : "/san-pham"}
-              className="inline-flex h-11 items-center rounded-control bg-ink px-6 text-sm font-medium text-white hover:bg-primary-hover"
+              className="fs-tactile inline-flex h-11 items-center rounded-pill bg-surface-dark px-6 text-sm font-bold text-white hover:bg-primary-hover"
             >
               {tatCaSanPhamGio.length > 0
                 ? "Quay lại giỏ hàng"
@@ -235,12 +235,11 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="bg-paper py-10 md:py-14">
+    <div className="bg-paper py-8 md:py-12">
       <div className="container-shell">
-        {/* BREADCRUMB */}
         <nav
           aria-label="Đường dẫn"
-          className="mb-6 flex items-center gap-2 text-xs text-muted"
+          className="mb-5 flex items-center gap-2 font-mono text-xs text-muted"
         >
           <Link to="/" className="transition-colors hover:text-ink">
             Trang chủ
@@ -250,16 +249,18 @@ export default function CheckoutPage() {
             Giỏ hàng
           </Link>
           <span aria-hidden="true">/</span>
-          <span className="font-medium text-ink">Thanh toán</span>
+          <span className="font-semibold text-ink">Thanh toán</span>
         </nav>
 
-        {/* TITLE */}
         <div className="mb-8 border-b border-line pb-6">
-          <p className="eyebrow">Thanh toán an toàn</p>
-          <h1 className="section-heading mt-2">Xác nhận đơn hàng</h1>
+          <p className="eyebrow">SECURE CHECKOUT</p>
+          <h1 className="section-heading mt-3">Xác nhận đặt hàng</h1>
           <p className="mt-2 text-sm text-muted">
-            Kiểm tra địa chỉ nhận hàng và {sanPhamDatHang.length} mục sản phẩm bạn
-            đã chọn trước khi đặt hàng.
+            Kiểm tra địa chỉ nhận hàng và{" "}
+            <strong className="font-semibold text-ink">
+              {sanPhamDatHang.length} mục sản phẩm
+            </strong>{" "}
+            trước khi hoàn tất đơn.
           </p>
         </div>
 
@@ -274,28 +275,30 @@ export default function CheckoutPage() {
 
         <form
           onSubmit={xuLyDatHang}
-          className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]"
+          className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_390px]"
         >
           {/* LEFT COLUMN */}
-          <section className="space-y-8">
+          <section className="space-y-6">
             {/* ADDRESSES */}
-            <div className="surface-card p-6 sm:p-7">
+            <div className="bento-card p-6 sm:p-7">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2 font-display text-2xl font-semibold text-ink-strong">
-                  <MapPin size={20} className="text-accent" aria-hidden="true" />
+                <h2 className="flex items-center gap-2.5 font-display text-2xl font-bold text-ink-strong">
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent-soft text-accent">
+                    <MapPin size={18} aria-hidden="true" />
+                  </span>
                   <span>Địa chỉ giao hàng</span>
                 </h2>
                 <Link
                   to="/dia-chi"
-                  className="text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent-dark"
+                  className="text-xs font-bold text-cobalt underline underline-offset-4 hover:text-cobalt-dark"
                 >
-                  Quản lý địa chỉ
+                  Quản lý sổ địa chỉ
                 </Link>
               </div>
 
               {danhSachDiaChi.length === 0 ? (
-                <div className="rounded-control border border-dashed border-line-strong bg-paper-dark/50 p-8 text-center">
-                  <h3 className="text-sm font-semibold text-ink-strong">
+                <div className="rounded-2xl border border-dashed border-line-strong bg-surface-muted/70 p-8 text-center">
+                  <h3 className="font-display text-base font-bold text-ink-strong">
                     Bạn chưa có địa chỉ giao hàng
                   </h3>
                   <p className="mt-1.5 text-sm text-muted">
@@ -303,7 +306,7 @@ export default function CheckoutPage() {
                   </p>
                   <Link
                     to="/dia-chi"
-                    className="mt-5 inline-flex h-10 items-center rounded-control bg-ink px-5 text-xs font-semibold text-white hover:bg-primary-hover"
+                    className="fs-tactile mt-5 inline-flex h-10 items-center rounded-pill bg-surface-dark px-5 text-xs font-bold text-white hover:bg-primary-hover"
                   >
                     Thêm địa chỉ mới
                   </Link>
@@ -315,9 +318,9 @@ export default function CheckoutPage() {
                     return (
                       <label
                         key={diaChi.id}
-                        className={`block cursor-pointer rounded-control border p-4 transition-colors sm:p-5 ${
+                        className={`block cursor-pointer rounded-2xl border-2 p-4 transition-colors sm:p-5 ${
                           dangChon
-                            ? "border-ink bg-paper-dark/60"
+                            ? "border-surface-dark bg-surface-muted/60 shadow-subtle"
                             : "border-line bg-surface hover:border-line-strong"
                         }`}
                       >
@@ -332,16 +335,16 @@ export default function CheckoutPage() {
                           />
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-semibold text-ink-strong">
+                              <span className="font-display text-sm font-bold text-ink-strong">
                                 {diaChi.tenNguoiNhan}
                               </span>
-                              <span className="text-xs text-muted">
+                              <span className="font-mono text-xs text-muted">
                                 · {diaChi.soDienThoai}
                               </span>
                               {diaChi.laMacDinh && (
                                 <StatusBadge
                                   label="Mặc định"
-                                  tone="accent"
+                                  tone="cobalt"
                                   showDot={false}
                                 />
                               )}
@@ -360,20 +363,20 @@ export default function CheckoutPage() {
               )}
 
               {diaChiHienTai && (
-                <div className="mt-4 rounded-control border-l-2 border-accent bg-paper-dark/60 px-4 py-3 text-xs text-ink-secondary">
-                  <span className="font-semibold text-ink">Giao đến: </span>
+                <div className="mt-4 rounded-xl border-l-4 border-cobalt bg-cobalt-soft/60 px-4 py-3 text-xs text-ink-secondary">
+                  <span className="font-bold text-ink">Giao đến: </span>
                   {diaChiHienTai.tenNguoiNhan} ({diaChiHienTai.soDienThoai})
                 </div>
               )}
             </div>
 
             {/* NOTE */}
-            <div className="surface-card p-6 sm:p-7">
+            <div className="bento-card p-6 sm:p-7">
               <label
                 htmlFor="ghiChuKhachHang"
-                className="mb-2 block text-sm font-semibold text-ink-strong"
+                className="mb-2 block font-display text-base font-bold text-ink-strong"
               >
-                Ghi chú đơn hàng (không bắt buộc)
+                Ghi chú đơn hàng (tùy chọn)
               </label>
               <textarea
                 id="ghiChuKhachHang"
@@ -381,26 +384,28 @@ export default function CheckoutPage() {
                 maxLength={1000}
                 value={ghiChuKhachHang}
                 onChange={(event) => setGhiChuKhachHang(event.target.value)}
-                placeholder="Ví dụ: Giao hàng giờ hành chính, gọi trước khi giao..."
+                placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi giao..."
                 className="field-control resize-none"
               />
-              <p className="mt-1.5 text-right text-xs text-muted-light tabular-nums">
+              <p className="mt-1.5 text-right font-mono text-xs text-muted-light tabular-nums">
                 {ghiChuKhachHang.length}/1000
               </p>
             </div>
 
             {/* PAYMENT METHOD */}
-            <div className="surface-card p-6 sm:p-7">
-              <h2 className="mb-4 flex items-center gap-2 font-display text-2xl font-semibold text-ink-strong">
-                <CreditCard size={20} className="text-accent" aria-hidden="true" />
+            <div className="bento-card p-6 sm:p-7">
+              <h2 className="mb-5 flex items-center gap-2.5 font-display text-2xl font-bold text-ink-strong">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-cobalt-soft text-cobalt">
+                  <CreditCard size={18} aria-hidden="true" />
+                </span>
                 <span>Phương thức thanh toán</span>
               </h2>
               <div className="space-y-3">
                 <label
                   htmlFor="payment-cod"
-                  className={`block cursor-pointer rounded-control border p-4 transition-colors sm:p-5 ${
+                  className={`block cursor-pointer rounded-2xl border-2 p-4 transition-colors sm:p-5 ${
                     phuongThucThanhToan === "cod"
-                      ? "border-ink bg-paper-dark/60"
+                      ? "border-surface-dark bg-surface-muted/60 shadow-subtle"
                       : "border-line bg-surface hover:border-line-strong"
                   }`}
                 >
@@ -421,13 +426,13 @@ export default function CheckoutPage() {
                           className="text-ink-secondary"
                           aria-hidden="true"
                         />
-                        <span className="text-sm font-semibold text-ink-strong">
+                        <span className="font-display text-sm font-bold text-ink-strong">
                           Thanh toán khi nhận hàng (COD)
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-muted">
-                        Thanh toán tiền mặt trực tiếp cho nhân viên giao hàng khi
-                        nhận được kiện hàng.
+                        Thanh toán tiền mặt trực tiếp cho nhân viên vận chuyển
+                        khi nhận kiện hàng.
                       </p>
                     </div>
                   </div>
@@ -435,9 +440,9 @@ export default function CheckoutPage() {
 
                 <label
                   htmlFor="payment-vietqr"
-                  className={`block cursor-pointer rounded-control border p-4 transition-colors sm:p-5 ${
+                  className={`block cursor-pointer rounded-2xl border-2 p-4 transition-colors sm:p-5 ${
                     phuongThucThanhToan === "chuyen_khoan"
-                      ? "border-ink bg-paper-dark/60"
+                      ? "border-cobalt bg-cobalt-soft/45 shadow-subtle"
                       : "border-line bg-surface hover:border-line-strong"
                   }`}
                 >
@@ -449,20 +454,20 @@ export default function CheckoutPage() {
                       value="chuyen_khoan"
                       checked={phuongThucThanhToan === "chuyen_khoan"}
                       onChange={() => xuLyChonPhuongThuc("chuyen_khoan")}
-                      className="mt-1 h-4 w-4 accent-ink"
+                      className="mt-1 h-4 w-4 accent-cobalt"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <QrCode
                           size={17}
-                          className="text-accent"
+                          className="text-cobalt"
                           aria-hidden="true"
                         />
-                        <span className="text-sm font-semibold text-ink-strong">
+                        <span className="font-display text-sm font-bold text-ink-strong">
                           Chuyển khoản ngân hàng (VietQR)
                         </span>
-                        <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent-dark">
-                          Vietcombank
+                        <span className="rounded-pill bg-cobalt px-2.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                          VIETCOMBANK
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-muted">
@@ -477,16 +482,16 @@ export default function CheckoutPage() {
           </section>
 
           {/* ORDER SUMMARY */}
-          <aside className="surface-card p-6 sm:p-7 lg:sticky lg:top-28">
-            <p className="eyebrow">Tóm tắt đơn hàng</p>
-            <h2 className="mt-2 font-display text-2xl font-semibold text-ink-strong">
+          <aside className="bento-card p-6 sm:p-7 lg:sticky lg:top-28">
+            <p className="eyebrow">ORDER SUMMARY</p>
+            <h2 className="mt-3 font-display text-2xl font-bold text-ink-strong">
               Đơn hàng của bạn
             </h2>
 
-            <div className="mt-5 max-h-[340px] space-y-4 overflow-y-auto border-b border-line pb-5 pr-1">
+            <div className="mt-5 max-h-[340px] space-y-4 overflow-y-auto border-b border-line pr-1 pb-5">
               {sanPhamDatHang.map((item) => (
                 <div key={item.id} className="flex gap-3.5">
-                  <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-control border border-line bg-paper-dark">
+                  <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-muted">
                     {item.duongDanAnh && (
                       <img
                         src={item.duongDanAnh}
@@ -496,13 +501,13 @@ export default function CheckoutPage() {
                         className="h-full w-full object-cover"
                       />
                     )}
-                    <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-semibold text-white tabular-nums">
+                    <span className="absolute top-1 right-1 flex h-5 min-w-5 items-center justify-center rounded-pill bg-surface-dark px-1 font-mono text-[10px] font-bold text-lime tabular-nums">
                       {item.soLuong}
                     </span>
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-medium text-ink-strong">
+                    <p className="line-clamp-2 font-display text-sm font-bold text-ink-strong">
                       {item.tenSanPham}
                     </p>
                     <p className="mt-0.5 text-xs text-muted">
@@ -511,13 +516,13 @@ export default function CheckoutPage() {
                     {(!item.conTheMua ||
                       item.soLuongTon <= 0 ||
                       item.soLuong > item.soLuongTon) && (
-                      <span className="mt-1 inline-block rounded-full bg-paper-dark px-2 py-0.5 text-[11px] font-medium text-muted">
+                      <span className="mt-1 inline-block rounded-pill bg-danger-bg px-2 py-0.5 text-[11px] font-semibold text-danger">
                         {item.soLuongTon <= 0
                           ? "Tạm hết hàng"
-                          : "Cần cập nhật lại số lượng"}
+                          : "Cần cập nhật số lượng"}
                       </span>
                     )}
-                    <p className="mt-1.5 text-sm font-semibold text-ink tabular-nums">
+                    <p className="mt-1.5 font-mono text-sm font-bold text-ink tabular-nums">
                       {dinhDangTienVietNam(item.thanhTien)}
                     </p>
                   </div>
@@ -528,35 +533,37 @@ export default function CheckoutPage() {
             <div className="mt-5 space-y-3 border-b border-line pb-5 text-sm">
               <div className="flex justify-between gap-4">
                 <span className="text-muted">Số lượng sản phẩm</span>
-                <span className="font-medium text-ink tabular-nums">
+                <span className="font-mono font-bold text-ink tabular-nums">
                   {tongSoLuongDat}
                 </span>
               </div>
               <div className="flex justify-between gap-4">
                 <span className="text-muted">Tiền hàng</span>
-                <span className="font-medium text-ink tabular-nums">
+                <span className="font-mono font-bold text-ink tabular-nums">
                   {dinhDangTienVietNam(tongTienDat)}
                 </span>
               </div>
               <div className="flex justify-between gap-4">
                 <span className="text-muted">Phí vận chuyển</span>
-                <span className="text-muted">Tính khi xác nhận đơn</span>
+                <span className="text-xs font-medium text-muted">
+                  Tính khi xác nhận đơn
+                </span>
               </div>
             </div>
 
             <div className="flex items-baseline justify-between gap-4 py-5">
-              <span className="text-sm font-semibold text-ink">Tạm tính</span>
-              <span className="text-xl font-bold text-ink-strong tabular-nums">
+              <span className="text-sm font-bold text-ink">Tạm tính</span>
+              <span className="font-mono text-2xl font-bold text-accent tabular-nums">
                 {dinhDangTienVietNam(tongTienDat)}
               </span>
             </div>
 
             {coSanPhamKhongTheMua && (
-              <p className="mb-3 rounded-control bg-paper-dark/60 px-3.5 py-2.5 text-xs text-muted">
+              <p className="mb-3 rounded-xl bg-danger-bg px-3.5 py-2.5 text-xs text-danger">
                 Một số sản phẩm đã thay đổi trạng thái khả dụng.{" "}
                 <Link
                   to="/gio-hang"
-                  className="font-semibold text-ink underline underline-offset-4"
+                  className="font-bold underline underline-offset-4"
                 >
                   Cập nhật tại giỏ hàng
                 </Link>
@@ -573,7 +580,7 @@ export default function CheckoutPage() {
                 !diaChiDuocChon ||
                 coSanPhamKhongTheMua
               }
-              className="w-full"
+              className="w-full !rounded-pill"
             >
               {dangDatHang
                 ? "Đang tạo đơn hàng..."
@@ -588,7 +595,7 @@ export default function CheckoutPage() {
 
             <Link
               to="/gio-hang"
-              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-ink"
+              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 text-xs font-bold text-muted transition-colors hover:text-ink"
             >
               <ArrowLeft size={14} aria-hidden="true" />
               <span>Quay lại giỏ hàng</span>

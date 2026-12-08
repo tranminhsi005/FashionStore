@@ -17,11 +17,11 @@ export default function Pagination({
       aria-label="Phân trang"
       className={`flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm ${className}`}
     >
-      <p className="text-xs text-muted tabular-nums">
-        Trang <strong className="font-semibold text-ink">{trang}</strong> /{" "}
+      <p className="font-mono text-xs text-muted tabular-nums">
+        TRANG <strong className="font-semibold text-ink">{trang}</strong> /{" "}
         <strong className="font-semibold text-ink">{tongSoTrang}</strong>
         {typeof tongSoBanGhi === "number" && (
-          <span> · {tongSoBanGhi.toLocaleString("vi-VN")} mục</span>
+          <span> · {tongSoBanGhi.toLocaleString("vi-VN")} MỤC</span>
         )}
       </p>
 
@@ -30,7 +30,7 @@ export default function Pagination({
           type="button"
           disabled={!canPrev}
           onClick={() => canPrev && onChangeTrang(trang - 1)}
-          className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-xs font-medium text-ink transition-colors hover:border-ink hover:bg-paper-dark disabled:opacity-40"
+          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink hover:border-ink hover:bg-surface-muted disabled:opacity-40"
         >
           <ChevronLeft size={15} aria-hidden="true" />
           <span>Trước</span>
@@ -40,7 +40,7 @@ export default function Pagination({
           type="button"
           disabled={!canNext}
           onClick={() => canNext && onChangeTrang(trang + 1)}
-          className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-xs font-medium text-ink transition-colors hover:border-ink hover:bg-paper-dark disabled:opacity-40"
+          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink hover:border-ink hover:bg-surface-muted disabled:opacity-40"
         >
           <span>Sau</span>
           <ChevronRight size={15} aria-hidden="true" />

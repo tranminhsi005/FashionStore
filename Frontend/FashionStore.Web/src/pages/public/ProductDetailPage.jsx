@@ -8,6 +8,7 @@ import {
   Plus,
   ShoppingBag,
   ImageOff,
+  Sparkles,
 } from "lucide-react";
 import { Tilt3DCard } from "../../components/ui";
 import { layChiTietSanPham } from "../../services/productService";
@@ -67,7 +68,7 @@ export default function ProductDetailPage() {
   }, []);
 
   useEffect(() => {
-    let componentConTonTai = true;
+    const state = { alive: true };
 
     async function taiChiTiet() {
       setDangTai(true);
@@ -83,7 +84,7 @@ export default function ProductDetailPage() {
 
       try {
         const ketQua = await layChiTietSanPham(slug);
-        if (!componentConTonTai) return;
+        if (!state.alive) return;
 
         setSanPham(ketQua);
         const { danhSachAnh2D, danhSachMoHinh3D } = tachMediaSanPham(
@@ -103,17 +104,17 @@ export default function ProductDetailPage() {
         setKichCoId(bienTheMacDinh?.kichCoId || null);
         setMauSacId(bienTheMacDinh?.mauSacId || null);
       } catch (error) {
-        if (componentConTonTai) {
+        if (state.alive) {
           setLoi(layThongBaoLoi(error));
         }
       } finally {
-        if (componentConTonTai) setDangTai(false);
+        if (state.alive) setDangTai(false);
       }
     }
 
     taiChiTiet();
     return () => {
-      componentConTonTai = false;
+      state.alive = false;
     };
   }, [slug, prefer3D]);
 
@@ -250,9 +251,9 @@ export default function ProductDetailPage() {
           <div className="mb-8 flex items-center gap-2">
             <Skeleton variant="text" className="!h-4 w-56" />
           </div>
-          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-14">
-            <div className="aspect-[4/5] w-full animate-pulse rounded-card border border-line bg-surface-subtle" />
-            <div className="surface-card min-h-[580px] space-y-5 p-6 sm:p-8">
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-12">
+            <div className="aspect-[4/5] w-full animate-pulse rounded-bento border border-line bg-surface-subtle" />
+            <div className="bento-card min-h-[580px] space-y-5 p-6 sm:p-8">
               <Skeleton variant="text" className="!h-3 w-28" />
               <Skeleton variant="title" className="!h-9 w-4/5" />
               <Skeleton variant="text" className="!h-8 w-44" />
@@ -261,7 +262,7 @@ export default function ProductDetailPage() {
               <Skeleton variant="text" className="!h-12 w-full" />
             </div>
           </div>
-          <div className="surface-card mt-14 min-h-[180px] space-y-4 p-6 sm:p-8">
+          <div className="bento-card mt-12 min-h-[180px] space-y-4 p-6 sm:p-8">
             <Skeleton variant="text" className="!h-3 w-32" />
             <Skeleton variant="title" className="!h-7 w-52" />
             <Skeleton variant="text" count={3} />
@@ -274,9 +275,9 @@ export default function ProductDetailPage() {
   if (loi || !sanPhamHienThi) {
     return (
       <div className="container-shell min-h-[65vh] py-20">
-        <div className="surface-card mx-auto max-w-lg px-8 py-14 text-center">
-          <p className="eyebrow justify-center">Không tìm thấy sản phẩm</p>
-          <h1 className="mt-3 font-display text-3xl font-semibold text-ink-strong">
+        <div className="bento-card fs-studio-grid mx-auto max-w-lg px-8 py-14 text-center">
+          <p className="eyebrow justify-center">404 // PRODUCT NOT FOUND</p>
+          <h1 className="mt-4 font-display text-3xl font-bold text-ink-strong">
             Sản phẩm không tồn tại
           </h1>
           <p className="mt-3 text-sm text-muted">
@@ -285,9 +286,9 @@ export default function ProductDetailPage() {
           <div className="mt-7">
             <Link
               to="/san-pham"
-              className="inline-flex h-11 items-center rounded-control bg-ink px-6 text-sm font-medium text-white hover:bg-primary-hover"
+              className="fs-tactile inline-flex h-11 items-center rounded-pill bg-surface-dark px-6 text-sm font-bold text-white hover:bg-primary-hover"
             >
-              Quay lại cửa hàng
+              Quay lại 3D Showroom
             </Link>
           </div>
         </div>
@@ -315,73 +316,73 @@ export default function ProductDetailPage() {
       : "";
 
   return (
-    <div className="bg-paper py-10 md:py-14">
+    <div className="bg-paper py-8 md:py-12">
       <div className="container-shell">
         {/* BREADCRUMB */}
         <nav
           aria-label="Đường dẫn"
-          className="mb-8 flex flex-wrap items-center gap-2 text-xs text-muted"
+          className="mb-6 flex flex-wrap items-center gap-2 font-mono text-xs text-muted"
         >
           <Link to="/" className="transition-colors hover:text-ink">
             Trang chủ
           </Link>
           <span aria-hidden="true">/</span>
           <Link to="/san-pham" className="transition-colors hover:text-ink">
-            Sản phẩm
+            3D Showroom
           </Link>
           <span aria-hidden="true">/</span>
-          <span className="font-medium text-ink">{sanPhamHienThi.ten}</span>
+          <span className="font-semibold text-ink">{sanPhamHienThi.ten}</span>
         </nav>
 
-        {/* PRODUCT GRID (no overflow-hidden so lg:sticky works properly) */}
-        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-14">
-          {/* GALLERY */}
+        {/* PRODUCT SPLIT STAGE */}
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
+          {/* GALLERY / 3D STUDIO STAGE */}
           <section aria-label="Hình ảnh và mô hình 3D sản phẩm">
             <div className="relative">
               {coMoHinh3D && (
                 <div
                   role="group"
                   aria-label="Chế độ xem sản phẩm"
-                  className="absolute right-3.5 top-3.5 z-20 inline-flex items-center gap-1 rounded-full border border-line bg-white/92 p-1 shadow-subtle backdrop-blur-sm"
+                  className="absolute top-4 right-4 z-20 inline-flex items-center gap-1 rounded-pill border border-line bg-white/92 p-1 shadow-subtle backdrop-blur-md"
                 >
                   <button
                     type="button"
                     disabled={danhSachAnh2D.length === 0}
                     aria-pressed={cheDoXem === "2d"}
                     onClick={() => setCheDoXem("2d")}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`fs-tactile inline-flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 font-mono text-xs font-bold uppercase disabled:cursor-not-allowed disabled:opacity-40 ${
                       cheDoXem === "2d"
-                        ? "bg-ink text-white"
+                        ? "bg-surface-dark text-white"
                         : "text-ink-secondary hover:text-ink"
                     }`}
                   >
                     <ImageIcon size={13} aria-hidden="true" />
-                    Ảnh 2D
+                    2D
                   </button>
                   <button
                     type="button"
                     aria-pressed={cheDoXem === "3d"}
                     onClick={() => setCheDoXem("3d")}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`fs-tactile inline-flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 font-mono text-xs font-bold uppercase ${
                       cheDoXem === "3d"
-                        ? "bg-ink text-white"
+                        ? "bg-cobalt text-white shadow-glow-cobalt"
                         : "text-ink-secondary hover:text-ink"
                     }`}
                   >
                     <Box size={13} aria-hidden="true" />
-                    Xem 3D
+                    3D 360°
                   </button>
                 </div>
               )}
 
               {dangXem3D ? (
-                <div className="relative aspect-[4/5] overflow-hidden rounded-card border border-line bg-paper-dark shadow-card">
+                <div className="relative aspect-[4/5] overflow-hidden rounded-bento border border-line bg-surface-muted shadow-bento">
                   <Suspense
                     fallback={
-                      <div className="flex h-full flex-col items-center justify-center bg-paper-dark p-6 text-center">
-                        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-ink" />
-                        <p className="mt-3 text-xs font-semibold text-ink">
-                          Đang khởi tạo trình xem 3D...
+                      <div className="fs-studio-grid flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
+                        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
+                        <p className="mt-3 font-mono text-xs font-semibold uppercase tracking-wider text-ink">
+                          ĐANG KHỞI TẠO STUDIO 3D...
                         </p>
                       </div>
                     }
@@ -399,8 +400,8 @@ export default function ProductDetailPage() {
                   </Suspense>
                 </div>
               ) : (
-                <Tilt3DCard maxTilt={4} glare={false} className="rounded-card">
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-card border border-line bg-paper-dark shadow-card">
+                <Tilt3DCard maxTilt={4} glare={false} className="rounded-bento">
+                  <div className="fs-studio-grid relative aspect-[4/5] overflow-hidden rounded-bento border border-line bg-surface-muted shadow-bento">
                     {anhChinhHienThi ? (
                       <img
                         src={anhChinhHienThi}
@@ -419,7 +420,7 @@ export default function ProductDetailPage() {
                           strokeWidth={1.4}
                           aria-hidden="true"
                         />
-                        <span className="text-sm">
+                        <span className="font-mono text-xs uppercase">
                           Chưa có hình ảnh sản phẩm
                         </span>
                       </div>
@@ -444,10 +445,10 @@ export default function ProductDetailPage() {
                         setAnhDangChon(anh.duongDanAnh);
                         setCheDoXem("2d");
                       }}
-                      className={`aspect-[3/4] overflow-hidden rounded-control border-2 bg-paper-dark transition-all ${
+                      className={`fs-tactile aspect-[3/4] overflow-hidden rounded-2xl border-2 bg-surface-muted ${
                         dangChon
-                          ? "border-ink"
-                          : "border-transparent opacity-70 hover:opacity-100"
+                          ? "border-surface-dark shadow-card"
+                          : "border-line opacity-70 hover:opacity-100"
                       }`}
                     >
                       <img
@@ -479,17 +480,21 @@ export default function ProductDetailPage() {
                         setMoHinh3DDangChon(model.duongDanAnh);
                         setCheDoXem("3d");
                       }}
-                      className={`relative flex aspect-[3/4] flex-col items-center justify-center gap-1.5 overflow-hidden rounded-control border-2 bg-gradient-to-b from-white to-paper-dark px-2 text-center transition-all ${
+                      className={`fs-tactile relative flex aspect-[3/4] flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl border-2 px-2 text-center ${
                         dangChon
-                          ? "border-ink text-ink shadow-subtle"
-                          : "border-line text-ink-secondary opacity-80 hover:border-line-strong hover:opacity-100"
+                          ? "border-cobalt bg-surface-dark text-lime shadow-glow-cobalt"
+                          : "border-line bg-surface text-ink-secondary hover:border-cobalt hover:text-cobalt"
                       }`}
                     >
-                      <Box size={22} strokeWidth={1.6} aria-hidden="true" />
-                      <span className="text-[11px] font-bold uppercase tracking-wider">
-                        3D
+                      <Box size={22} strokeWidth={1.8} aria-hidden="true" />
+                      <span className="font-mono text-[11px] font-bold uppercase tracking-wider">
+                        3D GLB
                       </span>
-                      <span className="line-clamp-1 text-[10px] text-muted">
+                      <span
+                        className={`line-clamp-1 text-[10px] ${
+                          dangChon ? "text-white/75" : "text-muted"
+                        }`}
+                      >
                         {model.moTaAnh || "Xoay 360°"}
                       </span>
                     </button>
@@ -499,52 +504,81 @@ export default function ProductDetailPage() {
             )}
           </section>
 
-          {/* DETAILS PANEL */}
+          {/* STICKY BENTO BUY BOX */}
           <section
             aria-label="Thông tin mua hàng"
-            className="surface-card min-h-[580px] p-6 sm:p-8 lg:sticky lg:top-28"
+            className="bento-card min-h-[560px] p-6 sm:p-8 lg:sticky lg:top-28"
           >
-            <p className="eyebrow">{sanPhamHienThi.tenThuongHieu || "FashionStore"}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="eyebrow">
+                {sanPhamHienThi.tenThuongHieu || "FASHION3D"}
+              </p>
+              <div className="flex items-center gap-1.5">
+                {coMoHinh3D && (
+                  <StatusBadge label="3D Studio" tone="cobalt" showDot={false} />
+                )}
+                {sanPhamHienThi.noiBat && (
+                  <span className="inline-flex items-center gap-1 rounded-pill bg-lime px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-ink">
+                    <Sparkles size={10} aria-hidden="true" />
+                    HOT DROP
+                  </span>
+                )}
+              </div>
+            </div>
 
-            <h1 className="mt-2 font-display text-3xl font-semibold leading-tight text-ink-strong sm:text-4xl">
+            <h1 className="mt-3 font-display text-3xl font-bold leading-tight tracking-tight text-ink-strong sm:text-4xl">
               {sanPhamHienThi.ten}
             </h1>
 
             {sanPhamHienThi.tenDanhMuc && (
-              <p className="mt-2 text-xs text-muted">
-                Danh mục:{" "}
-                <span className="font-medium text-ink">{sanPhamHienThi.tenDanhMuc}</span>
+              <p className="mt-2 font-mono text-xs text-muted">
+                DANH MỤC:{" "}
+                <span className="font-semibold text-ink">
+                  {sanPhamHienThi.tenDanhMuc}
+                </span>
               </p>
             )}
 
             {/* PRICE */}
-            <div className="mt-6 flex flex-wrap items-baseline gap-3 border-y border-line py-5">
-              <p className="text-2xl font-bold text-ink-strong tabular-nums sm:text-3xl">
-                {hienThiGia}
-              </p>
-              {bienTheDangChon?.giaNiemYet &&
-                bienTheDangChon.giaNiemYet > bienTheDangChon.giaBan && (
-                  <p className="text-sm text-muted-light line-through tabular-nums">
-                    {dinhDangTienVietNam(bienTheDangChon.giaNiemYet)}
-                  </p>
-                )}
+            <div className="mt-5 flex flex-wrap items-baseline justify-between gap-3 border-y border-line py-5">
+              <div className="flex flex-wrap items-baseline gap-3">
+                <p className="font-mono text-2xl font-bold text-ink-strong tabular-nums sm:text-3xl">
+                  {hienThiGia}
+                </p>
+                {bienTheDangChon?.giaNiemYet &&
+                  bienTheDangChon.giaNiemYet > bienTheDangChon.giaBan && (
+                    <p className="font-mono text-sm text-muted-light line-through tabular-nums">
+                      {dinhDangTienVietNam(bienTheDangChon.giaNiemYet)}
+                    </p>
+                  )}
+              </div>
+
+              {bienTheDangChon ? (
+                bienTheDangChon.conHang ? (
+                  <StatusBadge label="Còn hàng" tone="success" />
+                ) : (
+                  <StatusBadge label="Hết hàng" tone="danger" />
+                )
+              ) : (
+                <StatusBadge label="Chọn phân loại" tone="warning" />
+              )}
             </div>
 
             {/* META */}
-            <div className="mt-5 grid grid-cols-2 gap-4 rounded-control border border-line bg-paper-dark/60 p-4 text-sm">
+            <div className="mt-5 grid grid-cols-2 gap-4 rounded-2xl border border-line bg-surface-muted/80 p-4 text-sm">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
                   Chất liệu
                 </p>
-                <p className="mt-1 font-medium text-ink">
+                <p className="mt-1 font-semibold text-ink">
                   {sanPhamHienThi.chatLieu || "Đang cập nhật"}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
                   Đối tượng
                 </p>
-                <p className="mt-1 font-medium text-ink">
+                <p className="mt-1 font-semibold text-ink">
                   {sanPhamHienThi.doiTuong || "Đang cập nhật"}
                 </p>
               </div>
@@ -553,7 +587,7 @@ export default function ProductDetailPage() {
             {/* SIZE */}
             {kichCos.length > 0 && (
               <div className="mt-6">
-                <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+                <p className="mb-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
                   Kích cỡ
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -566,9 +600,9 @@ export default function ProductDetailPage() {
                         disabled={!kichCo.conHang}
                         aria-pressed={dangChon}
                         onClick={() => chonKichCo(kichCo.id)}
-                        className={`min-w-12 rounded-control border px-4 py-2.5 text-xs font-semibold transition-colors disabled:opacity-35 ${
+                        className={`fs-tactile min-w-12 rounded-control border px-4 py-2.5 font-mono text-xs font-bold disabled:opacity-35 ${
                           dangChon
-                            ? "border-ink bg-ink text-white"
+                            ? "border-surface-dark bg-surface-dark text-white shadow-subtle"
                             : "border-line-strong bg-surface text-ink hover:border-ink"
                         }`}
                       >
@@ -583,10 +617,10 @@ export default function ProductDetailPage() {
             {/* COLOR */}
             {mauSacs.length > 0 && (
               <div className="mt-6">
-                <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+                <p className="mb-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
                   Màu sắc
                   {tenMauDangChon && (
-                    <span className="ml-2 font-normal normal-case text-muted">
+                    <span className="ml-2 font-body font-medium normal-case text-muted">
                       — {tenMauDangChon}
                     </span>
                   )}
@@ -603,9 +637,9 @@ export default function ProductDetailPage() {
                         aria-pressed={dangChon}
                         disabled={!mauSac.conHang}
                         onClick={() => chonMauSac(mauSac.id)}
-                        className={`h-8 w-8 rounded-full border transition-transform disabled:opacity-30 ${
+                        className={`fs-tactile h-8.5 w-8.5 rounded-full border disabled:opacity-30 ${
                           dangChon
-                            ? "scale-110 border-ink ring-2 ring-accent ring-offset-2"
+                            ? "scale-110 border-surface-dark ring-2 ring-cobalt ring-offset-2"
                             : "border-line-strong hover:scale-105"
                         }`}
                         style={{ backgroundColor: mauSac.maHex || "#cccccc" }}
@@ -616,31 +650,15 @@ export default function ProductDetailPage() {
               </div>
             )}
 
-            {/* STOCK STATUS */}
-            <div className="mt-6 border-t border-line pt-5">
-              {bienTheDangChon ? (
-                bienTheDangChon.conHang ? (
-                  <StatusBadge label="Còn hàng" tone="success" />
-                ) : (
-                  <StatusBadge label="Biến thể này đã hết hàng" tone="danger" />
-                )
-              ) : (
-                <StatusBadge
-                  label="Vui lòng chọn kích cỡ và màu sắc"
-                  tone="warning"
-                />
-              )}
-            </div>
-
             {/* QUANTITY */}
-            <div className="mt-5">
+            <div className="mt-6 border-t border-line pt-5">
               <label
                 htmlFor="soLuongThem"
-                className="mb-2 block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                className="mb-2 block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary"
               >
                 Số lượng
               </label>
-              <div className="inline-flex items-center rounded-control border border-line-strong bg-surface">
+              <div className="inline-flex items-center rounded-pill border border-line-strong bg-surface p-0.5">
                 <button
                   type="button"
                   aria-label="Giảm số lượng"
@@ -650,7 +668,7 @@ export default function ProductDetailPage() {
                   onClick={() =>
                     setSoLuongThem((prev) => Math.max(1, Number(prev || 1) - 1))
                   }
-                  className="grid h-10 w-10 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
+                  className="fs-tactile grid h-9.5 w-9.5 place-items-center rounded-full text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <Minus size={15} aria-hidden="true" />
                 </button>
@@ -687,7 +705,7 @@ export default function ProductDetailPage() {
                       setSoLuongThem(soLuongConCoTheThem);
                     }
                   }}
-                  className="h-10 w-14 border-x border-line bg-transparent text-center text-sm font-medium text-ink outline-none tabular-nums disabled:opacity-40"
+                  className="h-9.5 w-14 bg-transparent text-center font-mono text-sm font-bold text-ink outline-none tabular-nums disabled:opacity-40"
                 />
                 <button
                   type="button"
@@ -701,7 +719,7 @@ export default function ProductDetailPage() {
                       Math.min(soLuongConCoTheThem, Number(prev || 1) + 1),
                     )
                   }
-                  className="grid h-10 w-10 place-items-center text-ink-secondary transition-colors hover:bg-paper-dark hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
+                  className="fs-tactile grid h-9.5 w-9.5 place-items-center rounded-full text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <Plus size={15} aria-hidden="true" />
                 </button>
@@ -745,7 +763,7 @@ export default function ProductDetailPage() {
                 size="large"
                 disabled={!daCoChiTietDayDu || !sanPhamHienThi.conHang}
                 onClick={xuLyMoFormThemVaoGio}
-                className="w-full"
+                className="w-full !rounded-pill"
               >
                 <ShoppingBag size={16} aria-hidden="true" />
                 <span>
@@ -760,21 +778,21 @@ export default function ProductDetailPage() {
 
               <Link
                 to="/gio-hang"
-                className="inline-flex h-10 items-center justify-center rounded-control border border-line-strong text-xs font-semibold text-ink-secondary transition-colors hover:border-ink hover:text-ink"
+                className="fs-tactile inline-flex h-10.5 items-center justify-center rounded-pill border border-line-strong text-xs font-bold text-ink-secondary hover:border-ink hover:text-ink"
               >
-                Xem giỏ hàng
+                Mở giỏ hàng
               </Link>
             </div>
           </section>
         </div>
 
         {/* DESCRIPTION */}
-        <section className="surface-card mt-14 min-h-[180px] p-6 sm:p-8">
-          <p className="eyebrow">Chi tiết thiết kế</p>
-          <h2 className="mt-2 font-display text-2xl font-semibold text-ink-strong sm:text-3xl">
+        <section className="bento-card mt-12 min-h-[180px] p-6 sm:p-9">
+          <p className="eyebrow">DESIGN NOTES // CHI TIẾT</p>
+          <h2 className="mt-3 font-display text-2xl font-bold text-ink-strong sm:text-3xl">
             Mô tả sản phẩm
           </h2>
-          <p className="mt-5 max-w-4xl whitespace-pre-line text-sm leading-7 text-ink-secondary">
+          <p className="mt-4 max-w-4xl whitespace-pre-line text-sm leading-7 text-ink-secondary">
             {daCoChiTietDayDu
               ? sanPham.moTa || "Sản phẩm chưa có mô tả chi tiết."
               : "Đang tải mô tả chi tiết sản phẩm..."}

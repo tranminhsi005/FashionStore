@@ -18,37 +18,37 @@ const STUDIO_PRESETS = {
     key: "studio",
     label: "Studio",
     backdrop:
-      "radial-gradient(circle at 50% 35%, #ffffff 0%, #f4f1ec 58%, #e8e2d8 100%)",
-    exposure: 1.06,
-    keyColor: 0xfffaf2,
-    keyIntensity: 2.4,
+      "radial-gradient(circle at 50% 35%, #ffffff 0%, #f1f3f8 58%, #e2e6ef 100%)",
+    exposure: 1.08,
+    keyColor: 0xfffcf7,
+    keyIntensity: 2.45,
     hemiSky: 0xffffff,
-    hemiGround: 0xd8d0c4,
-    hemiIntensity: 0.9,
-    rimColor: 0xe8f0ff,
-    rimIntensity: 1.05,
+    hemiGround: 0xd4dae6,
+    hemiIntensity: 0.92,
+    rimColor: 0xdbeafe,
+    rimIntensity: 1.15,
     shadowOpacity: 0.24,
     dark: false,
   },
-  dramatic: {
-    key: "dramatic",
-    label: "Tương phản",
+  cyber: {
+    key: "cyber",
+    label: "Obsidian",
     backdrop:
-      "radial-gradient(circle at 50% 35%, #343330 0%, #1d1c1a 60%, #121110 100%)",
-    exposure: 1.15,
-    keyColor: 0xfff4e6,
-    keyIntensity: 3.1,
-    hemiSky: 0xdce4f0,
-    hemiGround: 0x2c2824,
-    hemiIntensity: 0.55,
-    rimColor: 0xf5f7ff,
-    rimIntensity: 1.85,
-    shadowOpacity: 0.42,
+      "radial-gradient(circle at 50% 36%, #232938 0%, #141720 58%, #0b0d12 100%)",
+    exposure: 1.16,
+    keyColor: 0xfff8f0,
+    keyIntensity: 3.05,
+    hemiSky: 0xdbeafe,
+    hemiGround: 0x1e222d,
+    hemiIntensity: 0.62,
+    rimColor: 0x93c5fd,
+    rimIntensity: 2.0,
+    shadowOpacity: 0.44,
     dark: true,
   },
   warm: {
     key: "warm",
-    label: "Ấm áp",
+    label: "Warm",
     backdrop:
       "radial-gradient(circle at 50% 35%, #fffaf2 0%, #f5eadb 58%, #e7d8c3 100%)",
     exposure: 1.08,
@@ -93,9 +93,9 @@ function taoContactShadowTexture() {
       center,
       center,
     );
-    gradient.addColorStop(0, "rgba(18, 16, 14, 0.42)");
-    gradient.addColorStop(0.45, "rgba(18, 16, 14, 0.18)");
-    gradient.addColorStop(1, "rgba(18, 16, 14, 0)");
+    gradient.addColorStop(0, "rgba(15, 17, 21, 0.44)");
+    gradient.addColorStop(0.45, "rgba(15, 17, 21, 0.18)");
+    gradient.addColorStop(1, "rgba(15, 17, 21, 0)");
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, size, size);
   }
@@ -139,7 +139,6 @@ function tinhViTriCameraMacDinh(size, fovDeg = 36, aspect = 0.8) {
   const distWidth = (width * 0.72) / Math.tan(hFovRad / 2);
   const radius = Math.max(distHeight, distWidth, 2.45) * 1.32;
 
-  // Góc nhìn 3/4 tự nhiên: chếch nhẹ 18° ngang, 12° cao
   const azimuth = THREE.MathUtils.degToRad(18);
   const elevation = THREE.MathUtils.degToRad(12);
   const cosEl = Math.cos(elevation);
@@ -159,6 +158,7 @@ export default function ProductModelViewer({
   posterUrl = "",
   compact = false,
   allowWheelZoom = true,
+  defaultPreset = "studio",
   onFallback2D = null,
   className = "",
 }) {
@@ -166,7 +166,9 @@ export default function ProductModelViewer({
   const mountRef = useRef(null);
   const sceneRigRef = useRef(null);
 
-  const [presetKey, setPresetKey] = useState("studio");
+  const [presetKey, setPresetKey] = useState(() =>
+    STUDIO_PRESETS[defaultPreset] ? defaultPreset : "studio",
+  );
   const [autoRotate, setAutoRotate] = useState(() => {
     if (typeof window === "undefined" || !window.matchMedia) return true;
     return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -375,7 +377,7 @@ export default function ProductModelViewer({
       controls.minDistance = 1.1;
       controls.maxDistance = 7;
       controls.autoRotate = autoRotateRef.current;
-      controls.autoRotateSpeed = 1.2;
+      controls.autoRotateSpeed = 1.3;
 
       const handleStart = () => {
         effectState.isDragging = true;
@@ -458,7 +460,7 @@ export default function ProductModelViewer({
             for (const mat of mats) {
               if (!mat) continue;
               if (typeof mat.envMapIntensity === "number") {
-                mat.envMapIntensity = 0.72;
+                mat.envMapIntensity = 0.75;
               }
               if (mat.normalMap && mat.normalScale) {
                 mat.normalScale.set(1.1, 1.1);
@@ -609,8 +611,8 @@ export default function ProductModelViewer({
 
   const activePreset = STUDIO_PRESETS[presetKey] || STUDIO_PRESETS.studio;
   const controlBarClass = activePreset.dark
-    ? "border-white/15 bg-black/55 text-white"
-    : "border-line bg-white/88 text-ink shadow-subtle";
+    ? "border-white/15 bg-black/60 text-white"
+    : "border-line bg-white/90 text-ink shadow-subtle";
 
   return (
     <div
@@ -626,13 +628,13 @@ export default function ProductModelViewer({
       {/* Drag Hint (full mode) */}
       {!compact && trangThai === "ready" && !daTuongTac && (
         <div
-          className={`pointer-events-none absolute left-3.5 top-3.5 rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur-sm transition-opacity ${
+          className={`pointer-events-none absolute left-3.5 top-3.5 rounded-pill border px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider backdrop-blur-sm transition-opacity ${
             activePreset.dark
-              ? "border-white/15 bg-black/45 text-white/90"
-              : "border-line bg-white/85 text-ink-secondary shadow-subtle"
+              ? "border-white/15 bg-black/50 text-lime"
+              : "border-line bg-white/88 text-ink shadow-subtle"
           }`}
         >
-          Kéo xoay 360°{allowWheelZoom || isFullscreen ? " · Cuộn để phóng to" : ""}
+          KÉO XOAY 360°{allowWheelZoom || isFullscreen ? " · CUỘN ZOOM" : ""}
         </div>
       )}
 
@@ -647,15 +649,29 @@ export default function ProductModelViewer({
               className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-20 blur-md"
             />
           )}
-          <div className="relative z-10 flex flex-col items-center rounded-card border border-line bg-white/90 px-6 py-5 shadow-subtle backdrop-blur-sm">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-ink" />
-            <p className="mt-3 text-xs font-semibold text-ink">
-              Đang tải mô hình 3D{tienDo > 0 ? ` (${tienDo}%)` : "..."}
+          <div
+            className={`relative z-10 flex flex-col items-center rounded-card border px-6 py-5 backdrop-blur-md ${
+              activePreset.dark
+                ? "border-white/15 bg-surface-dark/85 text-white"
+                : "border-line bg-white/92 text-ink shadow-card"
+            }`}
+          >
+            <div
+              className={`h-8 w-8 animate-spin rounded-full border-2 ${
+                activePreset.dark
+                  ? "border-white/20 border-t-lime"
+                  : "border-line-strong border-t-cobalt"
+              }`}
+            />
+            <p className="mt-3 font-mono text-[11px] font-semibold uppercase tracking-wider">
+              ĐANG TẢI 3D{tienDo > 0 ? ` · ${tienDo}%` : "..."}
             </p>
             {tienDo > 0 && (
-              <div className="mt-2 h-1.5 w-32 overflow-hidden rounded-full bg-paper-dark">
+              <div className="mt-2.5 h-1.5 w-32 overflow-hidden rounded-full bg-black/15">
                 <div
-                  className="h-full bg-ink transition-[width] duration-200"
+                  className={`h-full transition-[width] duration-200 ${
+                    activePreset.dark ? "bg-lime" : "bg-cobalt"
+                  }`}
                   style={{ width: `${tienDo}%` }}
                 />
               </div>
@@ -666,9 +682,9 @@ export default function ProductModelViewer({
 
       {/* Error Overlay */}
       {trangThai === "error" && (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-paper/95 p-6 text-center">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-paper/95 p-6 text-center text-ink">
           <AlertTriangle size={28} className="text-danger" aria-hidden="true" />
-          <p className="mt-3 text-sm font-semibold text-ink-strong">
+          <p className="mt-3 font-display text-base font-bold text-ink-strong">
             Không thể hiển thị mô hình 3D
           </p>
           <p className="mt-1 max-w-xs text-xs text-muted">{thongBaoLoi}</p>
@@ -676,7 +692,7 @@ export default function ProductModelViewer({
             <button
               type="button"
               onClick={() => setLanThuLai((v) => v + 1)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-control bg-ink px-4 text-xs font-semibold text-white transition-colors hover:bg-primary-hover"
+              className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-surface-dark px-4 text-xs font-semibold text-white hover:bg-primary-hover"
             >
               <RefreshCcw size={13} aria-hidden="true" />
               Thử lại
@@ -685,7 +701,7 @@ export default function ProductModelViewer({
               <button
                 type="button"
                 onClick={onFallback2D}
-                className="inline-flex h-9 items-center rounded-control border border-line-strong bg-white px-4 text-xs font-semibold text-ink transition-colors hover:border-ink"
+                className="fs-tactile inline-flex h-9 items-center rounded-pill border border-line-strong bg-white px-4 text-xs font-semibold text-ink hover:border-ink"
               >
                 Xem ảnh 2D
               </button>
@@ -701,7 +717,7 @@ export default function ProductModelViewer({
             <div
               role="group"
               aria-label="Chế độ ánh sáng studio"
-              className={`pointer-events-auto inline-flex items-center gap-1 rounded-full border p-1 backdrop-blur-sm ${controlBarClass}`}
+              className={`pointer-events-auto inline-flex items-center gap-1 rounded-pill border p-1 backdrop-blur-md ${controlBarClass}`}
             >
               <span className="inline-flex items-center px-1.5 text-[11px] opacity-75">
                 <Sun size={12} aria-hidden="true" />
@@ -714,11 +730,11 @@ export default function ProductModelViewer({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setPresetKey(preset.key)}
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    className={`fs-tactile rounded-pill px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${
                       active
                         ? activePreset.dark
-                          ? "bg-white text-ink"
-                          : "bg-ink text-white"
+                          ? "bg-lime text-ink"
+                          : "bg-surface-dark text-white"
                         : "opacity-75 hover:opacity-100"
                     }`}
                   >
@@ -732,7 +748,7 @@ export default function ProductModelViewer({
           )}
 
           <div
-            className={`pointer-events-auto inline-flex items-center gap-1 rounded-full border p-1 backdrop-blur-sm ${controlBarClass}`}
+            className={`pointer-events-auto inline-flex items-center gap-1 rounded-pill border p-1 backdrop-blur-md ${controlBarClass}`}
           >
             <button
               type="button"
@@ -740,7 +756,7 @@ export default function ProductModelViewer({
               aria-pressed={autoRotate}
               title={autoRotate ? "Tạm dừng tự xoay" : "Bật tự xoay"}
               onClick={() => setAutoRotate((v) => !v)}
-              className="grid h-7 w-7 place-items-center rounded-full transition-colors hover:bg-black/10"
+              className="fs-tactile grid h-7 w-7 place-items-center rounded-full hover:bg-black/10"
             >
               {autoRotate ? (
                 <Pause size={13} aria-hidden="true" />
@@ -753,7 +769,7 @@ export default function ProductModelViewer({
               aria-label="Đặt lại góc nhìn"
               title="Đặt lại góc nhìn"
               onClick={xuLyResetGocNhin}
-              className="grid h-7 w-7 place-items-center rounded-full transition-colors hover:bg-black/10"
+              className="fs-tactile grid h-7 w-7 place-items-center rounded-full hover:bg-black/10"
             >
               <RefreshCcw size={13} aria-hidden="true" />
             </button>
@@ -763,7 +779,7 @@ export default function ProductModelViewer({
                 aria-label={isFullscreen ? "Thoát toàn màn hình" : "Toàn màn hình"}
                 title={isFullscreen ? "Thoát toàn màn hình" : "Toàn màn hình"}
                 onClick={xuLyFullscreen}
-                className="grid h-7 w-7 place-items-center rounded-full transition-colors hover:bg-black/10"
+                className="fs-tactile grid h-7 w-7 place-items-center rounded-full hover:bg-black/10"
               >
                 {isFullscreen ? (
                   <Minimize2 size={13} aria-hidden="true" />

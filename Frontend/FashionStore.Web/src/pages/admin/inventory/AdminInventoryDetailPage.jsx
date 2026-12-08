@@ -1,51 +1,30 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-
 import {
   ArrowLeft,
   RefreshCw,
   Package,
   PackagePlus,
-  PackageMinus,
-  SlidersHorizontal,
   ChevronLeft,
   ChevronRight,
   History,
 } from "lucide-react";
-
 import Button from "../../../components/common/Button";
 import Loading from "../../../components/common/Loading";
-
+import AlertBanner from "../../../components/common/AlertBanner";
 import AdminInventoryTransactionModal from "../../../components/admin/inventory/AdminInventoryTransactionModal";
-
 import {
   layChiTietTonKhoAdmin,
   layLichSuTonKhoAdmin,
 } from "../../../services/adminInventoryService";
-
 import { layThongBaoLoi } from "../../../utils/apiError";
 
-// =====================================================
-// FORMAT NGÀY
-// =====================================================
-
 function dinhDangNgay(ngay) {
-  if (!ngay) {
-    return "—";
-  }
-
+  if (!ngay) return "—";
   const giaTriNgay = new Date(ngay);
-
-  if (Number.isNaN(giaTriNgay.getTime())) {
-    return "—";
-  }
-
+  if (Number.isNaN(giaTriNgay.getTime())) return "—";
   return giaTriNgay.toLocaleString("vi-VN");
 }
-
-// =====================================================
-// TÊN LOẠI GIAO DỊCH
-// =====================================================
 
 function layTenLoaiGiaoDich(loai) {
   const cacLoai = {
@@ -55,46 +34,29 @@ function layTenLoaiGiaoDich(loai) {
     ban_hang: "Bán hàng",
     hoan_hang: "Hoàn hàng",
   };
-
   return cacLoai[loai] || loai || "Không xác định";
 }
 
-// =====================================================
-// COMPONENT
-// =====================================================
-
 function AdminInventoryDetailPage() {
   const { bienTheId } = useParams();
-
   const navigate = useNavigate();
 
   const [bienThe, setBienThe] = useState(null);
-
   const [lichSu, setLichSu] = useState({
     items: [],
     trang: 1,
     tongSoTrang: 0,
     tongSoBanGhi: 0,
   });
-
   const [trangLichSu, setTrangLichSu] = useState(1);
-
   const [dangTai, setDangTai] = useState(true);
-
   const [loi, setLoi] = useState("");
-
   const [thongBaoThanhCong, setThongBaoThanhCong] = useState("");
-
   const [moModal, setMoModal] = useState(false);
-
   const [lanTaiLai, setLanTaiLai] = useState(0);
 
-  // ===================================================
-  // TẢI CHI TIẾT VÀ LỊCH SỬ
-  // ===================================================
-
   useEffect(() => {
-    let dangHoatDong = true;
+    const state = { alive: true };
 
     async function taiDuLieu() {
       try {
@@ -103,19 +65,15 @@ function AdminInventoryDetailPage() {
 
         const [ketQuaChiTiet, ketQuaLichSu] = await Promise.all([
           layChiTietTonKhoAdmin(bienTheId),
-
           layLichSuTonKhoAdmin(bienTheId, {
             trang: trangLichSu,
             kichThuocTrang: 10,
           }),
         ]);
 
-        if (!dangHoatDong) {
-          return;
-        }
+        if (!state.alive) return;
 
         setBienThe(ketQuaChiTiet);
-
         setLichSu({
           items: ketQuaLichSu?.items || [],
           trang: ketQuaLichSu?.trang || 1,
@@ -123,61 +81,42 @@ function AdminInventoryDetailPage() {
           tongSoBanGhi: ketQuaLichSu?.tongSoBanGhi || 0,
         });
       } catch (error) {
-        if (!dangHoatDong) {
-          return;
+        if (state.alive) {
+          setLoi(layThongBaoLoi(error));
         }
-
-        setLoi(layThongBaoLoi(error));
       } finally {
-        if (dangHoatDong) {
+        if (state.alive) {
           setDangTai(false);
         }
       }
     }
 
     taiDuLieu();
-
-    return function () {
-      dangHoatDong = false;
+    return () => {
+      state.alive = false;
     };
   }, [bienTheId, trangLichSu, lanTaiLai]);
-
-  // ===================================================
-  // XỬ LÝ KHI GIAO DỊCH THÀNH CÔNG
-  // ===================================================
 
   function xuLyGiaoDichThanhCong(ketQua) {
     setThongBaoThanhCong(
       `Giao dịch thành công. Tồn kho đã cập nhật từ ${ketQua.soLuongTruoc} lên ${ketQua.soLuongSau}.`,
     );
-
-    // Quay lại trang lịch sử đầu tiên để thấy giao dịch mới
     setTrangLichSu(1);
-
-    // Tải lại chi tiết và lịch sử
     setLanTaiLai((giaTri) => giaTri + 1);
   }
-
-  // ===================================================
-  // LÀM MỚI
-  // ===================================================
 
   function lamMoi() {
     setThongBaoThanhCong("");
     setLanTaiLai((giaTri) => giaTri + 1);
   }
 
-  // ===================================================
-  // LOADING
-  // ===================================================
-
   if (dangTai && !bienThe) {
-    return <Loading label="Đang tải thông tin tồn kho..." />;
+    return (
+      <div className="bento-card p-10">
+        <Loading label="Đang tải thông tin tồn kho..." />
+      </div>
+    );
   }
-
-  // ===================================================
-  // LỖI
-  // ===================================================
 
   if (loi && !bienThe) {
     return (
@@ -186,190 +125,169 @@ function AdminInventoryDetailPage() {
           variant="outline"
           onClick={() => navigate("/admin-preview/ton-kho")}
         >
-          <ArrowLeft size={16} />
-          Quay lại tồn kho
+          <ArrowLeft size={16} aria-hidden="true" />
+          <span>Quay lại tồn kho</span>
         </Button>
-
-        <div className="border border-danger/20 bg-red-50 p-5 text-sm text-danger">
-          {loi}
-        </div>
+        <AlertBanner variant="error" message={loi} />
       </div>
     );
   }
 
-  if (!bienThe) {
-    return null;
-  }
-
-  // ===================================================
-  // RENDER
-  // ===================================================
+  if (!bienThe) return null;
 
   return (
-    <div className="space-y-8">
-      {/* HEADER */}
-
+    <div className="space-y-7">
       <div>
         <Link
           to="/admin-preview/ton-kho"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-muted transition hover:text-ink"
+          className="inline-flex items-center gap-2 text-xs font-bold text-muted transition-colors hover:text-ink"
         >
-          <ArrowLeft size={15} />
-          Quay lại danh sách tồn kho
+          <ArrowLeft size={15} aria-hidden="true" />
+          <span>Quay lại danh sách tồn kho</span>
         </Link>
 
-        <div className="mt-5 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div className="mt-4 flex flex-col justify-between gap-4 border-b border-line pb-6 md:flex-row md:items-end">
           <div>
-            <p className="eyebrow text-muted">ADMIN / INVENTORY / DETAIL</p>
-
-            <h1 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.06em] md:text-4xl">
-              Chi tiết tồn kho
-            </h1>
-
-            <p className="mt-3 text-sm text-muted">
-              Quản lý số lượng tồn của một biến thể sản phẩm.
+            <p className="eyebrow">ADMIN // INVENTORY DETAIL</p>
+            <h1 className="section-heading mt-3">Chi tiết tồn kho SKU</h1>
+            <p className="mt-2 text-sm text-muted">
+              Quản lý số lượng tồn và lịch sử biến động của biến thể sản phẩm.
             </p>
           </div>
 
-          <Button variant="outline" onClick={lamMoi} disabled={dangTai}>
-            <RefreshCw size={16} />
-            Làm mới
+          <Button
+            variant="outline"
+            onClick={lamMoi}
+            disabled={dangTai}
+            className="!rounded-pill"
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            <span>Làm mới</span>
           </Button>
         </div>
       </div>
 
-      {/* THÔNG BÁO */}
-
       {thongBaoThanhCong && (
-        <div className="border border-success/20 bg-green-50 p-4 text-sm text-success">
-          {thongBaoThanhCong}
-        </div>
+        <AlertBanner
+          variant="success"
+          message={thongBaoThanhCong}
+          onClose={() => setThongBaoThanhCong("")}
+        />
       )}
-
       {loi && (
-        <div className="border border-danger/20 bg-red-50 p-4 text-sm text-danger">
-          {loi}
-        </div>
+        <AlertBanner
+          variant="error"
+          message={loi}
+          onClose={() => setLoi("")}
+        />
       )}
 
-      {/* THÔNG TIN BIẾN THỂ */}
-
-      <section className="border border-line bg-white">
-        <div className="border-b border-line p-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center bg-paper-dark">
-              <Package size={22} />
+      {/* BENTO SKU SUMMARY + LIVE STOCK */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+        <section className="bento-card p-6">
+          <div className="flex items-center gap-3 border-b border-line pb-4">
+            <div className="grid h-11 w-11 place-items-center rounded-2xl bg-cobalt-soft text-cobalt">
+              <Package size={21} aria-hidden="true" />
             </div>
-
             <div>
-              <h2 className="font-display text-lg font-bold">
+              <h2 className="font-display text-lg font-bold text-ink-strong">
                 Thông tin biến thể
               </h2>
-
-              <p className="mt-1 text-xs text-muted">
-                Mã biến thể: {bienThe.bienTheSanPhamId}
+              <p className="font-mono text-xs text-muted">
+                ID: {bienThe.bienTheSanPhamId}
               </p>
             </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 gap-6 p-5 md:grid-cols-2 xl:grid-cols-4">
-          <div>
-            <p className="text-xs text-muted">Tên sản phẩm</p>
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="rounded-xl bg-surface-muted/70 p-3.5">
+              <p className="font-mono text-[10px] uppercase text-muted">
+                Tên sản phẩm
+              </p>
+              <p className="mt-1 font-display text-sm font-bold text-ink-strong">
+                {bienThe.tenSanPham}
+              </p>
+            </div>
 
-            <p className="mt-2 text-sm font-bold">{bienThe.tenSanPham}</p>
-          </div>
+            <div className="rounded-xl bg-surface-muted/70 p-3.5">
+              <p className="font-mono text-[10px] uppercase text-muted">SKU</p>
+              <p className="mt-1 font-mono text-sm font-bold text-cobalt">
+                {bienThe.sku}
+              </p>
+            </div>
 
-          <div>
-            <p className="text-xs text-muted">SKU</p>
+            <div className="rounded-xl bg-surface-muted/70 p-3.5">
+              <p className="font-mono text-[10px] uppercase text-muted">
+                Kích cỡ
+              </p>
+              <p className="mt-1 text-sm font-bold text-ink">
+                {bienThe.tenKichCo || "Không có"}
+              </p>
+            </div>
 
-            <p className="mt-2 font-mono text-sm font-semibold">
-              {bienThe.sku}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-xs text-muted">Kích cỡ</p>
-
-            <p className="mt-2 text-sm font-semibold">
-              {bienThe.tenKichCo || "Không có"}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-xs text-muted">Màu sắc</p>
-
-            <div className="mt-2 flex items-center gap-2">
-              <span
-                className="h-4 w-4 rounded-full border border-black/10"
-                style={{
-                  backgroundColor: bienThe.maHex || "#e5e7eb",
-                }}
-              />
-
-              <span className="text-sm font-semibold">
-                {bienThe.tenMauSac || "Không có"}
-              </span>
+            <div className="rounded-xl bg-surface-muted/70 p-3.5">
+              <p className="font-mono text-[10px] uppercase text-muted">
+                Màu sắc
+              </p>
+              <div className="mt-1 flex items-center gap-2">
+                <span
+                  className="h-4 w-4 rounded-full border border-line-strong"
+                  style={{ backgroundColor: bienThe.maHex || "#e5e7eb" }}
+                />
+                <span className="text-sm font-bold text-ink">
+                  {bienThe.tenMauSac || "Không có"}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* TỒN KHO HIỆN TẠI */}
-
-      <section className="border border-line bg-white p-6">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+        <section className="bento-dark fs-studio-grid-dark flex flex-col justify-between p-6 sm:p-7">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Số lượng tồn kho hiện tại
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-lime">
+              TỒN KHO HIỆN TẠI
             </p>
-
-            <div className="mt-3 flex flex-wrap items-end gap-3">
+            <div className="mt-3 flex items-baseline gap-3">
               <p
-                className={`
-                  font-display
-                  text-6xl
-                  font-extrabold
-                  tracking-[-0.07em]
-                  ${bienThe.soLuongTon === 0 ? "text-danger" : "text-ink"}
-                `}
+                className={`font-mono text-6xl font-bold tracking-tight tabular-nums ${
+                  bienThe.soLuongTon === 0 ? "text-flame" : "text-white"
+                }`}
               >
                 {bienThe.soLuongTon}
               </p>
-
-              <span className="pb-2 text-sm text-muted">sản phẩm</span>
+              <span className="text-sm text-white/65">đơn vị</span>
             </div>
-
-            <p className="mt-3 text-xs text-muted">
-              Cập nhật lần cuối: {dinhDangNgay(bienThe.ngayCapNhat)}
+            <p className="mt-3 font-mono text-xs text-white/60">
+              Cập nhật: {dinhDangNgay(bienThe.ngayCapNhat)}
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setMoModal(true)}>
-              <PackagePlus size={16} />
-              Giao dịch kho
+          <div className="mt-6">
+            <Button
+              variant="lime"
+              onClick={() => setMoModal(true)}
+              className="!rounded-pill"
+            >
+              <PackagePlus size={16} aria-hidden="true" />
+              <span>Thực hiện giao dịch kho</span>
             </Button>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* LỊCH SỬ GIAO DỊCH */}
-
-      <section className="overflow-hidden border border-line bg-white">
+      <section className="bento-card overflow-hidden">
         <div className="flex flex-col justify-between gap-3 border-b border-line p-5 sm:flex-row sm:items-center">
-          <div>
-            <div className="flex items-center gap-2">
-              <History size={19} />
-
-              <h2 className="font-display text-lg font-bold">
-                Lịch sử tồn kho
+          <div className="flex items-center gap-2.5">
+            <History size={19} className="text-cobalt" aria-hidden="true" />
+            <div>
+              <h2 className="font-display text-lg font-bold text-ink-strong">
+                Lịch sử biến động kho
               </h2>
+              <p className="text-xs text-muted">
+                Tổng cộng {lichSu.tongSoBanGhi} giao dịch được ghi nhận.
+              </p>
             </div>
-
-            <p className="mt-2 text-xs text-muted">
-              Tổng cộng {lichSu.tongSoBanGhi} giao dịch được ghi nhận.
-            </p>
           </div>
         </div>
 
@@ -378,61 +296,46 @@ function AdminInventoryDetailPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left">
-                <thead className="bg-paper-dark text-[11px] uppercase tracking-wider text-muted">
+              <table className="data-table min-w-[880px]">
+                <thead>
                   <tr>
-                    <th className="px-5 py-4 font-semibold">Thời gian</th>
-
-                    <th className="px-5 py-4 font-semibold">Loại giao dịch</th>
-
-                    <th className="px-5 py-4 text-center font-semibold">
-                      Thay đổi
-                    </th>
-
-                    <th className="px-5 py-4 font-semibold">Người thực hiện</th>
-
-                    <th className="px-5 py-4 font-semibold">Ghi chú</th>
+                    <th>Thời gian</th>
+                    <th>Loại giao dịch</th>
+                    <th className="text-center">Thay đổi</th>
+                    <th>Người thực hiện</th>
+                    <th>Ghi chú</th>
                   </tr>
                 </thead>
-
-                <tbody className="divide-y divide-line">
+                <tbody>
                   {lichSu.items.map((item) => (
                     <tr key={item.id}>
-                      <td className="px-5 py-4 text-xs text-muted">
+                      <td className="font-mono text-xs text-muted tabular-nums">
                         {dinhDangNgay(item.ngayTao)}
                       </td>
-
-                      <td className="px-5 py-4">
-                        <span className="text-xs font-semibold">
+                      <td>
+                        <span className="rounded-pill bg-surface-muted px-2.5 py-1 text-xs font-bold text-ink">
                           {layTenLoaiGiaoDich(item.loaiGiaoDich)}
                         </span>
                       </td>
-
-                      <td className="px-5 py-4 text-center">
+                      <td className="text-center">
                         <span
-                          className={`
-                            text-sm
-                            font-bold
-                            ${
-                              item.soLuongThayDoi > 0
-                                ? "text-success"
-                                : item.soLuongThayDoi < 0
-                                  ? "text-danger"
-                                  : "text-muted"
-                            }
-                          `}
+                          className={`font-mono text-sm font-bold tabular-nums ${
+                            item.soLuongThayDoi > 0
+                              ? "text-success"
+                              : item.soLuongThayDoi < 0
+                                ? "text-danger"
+                                : "text-muted"
+                          }`}
                         >
                           {item.soLuongThayDoi > 0 ? "+" : ""}
                           {item.soLuongThayDoi}
                         </span>
                       </td>
-
-                      <td className="px-5 py-4 text-xs">
+                      <td className="text-xs font-medium">
                         {item.tenNguoiThucHien ||
                           (item.donHangId ? "Đơn hàng" : "Hệ thống")}
                       </td>
-
-                      <td className="max-w-[300px] px-5 py-4 text-xs text-muted">
+                      <td className="max-w-[300px] text-xs text-muted">
                         {item.ghiChu || "—"}
                       </td>
                     </tr>
@@ -440,13 +343,13 @@ function AdminInventoryDetailPage() {
 
                   {lichSu.items.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-5 py-16 text-center">
+                      <td colSpan={5} className="px-5 py-14 text-center">
                         <History
-                          size={30}
+                          size={28}
                           className="mx-auto text-muted-light"
+                          aria-hidden="true"
                         />
-
-                        <p className="mt-3 text-sm font-semibold">
+                        <p className="mt-3 font-display text-sm font-bold text-ink-strong">
                           Chưa có lịch sử giao dịch.
                         </p>
                       </td>
@@ -456,26 +359,20 @@ function AdminInventoryDetailPage() {
               </table>
             </div>
 
-            {/* PHÂN TRANG LỊCH SỬ */}
-
             <div className="flex flex-col gap-4 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-muted">
-                Trang {lichSu.trang} / {lichSu.tongSoTrang || 1}
+              <p className="font-mono text-xs text-muted tabular-nums">
+                TRANG {lichSu.trang} / {lichSu.tongSoTrang || 1}
               </p>
-
               <div className="flex gap-2">
                 <Button
                   variant="outline"
                   size="small"
                   disabled={trangLichSu <= 1}
-                  onClick={() => {
-                    setTrangLichSu((giaTri) => giaTri - 1);
-                  }}
+                  onClick={() => setTrangLichSu((giaTri) => giaTri - 1)}
                 >
-                  <ChevronLeft size={15} />
-                  Trước
+                  <ChevronLeft size={15} aria-hidden="true" />
+                  <span>Trước</span>
                 </Button>
-
                 <Button
                   variant="outline"
                   size="small"
@@ -483,20 +380,16 @@ function AdminInventoryDetailPage() {
                     lichSu.tongSoTrang === 0 ||
                     trangLichSu >= lichSu.tongSoTrang
                   }
-                  onClick={() => {
-                    setTrangLichSu((giaTri) => giaTri + 1);
-                  }}
+                  onClick={() => setTrangLichSu((giaTri) => giaTri + 1)}
                 >
-                  Sau
-                  <ChevronRight size={15} />
+                  <span>Sau</span>
+                  <ChevronRight size={15} aria-hidden="true" />
                 </Button>
               </div>
             </div>
           </>
         )}
       </section>
-
-      {/* MODAL GIAO DỊCH */}
 
       <AdminInventoryTransactionModal
         isOpen={moModal}

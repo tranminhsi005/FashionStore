@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-
 import {
   Search,
   RefreshCw,
@@ -10,38 +9,22 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-
 import Button from "../../../components/common/Button";
 import Loading from "../../../components/common/Loading";
-
+import AlertBanner from "../../../components/common/AlertBanner";
+import StatusBadge from "../../../components/common/StatusBadge";
 import { layDanhSachTonKhoAdmin } from "../../../services/adminInventoryService";
 import { layThongBaoLoi } from "../../../utils/apiError";
 
-// =====================================================
-// FORMAT NGÀY
-// =====================================================
-
 function dinhDangNgay(ngay) {
-  if (!ngay) {
-    return "—";
-  }
-
+  if (!ngay) return "—";
   const giaTriNgay = new Date(ngay);
-
-  if (Number.isNaN(giaTriNgay.getTime())) {
-    return "—";
-  }
-
+  if (Number.isNaN(giaTriNgay.getTime())) return "—";
   return giaTriNgay.toLocaleString("vi-VN");
 }
 
-// =====================================================
-// COMPONENT
-// =====================================================
-
 function AdminInventoryPage() {
   const [danhSach, setDanhSach] = useState([]);
-
   const [phanTrang, setPhanTrang] = useState({
     trang: 1,
     kichThuocTrang: 20,
@@ -51,22 +34,14 @@ function AdminInventoryPage() {
 
   const [tuKhoa, setTuKhoa] = useState("");
   const [tuKhoaApDung, setTuKhoaApDung] = useState("");
-
   const [conHang, setConHang] = useState("");
-
   const [trang, setTrang] = useState(1);
-
   const [dangTai, setDangTai] = useState(true);
   const [loi, setLoi] = useState("");
-
   const [lanTaiLai, setLanTaiLai] = useState(0);
 
-  // ===================================================
-  // TẢI DANH SÁCH TỒN KHO
-  // ===================================================
-
   useEffect(() => {
-    let dangHoatDong = true;
+    const state = { alive: true };
 
     async function taiDanhSach() {
       try {
@@ -74,26 +49,19 @@ function AdminInventoryPage() {
         setLoi("");
 
         let giaTriConHang;
-
-        if (conHang === "true") {
-          giaTriConHang = true;
-        } else if (conHang === "false") {
-          giaTriConHang = false;
-        }
+        if (conHang === "true") giaTriConHang = true;
+        else if (conHang === "false") giaTriConHang = false;
 
         const ketQua = await layDanhSachTonKhoAdmin({
           tuKhoa: tuKhoaApDung,
           conHang: giaTriConHang,
-          trang: trang,
+          trang,
           kichThuocTrang: 20,
         });
 
-        if (!dangHoatDong) {
-          return;
-        }
+        if (!state.alive) return;
 
         setDanhSach(ketQua?.items || []);
-
         setPhanTrang({
           trang: ketQua?.trang || 1,
           kichThuocTrang: ketQua?.kichThuocTrang || 20,
@@ -101,41 +69,26 @@ function AdminInventoryPage() {
           tongSoTrang: ketQua?.tongSoTrang || 0,
         });
       } catch (error) {
-        if (!dangHoatDong) {
-          return;
-        }
-
+        if (!state.alive) return;
         setLoi(layThongBaoLoi(error));
         setDanhSach([]);
       } finally {
-        if (dangHoatDong) {
-          setDangTai(false);
-        }
+        if (state.alive) setDangTai(false);
       }
     }
 
     taiDanhSach();
-
-    return function () {
-      dangHoatDong = false;
+    return () => {
+      state.alive = false;
     };
   }, [tuKhoaApDung, conHang, trang, lanTaiLai]);
 
-  // ===================================================
-  // TÌM KIẾM
-  // ===================================================
-
   function xuLyTimKiem(event) {
     event.preventDefault();
-
     setTrang(1);
     setTuKhoaApDung(tuKhoa.trim());
     setLanTaiLai((giaTri) => giaTri + 1);
   }
-
-  // ===================================================
-  // LÀM MỚI
-  // ===================================================
 
   function lamMoiDanhSach() {
     setTuKhoa("");
@@ -145,135 +98,116 @@ function AdminInventoryPage() {
     setLanTaiLai((giaTri) => giaTri + 1);
   }
 
-  // ===================================================
-  // THỐNG KÊ TRÊN TRANG HIỆN TẠI
-  // ===================================================
-
   const soBienTheHetHang = danhSach.filter(
     (item) => item.soLuongTon === 0,
   ).length;
-
   const soBienTheDangBan = danhSach.filter((item) => item.dangBan).length;
 
-  // ===================================================
-  // RENDER
-  // ===================================================
-
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
       {/* HEADER */}
-
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-line pb-6 md:flex-row md:items-end">
         <div>
-          <p className="eyebrow text-muted">ADMIN / INVENTORY</p>
-
-          <h1 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.06em] md:text-4xl">
-            Quản lý tồn kho
-          </h1>
-
-          <p className="mt-3 text-sm text-muted">
-            Theo dõi số lượng hàng hóa theo từng biến thể sản phẩm.
+          <p className="eyebrow">ADMIN // INVENTORY</p>
+          <h1 className="section-heading mt-3">Quản lý tồn kho</h1>
+          <p className="mt-2 text-sm text-muted">
+            Theo dõi số lượng hàng hóa khả dụng theo từng SKU biến thể sản phẩm.
           </p>
         </div>
 
-        <Button variant="outline" onClick={lamMoiDanhSach}>
-          <RefreshCw size={16} />
-          Làm mới
+        <Button
+          variant="outline"
+          onClick={lamMoiDanhSach}
+          className="!rounded-pill"
+        >
+          <RefreshCw size={15} aria-hidden="true" />
+          <span>Làm mới</span>
         </Button>
       </div>
 
-      {/* THỐNG KÊ */}
-
+      {/* BENTO KPI TILES */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="border border-line bg-white p-5">
+        <div className="bento-dark p-6">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-muted">Tổng số biến thể</p>
-
-            <Package size={20} className="text-muted" />
+            <p className="font-mono text-xs font-semibold uppercase text-white/65">
+              Tổng biến thể
+            </p>
+            <Package size={19} className="text-lime" aria-hidden="true" />
           </div>
-
-          <p className="mt-4 font-display text-3xl font-extrabold">
+          <p className="mt-3 font-mono text-3xl font-bold text-white tabular-nums">
             {phanTrang.tongSoBanGhi.toLocaleString("vi-VN")}
           </p>
-
-          <p className="mt-2 text-xs text-muted">Theo kết quả lọc hiện tại</p>
+          <p className="mt-1.5 text-xs text-white/60">Theo kết quả lọc hiện tại</p>
         </div>
 
-        <div className="border border-line bg-white p-5">
+        <div className="bento-card p-6">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-muted">
-              Hết hàng trên trang này
+            <p className="font-mono text-xs font-semibold uppercase text-muted">
+              Hết hàng (trang này)
             </p>
-
-            <AlertTriangle size={20} className="text-danger" />
+            <AlertTriangle size={19} className="text-danger" aria-hidden="true" />
           </div>
-
-          <p className="mt-4 font-display text-3xl font-extrabold text-danger">
+          <p className="mt-3 font-mono text-3xl font-bold text-danger tabular-nums">
             {soBienTheHetHang}
           </p>
-
-          <p className="mt-2 text-xs text-muted">
+          <p className="mt-1.5 text-xs text-muted">
             Trong {danhSach.length} biến thể đang hiển thị
           </p>
         </div>
 
-        <div className="border border-line bg-white p-5">
+        <div className="bento-card p-6">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-muted">
-              Đang kinh doanh trên trang này
+            <p className="font-mono text-xs font-semibold uppercase text-muted">
+              Đang kinh doanh
             </p>
-
-            <Package size={20} className="text-success" />
+            <Package size={19} className="text-success" aria-hidden="true" />
           </div>
-
-          <p className="mt-4 font-display text-3xl font-extrabold">
+          <p className="mt-3 font-mono text-3xl font-bold text-success tabular-nums">
             {soBienTheDangBan}
           </p>
-
-          <p className="mt-2 text-xs text-muted">
+          <p className="mt-1.5 text-xs text-muted">
             Trong {danhSach.length} biến thể đang hiển thị
           </p>
         </div>
       </div>
 
-      {/* TÌM KIẾM VÀ LỌC */}
-
-      <div className="border border-line bg-white p-5">
+      {/* FILTER */}
+      <div className="bento-card p-5 md:p-6">
         <form
           onSubmit={xuLyTimKiem}
-          className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_220px_auto]"
+          className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_220px_auto] md:items-end"
         >
           <div>
-            <label className="mb-2 block text-sm font-semibold">Tìm kiếm</label>
-
+            <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
+              Tìm kiếm SKU / Sản phẩm
+            </label>
             <div className="relative">
               <Search
-                size={18}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+                size={16}
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
               />
-
               <input
                 type="text"
                 value={tuKhoa}
                 onChange={(event) => setTuKhoa(event.target.value)}
                 placeholder="Nhập tên sản phẩm hoặc SKU..."
-                className="w-full rounded-control border border-line bg-white py-3 pl-11 pr-4 text-sm outline-none transition focus:border-ink"
+                className="field-control !pl-10"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold">
+            <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
               Tình trạng tồn kho
             </label>
-
             <select
               value={conHang}
               onChange={(event) => {
                 setConHang(event.target.value);
                 setTrang(1);
               }}
-              className="w-full rounded-control border border-line bg-white px-4 py-3 text-sm outline-none focus:border-ink"
+              className="field-control"
             >
               <option value="">Tất cả</option>
               <option value="true">Còn hàng</option>
@@ -281,31 +215,24 @@ function AdminInventoryPage() {
             </select>
           </div>
 
-          <div className="flex items-end">
-            <Button type="submit" className="w-full md:w-auto">
-              <Search size={16} />
-              Tìm kiếm
-            </Button>
-          </div>
+          <Button type="submit" className="w-full md:w-auto">
+            <Search size={15} aria-hidden="true" />
+            <span>Tìm kiếm</span>
+          </Button>
         </form>
       </div>
 
-      {/* LỖI */}
-
-      {loi && (
-        <div className="border border-danger/20 bg-red-50 p-4 text-sm text-danger">
-          {loi}
-        </div>
-      )}
+      {loi && <AlertBanner variant="error" message={loi} />}
 
       {/* BẢNG TỒN KHO */}
-
-      <section className="overflow-hidden border border-line bg-white">
+      <section className="bento-card overflow-hidden">
         <div className="border-b border-line p-5">
-          <h2 className="font-display text-lg font-bold">Danh sách biến thể</h2>
-
+          <h2 className="font-display text-lg font-bold text-ink-strong">
+            Danh sách biến thể kho
+          </h2>
           <p className="mt-1 text-xs text-muted">
-            Mỗi dòng tương ứng với một biến thể sản phẩm.
+            Chọn &ldquo;Chi tiết&rdquo; để thực hiện nhập kho, xuất kho hoặc điều
+            chỉnh tồn.
           </p>
         </div>
 
@@ -314,118 +241,76 @@ function AdminInventoryPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[950px] text-left">
-                <thead className="bg-paper-dark text-[11px] uppercase tracking-wider text-muted">
+              <table className="data-table min-w-[950px]">
+                <thead>
                   <tr>
-                    <th className="px-5 py-4 font-semibold">Sản phẩm</th>
-
-                    <th className="px-5 py-4 font-semibold">SKU</th>
-
-                    <th className="px-5 py-4 font-semibold">Phân loại</th>
-
-                    <th className="px-5 py-4 text-center font-semibold">
-                      Số lượng tồn
-                    </th>
-
-                    <th className="px-5 py-4 font-semibold">Kinh doanh</th>
-
-                    <th className="px-5 py-4 font-semibold">Cập nhật</th>
-
-                    <th className="px-5 py-4 text-right font-semibold">
-                      Thao tác
-                    </th>
+                    <th>Sản phẩm</th>
+                    <th>SKU</th>
+                    <th>Phân loại</th>
+                    <th className="text-center">Số lượng tồn</th>
+                    <th>Kinh doanh</th>
+                    <th>Cập nhật</th>
+                    <th className="text-right">Thao tác</th>
                   </tr>
                 </thead>
-
-                <tbody className="divide-y divide-line">
+                <tbody>
                   {danhSach.map((item) => (
-                    <tr
-                      key={item.bienTheSanPhamId}
-                      className="transition hover:bg-paper/70"
-                    >
-                      <td className="px-5 py-4">
-                        <p className="max-w-[260px] text-sm font-semibold">
+                    <tr key={item.bienTheSanPhamId}>
+                      <td>
+                        <p className="max-w-[260px] font-display text-sm font-bold text-ink-strong">
                           {item.tenSanPham}
                         </p>
                       </td>
-
-                      <td className="px-5 py-4">
-                        <span className="font-mono text-xs text-muted">
+                      <td>
+                        <span className="font-mono text-xs font-semibold text-ink-secondary">
                           {item.sku}
                         </span>
                       </td>
-
-                      <td className="px-5 py-4">
-                        <div className="space-y-1 text-xs">
-                          <p>Kích cỡ: {item.tenKichCo || "Không có"}</p>
-
-                          <div className="flex items-center gap-2">
+                      <td>
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="rounded-pill bg-surface-muted px-2.5 py-0.5 font-semibold">
+                            {item.tenKichCo || "—"}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface-muted px-2.5 py-0.5 font-medium">
                             <span
-                              className="h-3 w-3 rounded-full border border-black/10"
+                              className="h-3 w-3 rounded-full border border-line-strong"
                               style={{
                                 backgroundColor: item.maHex || "#e5e7eb",
                               }}
                             />
-
-                            <span>{item.tenMauSac || "Không có"}</span>
-                          </div>
+                            <span>{item.tenMauSac || "—"}</span>
+                          </span>
                         </div>
                       </td>
-
-                      <td className="px-5 py-4 text-center">
+                      <td className="text-center">
                         <span
-                          className={`
-                            inline-flex
-                            min-w-12
-                            justify-center
-                            rounded-pill
-                            px-3
-                            py-1.5
-                            text-xs
-                            font-bold
-                            ${
-                              item.soLuongTon === 0
-                                ? "bg-red-50 text-danger"
-                                : item.soLuongTon <= 5
-                                  ? "bg-amber-50 text-warning"
-                                  : "bg-green-50 text-success"
-                            }
-                          `}
+                          className={`inline-flex min-w-12 justify-center rounded-pill px-3 py-1 font-mono text-xs font-bold tabular-nums ${
+                            item.soLuongTon === 0
+                              ? "bg-danger-bg text-danger"
+                              : item.soLuongTon <= 5
+                                ? "bg-warning-bg text-warning"
+                                : "bg-success-bg text-success"
+                          }`}
                         >
                           {item.soLuongTon}
                         </span>
                       </td>
-
-                      <td className="px-5 py-4">
-                        <span
-                          className={`
-                            rounded-pill
-                            px-3
-                            py-1.5
-                            text-[10px]
-                            font-semibold
-                            ${
-                              item.dangBan
-                                ? "bg-green-50 text-success"
-                                : "bg-paper-dark text-muted"
-                            }
-                          `}
-                        >
-                          {item.dangBan ? "Đang bán" : "Ngừng bán"}
-                        </span>
+                      <td>
+                        <StatusBadge
+                          label={item.dangBan ? "Đang bán" : "Ngừng bán"}
+                          tone={item.dangBan ? "success" : "neutral"}
+                        />
                       </td>
-
-                      <td className="px-5 py-4 text-xs text-muted">
+                      <td className="font-mono text-xs text-muted tabular-nums">
                         {dinhDangNgay(item.ngayCapNhat)}
                       </td>
-
-                      <td className="px-5 py-4 text-right">
+                      <td className="text-right">
                         <Link
                           to={`/admin-preview/ton-kho/${item.bienTheSanPhamId}`}
-                          className="inline-flex items-center gap-2 rounded-control border border-line px-3 py-2 text-xs font-semibold transition hover:border-ink hover:bg-paper-dark"
+                          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-surface px-3.5 text-xs font-bold text-ink hover:border-ink hover:bg-surface-muted"
                         >
-                          <Eye size={15} />
-                          Chi tiết
+                          <Eye size={14} aria-hidden="true" />
+                          <span>Chi tiết</span>
                         </Link>
                       </td>
                     </tr>
@@ -437,13 +322,12 @@ function AdminInventoryPage() {
                         <Package
                           size={32}
                           className="mx-auto text-muted-light"
+                          aria-hidden="true"
                         />
-
-                        <p className="mt-4 text-sm font-semibold">
+                        <p className="mt-4 font-display text-sm font-bold text-ink-strong">
                           Không tìm thấy biến thể nào.
                         </p>
-
-                        <p className="mt-2 text-xs text-muted">
+                        <p className="mt-1 text-xs text-muted">
                           Thử thay đổi từ khóa hoặc bộ lọc tồn kho.
                         </p>
                       </td>
@@ -453,13 +337,10 @@ function AdminInventoryPage() {
               </table>
             </div>
 
-            {/* PHÂN TRANG */}
-
             <div className="flex flex-col gap-4 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-muted">
-                Tổng cộng{" "}
-                <strong className="text-ink">{phanTrang.tongSoBanGhi}</strong>{" "}
-                biến thể · Trang {phanTrang.trang} /{" "}
+              <p className="font-mono text-xs text-muted tabular-nums">
+                TỔNG <strong className="text-ink">{phanTrang.tongSoBanGhi}</strong>{" "}
+                BIẾN THỂ · TRANG {phanTrang.trang} /{" "}
                 {phanTrang.tongSoTrang || 1}
               </p>
 
@@ -470,10 +351,9 @@ function AdminInventoryPage() {
                   disabled={trang <= 1 || dangTai}
                   onClick={() => setTrang((giaTri) => giaTri - 1)}
                 >
-                  <ChevronLeft size={15} />
-                  Trước
+                  <ChevronLeft size={15} aria-hidden="true" />
+                  <span>Trước</span>
                 </Button>
-
                 <Button
                   variant="outline"
                   size="small"
@@ -484,8 +364,8 @@ function AdminInventoryPage() {
                   }
                   onClick={() => setTrang((giaTri) => giaTri + 1)}
                 >
-                  Sau
-                  <ChevronRight size={15} />
+                  <span>Sau</span>
+                  <ChevronRight size={15} aria-hidden="true" />
                 </Button>
               </div>
             </div>
