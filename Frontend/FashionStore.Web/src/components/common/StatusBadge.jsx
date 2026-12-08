@@ -4,10 +4,10 @@ const TONE_STYLES = {
   warning: "border-warning-border bg-warning-bg text-warning",
   danger: "border-danger-border bg-danger-bg text-danger",
   info: "border-info-border bg-info-bg text-info",
-  accent: "border-accent/25 bg-accent-soft text-accent",
-  cobalt: "border-cobalt/25 bg-cobalt-soft text-cobalt",
-  lime: "border-ink/15 bg-lime text-ink",
-  dark: "border-surface-dark bg-surface-dark text-white",
+  accent: "border-[#C94D14]/25 bg-[#C94D14]/12 text-[#C94D14]",
+  cobalt: "border-[#162A45] bg-[#162A45] text-white",
+  lime: "border-[#C94D14] bg-[#C94D14] text-white",
+  dark: "border-[#162A45] bg-[#162A45] text-[#F6F7DF]",
 };
 
 const DOT_STYLES = {
@@ -16,10 +16,10 @@ const DOT_STYLES = {
   warning: "bg-warning",
   danger: "bg-danger",
   info: "bg-info",
-  accent: "bg-accent",
-  cobalt: "bg-cobalt",
-  lime: "bg-ink",
-  dark: "bg-lime",
+  accent: "bg-[#C94D14]",
+  cobalt: "bg-[#F47C2C]",
+  lime: "bg-white",
+  dark: "bg-[#F47C2C]",
 };
 
 export default function StatusBadge({

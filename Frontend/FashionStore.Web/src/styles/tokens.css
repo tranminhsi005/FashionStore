@@ -18,74 +18,75 @@
 
 @theme {
   /* =========================================================
-     FashionStore — Neo-Streetwear 3D Studio Design Tokens
-     Calibrated via UI UX Pro Max (WCAG 2.2 AA Verified)
+     FashionStore — Editorial 60-30-10 Color System
+     60% Warm Ivory (#F6F7DF) + 30% Deep Navy (#162A45) + 10% Warm Orange + Black Ink (Zero Green)
+     Calibrated for WCAG 2.2 AA Contrast
      ========================================================= */
 
-  /* Light Studio Surfaces */
-  --color-paper: #f4f5f7;
-  --color-paper-dark: #eaecef;
-  --color-surface: #ffffff;
-  --color-surface-muted: #eef0f4;
-  --color-surface-subtle: #e3e7ef;
+  /* 60% Dominant Warm Ivory Canvas + Elevated Ivory Cards */
+  --color-paper: #f6f7df;
+  --color-paper-dark: #eaecc9;
+  --color-surface: #fdfef7;
+  --color-surface-muted: #eeefcf;
+  --color-surface-subtle: #e3e5bf;
 
-  /* High-Contrast Obsidian Bento Surfaces */
-  --color-surface-dark: #0f1115;
-  --color-surface-dark-elevated: #181b22;
-  --color-surface-dark-border: #272c38;
+  /* 30% Signature Deep Navy Surfaces */
+  --color-surface-dark: #162a45;
+  --color-surface-dark-elevated: #0f2036;
+  --color-surface-dark-border: rgba(246, 247, 223, 0.22);
 
-  /* Ink & Typography (AA >= 4.5:1 on #F4F5F7 & #FFFFFF) */
-  --color-ink: #0f1115;
-  --color-ink-strong: #07080a;
-  --color-ink-secondary: #2a2f3a;
-  --color-muted: #525866;
-  --color-muted-light: #636a7b;
+  /* High-Contrast Black Ink Hierarchy on #F6F7DF & #FDFEF7 */
+  --color-ink-strong: #0a0a0a;
+  --color-ink: #141414;
+  --color-ink-secondary: #262626;
+  --color-muted: #454540;
+  --color-muted-light: #6b6b63;
 
-  /* Brand & Vibrant Streetwear Accents */
-  --color-primary: #0f1115;
-  --color-primary-hover: #222631;
-  --color-flame: #ff4d1c;
-  --color-flame-soft: #fff1ed;
-  --color-accent: #c93208;
-  --color-accent-dark: #a62805;
-  --color-accent-soft: #ffe6df;
-  --color-cobalt: #2563eb;
-  --color-cobalt-dark: #1d4ed8;
-  --color-cobalt-soft: #eff6ff;
-  --color-lime: #d9f99d;
-  --color-lime-strong: #bef264;
+  /* 30% Navy Controls & 10% Warm Orange Focal Accents */
+  --color-primary: #162a45;
+  --color-primary-hover: #0e1c30;
+  --color-cobalt: #162a45;
+  --color-cobalt-dark: #0e1c30;
+  --color-cobalt-soft: rgba(22, 42, 69, 0.09);
+  --color-accent: #c94d14;
+  --color-accent-dark: #a63d0d;
+  --color-accent-soft: rgba(201, 77, 20, 0.12);
+  --color-flame: #f47c2c;
+  --color-flame-soft: rgba(244, 124, 44, 0.16);
+  --color-lime: #f47c2c;
+  --color-lime-strong: #d95d16;
 
   /* Borders & Hairlines */
-  --color-line: #dfe3ec;
-  --color-line-strong: #c7cedb;
+  --color-line: rgba(10, 10, 10, 0.12);
+  --color-line-strong: rgba(10, 10, 10, 0.24);
 
-  /* Semantic Status (WCAG AA contrast pairs) */
-  --color-success: #15803d;
-  --color-success-bg: #f0fdf4;
-  --color-success-border: #bbf7d0;
+  /* Semantic Status (Zero Green — Deep Navy Success Pair) */
+  --color-success: #162a45;
+  --color-success-bg: #eeefcf;
+  --color-success-border: rgba(22, 42, 69, 0.25);
 
-  --color-warning: #b45309;
-  --color-warning-bg: #fffbeb;
-  --color-warning-border: #fde68a;
+  --color-warning: #9a3412;
+  --color-warning-bg: #fff7ed;
+  --color-warning-border: #fed7aa;
 
-  --color-danger: #dc2626;
+  --color-danger: #b91c1c;
   --color-danger-bg: #fef2f2;
   --color-danger-border: #fecaca;
 
-  --color-info: #1d4ed8;
-  --color-info-bg: #eff6ff;
-  --color-info-border: #bfdbfe;
+  --color-info: #162a45;
+  --color-info-bg: rgba(22, 42, 69, 0.08);
+  --color-info-border: rgba(22, 42, 69, 0.24);
 
-  /* Neutral constants */
+  /* Neutral Constants */
   --color-white: #ffffff;
-  --color-black: #07080a;
+  --color-black: #0a0a0a;
 
-  /* Vietnamese-Complete Geometric Typography */
+  /* Vietnamese-Complete Typography */
   --font-display: "Space Grotesk", "Space Grotesk Fallback", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-body: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Modern Tactile & Bento Radius Scale */
+  /* Balanced Editorial & Bento Radius Scale */
   --radius-editorial: 8px;
   --radius-control: 12px;
   --radius-card: 20px;
@@ -93,12 +94,12 @@
   --radius-dialog: 24px;
   --radius-pill: 9999px;
 
-  /* Layered Depth & Vibrant Glow Shadows */
-  --shadow-subtle: 0 1px 3px rgba(15, 17, 21, 0.04), 0 1px 2px rgba(15, 17, 21, 0.02);
-  --shadow-card: 0 8px 24px -6px rgba(15, 17, 21, 0.06), 0 2px 6px rgba(15, 17, 21, 0.03);
-  --shadow-bento: 0 18px 42px -12px rgba(15, 17, 21, 0.1), 0 2px 8px rgba(15, 17, 21, 0.04);
-  --shadow-elevated: 0 20px 48px -12px rgba(15, 17, 21, 0.14), 0 4px 12px rgba(15, 17, 21, 0.05);
-  --shadow-dialog: 0 28px 72px -12px rgba(7, 8, 10, 0.28);
-  --shadow-glow-flame: 0 12px 28px -6px rgba(255, 77, 28, 0.38);
-  --shadow-glow-cobalt: 0 12px 28px -6px rgba(37, 99, 235, 0.34);
+  /* Clean Black-Tinted Soft Shadows */
+  --shadow-subtle: 0 2px 6px rgba(10, 10, 10, 0.06), 0 1px 2px rgba(10, 10, 10, 0.04);
+  --shadow-card: 0 10px 26px -8px rgba(10, 10, 10, 0.12), 0 2px 6px rgba(10, 10, 10, 0.05);
+  --shadow-bento: 0 18px 40px -12px rgba(10, 10, 10, 0.14), 0 3px 8px rgba(10, 10, 10, 0.05);
+  --shadow-elevated: 0 22px 48px -12px rgba(10, 10, 10, 0.18), 0 4px 12px rgba(10, 10, 10, 0.07);
+  --shadow-dialog: 0 28px 72px -12px rgba(10, 10, 10, 0.32);
+  --shadow-glow-flame: 0 12px 28px -6px rgba(201, 77, 20, 0.3);
+  --shadow-glow-cobalt: 0 12px 28px -6px rgba(22, 42, 69, 0.26);
 }

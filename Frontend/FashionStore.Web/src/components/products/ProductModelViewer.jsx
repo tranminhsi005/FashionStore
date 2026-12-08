@@ -682,7 +682,7 @@ export default function ProductModelViewer({
 
       {/* Error Overlay */}
       {trangThai === "error" && (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-paper/95 p-6 text-center text-ink">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#FDFEF7]/95 p-6 text-center text-ink backdrop-blur-xs">
           <AlertTriangle size={28} className="text-danger" aria-hidden="true" />
           <p className="mt-3 font-display text-base font-bold text-ink-strong">
             Không thể hiển thị mô hình 3D
@@ -692,7 +692,7 @@ export default function ProductModelViewer({
             <button
               type="button"
               onClick={() => setLanThuLai((v) => v + 1)}
-              className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-surface-dark px-4 text-xs font-semibold text-white hover:bg-primary-hover"
+              className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-[#162A45] px-4 text-xs font-semibold text-white hover:bg-[#0E1C30]"
             >
               <RefreshCcw size={13} aria-hidden="true" />
               Thử lại
@@ -701,7 +701,7 @@ export default function ProductModelViewer({
               <button
                 type="button"
                 onClick={onFallback2D}
-                className="fs-tactile inline-flex h-9 items-center rounded-pill border border-line-strong bg-white px-4 text-xs font-semibold text-ink hover:border-ink"
+                className="fs-tactile inline-flex h-9 items-center rounded-pill border border-line-strong bg-surface px-4 text-xs font-semibold text-ink hover:border-[#162A45] hover:text-[#162A45]"
               >
                 Xem ảnh 2D
               </button>
@@ -733,8 +733,8 @@ export default function ProductModelViewer({
                     className={`fs-tactile rounded-pill px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${
                       active
                         ? activePreset.dark
-                          ? "bg-lime text-ink"
-                          : "bg-surface-dark text-white"
+                          ? "bg-[#C94D14] text-white"
+                          : "bg-[#162A45] text-white"
                         : "opacity-75 hover:opacity-100"
                     }`}
                   >

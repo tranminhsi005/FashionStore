@@ -30,7 +30,7 @@ export default function Pagination({
           type="button"
           disabled={!canPrev}
           onClick={() => canPrev && onChangeTrang(trang - 1)}
-          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink hover:border-ink hover:bg-surface-muted disabled:opacity-40"
+          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink hover:border-[#162A45] hover:text-[#162A45] disabled:opacity-40"
         >
           <ChevronLeft size={15} aria-hidden="true" />
           <span>Trước</span>
@@ -40,7 +40,7 @@ export default function Pagination({
           type="button"
           disabled={!canNext}
           onClick={() => canNext && onChangeTrang(trang + 1)}
-          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink hover:border-ink hover:bg-surface-muted disabled:opacity-40"
+          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink hover:border-[#162A45] hover:text-[#162A45] disabled:opacity-40"
         >
           <span>Sau</span>
           <ChevronRight size={15} aria-hidden="true" />

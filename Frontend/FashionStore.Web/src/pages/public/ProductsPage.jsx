@@ -294,11 +294,10 @@ export default function ProductsPage() {
                   onClick={() =>
                     capNhatBoLoc("kichCoId", dangChon ? "" : kc.id)
                   }
-                  className={`fs-tactile min-w-9.5 rounded-control border px-2.5 py-1.5 font-mono text-xs font-bold ${
-                    dangChon
-                      ? "border-surface-dark bg-surface-dark text-white shadow-subtle"
-                      : "border-line-strong bg-surface text-ink-secondary hover:border-ink hover:text-ink"
-                  }`}
+                  className={`fs-tactile min-w-9.5 rounded-control border px-2.5 py-1.5 font-mono text-xs font-bold ${dangChon
+                    ? "border-surface-dark bg-surface-dark text-white shadow-subtle"
+                    : "border-line-strong bg-surface text-ink-secondary hover:border-ink hover:text-ink"
+                    }`}
                 >
                   {kc.tenHienThi}
                 </button>
@@ -327,11 +326,10 @@ export default function ProductsPage() {
                   onClick={() =>
                     capNhatBoLoc("mauSacId", dangChon ? "" : ms.id)
                   }
-                  className={`fs-tactile h-7.5 w-7.5 rounded-full border ${
-                    dangChon
-                      ? "scale-110 border-surface-dark ring-2 ring-cobalt ring-offset-2"
-                      : "border-line-strong hover:scale-105"
-                  }`}
+                  className={`fs-tactile h-7.5 w-7.5 rounded-full border ${dangChon
+                    ? "scale-110 border-surface-dark ring-2 ring-cobalt ring-offset-2"
+                    : "border-line-strong hover:scale-105"
+                    }`}
                   style={{ backgroundColor: ms.maHex || "#888888" }}
                 />
               );
@@ -456,8 +454,8 @@ export default function ProductsPage() {
                 onClick={() => capNhatBoLoc("danhMucId", "")}
                 className={`fs-tactile rounded-pill px-3.5 py-1.5 text-xs font-semibold ${
                   boLoc.danhMucId === ""
-                    ? "bg-surface-dark text-white"
-                    : "border border-line-strong bg-surface text-ink-secondary hover:border-ink hover:text-ink"
+                    ? "bg-[#162A45] font-bold text-white shadow-subtle"
+                    : "border border-line-strong bg-surface text-ink-secondary hover:border-[#162A45] hover:text-[#162A45]"
                 }`}
               >
                 Tất cả
@@ -474,8 +472,8 @@ export default function ProductsPage() {
                     }
                     className={`fs-tactile rounded-pill px-3.5 py-1.5 text-xs font-semibold ${
                       active
-                        ? "bg-surface-dark text-white"
-                        : "border border-line-strong bg-surface text-ink-secondary hover:border-ink hover:text-ink"
+                        ? "bg-[#162A45] font-bold text-white shadow-subtle"
+                        : "border border-line-strong bg-surface text-ink-secondary hover:border-[#162A45] hover:text-[#162A45]"
                     }`}
                   >
                     {dm.ten}
@@ -528,7 +526,7 @@ export default function ProductsPage() {
                   <SlidersHorizontal size={14} aria-hidden="true" />
                   <span>Bộ lọc</span>
                   {soBoLocDangBat > 0 && (
-                    <span className="rounded-pill bg-surface-dark px-1.5 py-0.5 font-mono text-[10px] text-lime">
+                    <span className="rounded-pill bg-[#C94D14] px-1.5 py-0.5 font-mono text-[10px] text-white">
                       {soBoLocDangBat}
                     </span>
                   )}
@@ -547,8 +545,8 @@ export default function ProductsPage() {
                   onClick={toggleChiCo3D}
                   className={`fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border px-3.5 text-xs font-bold ${
                     chiCo3D
-                      ? "border-cobalt bg-cobalt text-white shadow-glow-cobalt"
-                      : "border-line-strong bg-surface text-ink-secondary hover:border-cobalt hover:text-cobalt"
+                      ? "border-[#C94D14] bg-[#C94D14] text-white shadow-subtle"
+                      : "border-line-strong bg-surface text-ink-secondary hover:border-[#C94D14] hover:text-[#C94D14]"
                   }`}
                 >
                   <Box size={13} aria-hidden="true" />
@@ -567,8 +565,8 @@ export default function ProductsPage() {
                     onClick={() => setCheDoHienThi("3d")}
                     className={`fs-tactile inline-flex h-7.5 items-center gap-1.5 rounded-pill px-3 text-xs font-bold ${
                       cheDoHienThi === "3d"
-                        ? "bg-surface-dark text-white shadow-subtle"
-                        : "text-ink-secondary hover:text-ink"
+                        ? "bg-[#162A45] text-white shadow-subtle"
+                        : "text-ink-secondary hover:text-[#162A45]"
                     }`}
                   >
                     <Box size={13} aria-hidden="true" />
@@ -580,8 +578,8 @@ export default function ProductsPage() {
                     onClick={() => setCheDoHienThi("grid")}
                     className={`fs-tactile inline-flex h-7.5 items-center gap-1.5 rounded-pill px-3 text-xs font-bold ${
                       cheDoHienThi === "grid"
-                        ? "bg-surface-dark text-white shadow-subtle"
-                        : "text-ink-secondary hover:text-ink"
+                        ? "bg-[#162A45] text-white shadow-subtle"
+                        : "text-ink-secondary hover:text-[#162A45]"
                     }`}
                   >
                     <LayoutGrid size={13} aria-hidden="true" />

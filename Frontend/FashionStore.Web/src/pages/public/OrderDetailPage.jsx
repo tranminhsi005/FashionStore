@@ -255,7 +255,7 @@ export default function OrderDetailPage() {
                     <button
                       type="button"
                       onClick={() => xuLySaoChep("stk", vietQr.soTaiKhoan)}
-                      className="fs-tactile inline-flex items-center gap-1 rounded-pill border border-line-strong bg-white px-2.5 py-1 text-xs font-semibold text-ink hover:border-ink"
+                      className="fs-tactile inline-flex items-center gap-1 rounded-pill border border-line-strong bg-surface px-2.5 py-1 text-xs font-semibold text-[#162A45] hover:bg-[#162A45] hover:text-white"
                     >
                       {daSaoChep === "stk" ? (
                         <>
@@ -281,7 +281,7 @@ export default function OrderDetailPage() {
                     <button
                       type="button"
                       onClick={() => xuLySaoChep("tien", vietQr.soTien)}
-                      className="fs-tactile inline-flex items-center gap-1 rounded-pill border border-line-strong bg-white px-2.5 py-1 text-xs font-semibold text-ink hover:border-ink"
+                      className="fs-tactile inline-flex items-center gap-1 rounded-pill border border-line-strong bg-surface px-2.5 py-1 text-xs font-semibold text-[#162A45] hover:bg-[#162A45] hover:text-white"
                     >
                       {daSaoChep === "tien" ? (
                         <>
@@ -309,7 +309,7 @@ export default function OrderDetailPage() {
                       onClick={() =>
                         xuLySaoChep("noidung", vietQr.noiDungChuyenKhoan)
                       }
-                      className="fs-tactile inline-flex items-center gap-1 rounded-pill border border-line-strong bg-white px-2.5 py-1 text-xs font-semibold text-ink hover:border-ink"
+                      className="fs-tactile inline-flex items-center gap-1 rounded-pill border border-line-strong bg-surface px-2.5 py-1 text-xs font-semibold text-[#162A45] hover:bg-[#162A45] hover:text-white"
                     >
                       {daSaoChep === "noidung" ? (
                         <>

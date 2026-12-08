@@ -20,9 +20,9 @@ function AdminHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b border-line bg-surface/90 px-4 py-2.5 backdrop-blur-md md:px-7">
+    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b border-line bg-[#FDFEF7]/95 px-4 py-2.5 backdrop-blur-md md:px-7">
       <div className="min-w-0">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-cobalt">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#C94D14]">
           FASHIONSTORE // ADMIN WORKSPACE
         </p>
         <p className="truncate font-display text-sm font-bold text-ink-strong">
@@ -31,13 +31,13 @@ function AdminHeader() {
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-        <div className="hidden items-center gap-1.5 rounded-pill border border-cobalt/25 bg-cobalt-soft px-3 py-1 font-mono text-[11px] font-bold text-cobalt lg:flex">
+        <div className="hidden items-center gap-1.5 rounded-pill border border-[#C94D14]/25 bg-[#C94D14]/12 px-3 py-1 font-mono text-[11px] font-bold text-[#C94D14] lg:flex">
           <ShieldCheck size={13} aria-hidden="true" />
           <span>ADMIN</span>
         </div>
 
         <div className="hidden items-center gap-2 rounded-pill border border-line bg-surface-muted px-2.5 py-1 sm:flex">
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-surface-dark text-lime">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-[#162A45] text-[#F47C2C]">
             <UserRound size={14} aria-hidden="true" />
           </span>
           <div className="max-w-[150px] pr-1">
@@ -52,7 +52,7 @@ function AdminHeader() {
 
         <Link
           to="/"
-          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-surface-dark px-3.5 text-xs font-bold text-white hover:bg-primary-hover"
+          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-[#162A45] px-3.5 text-xs font-bold text-white shadow-subtle hover:bg-[#0E1C30]"
         >
           <span className="hidden sm:inline">Xem cửa hàng</span>
           <ExternalLink size={13} aria-hidden="true" />

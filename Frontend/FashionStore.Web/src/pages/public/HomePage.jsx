@@ -1,25 +1,40 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Link, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import {
+  ArrowDown,
   ArrowRight,
   ArrowUpRight,
+  Box,
   Layers3,
-  Orbit,
+  MoveHorizontal,
   ShieldCheck,
   Sparkles,
   Truck,
-  Zap,
 } from "lucide-react";
-import { Tilt3DCard } from "../../components/ui";
-import ProductCarousel3D from "../../components/products/ProductCarousel3D";
+import Modal from "../../components/common/Modal";
+import ScrollStage3D from "../../components/home/ScrollStage3D";
+import DiagonalArcShowcase from "../../components/home/DiagonalArcShowcase";
+import HangingRailShowcase from "../../components/home/HangingRailShowcase";
+import TryTheLookShowcase from "../../components/home/TryTheLookShowcase";
+import {
+  HERO_STAGE_MODELS,
+  SHOWCASE_FALLBACK_ITEMS,
+} from "../../data/showcaseCatalog";
 import {
   layChiTietSanPham,
   layDanhSachSanPham,
 } from "../../services/productService";
-import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layAnh2DChinh, tachMediaSanPham } from "../../utils/mediaType";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -27,41 +42,27 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 const ProductModelViewer = lazy(
   () => import("../../components/products/ProductModelViewer"),
 );
-
-const TICKER_ITEMS = [
-  "NEO-STREETWEAR SS26",
-  "CURATED SILHOUETTES",
-  "CHẤT LIỆU CAO CẤP",
-  "PHOM DÁNG ĐƯƠNG ĐẠI",
-  "GIAO HÀNG TOÀN QUỐC",
-  "LOOKBOOK XUÂN HẠ 2026",
-];
-
-function dinhDangGiaNgan(sanPham) {
-  if (!sanPham) return "";
-  const min = Number(sanPham.giaThapNhat || 0);
-  const max = Number(sanPham.giaCaoNhat || 0);
-  return min === max
-    ? dinhDangTienVietNam(min)
-    : `${dinhDangTienVietNam(min)} – ${dinhDangTienVietNam(max)}`;
-}
+const AddToCartModal = lazy(
+  () => import("../../components/products/AddToCartModal"),
+);
 
 export default function HomePage() {
+  const navigate = useNavigate();
   const pageRef = useRef(null);
-  const heroSectionRef = useRef(null);
-  const runwaySectionRef = useRef(null);
+  const scrollProgressRef = useRef(0);
+  const dragRotationRef = useRef({ yaw: 0, pitch: 0 });
+  const dragPointerRef = useRef(null);
 
-  const [catalogItems, setCatalogItems] = useState([]);
-  const [heroCandidates, setHeroCandidates] = useState([]);
-  const [heroIndex, setHeroIndex] = useState(0);
-  const [resolvedHeroUrls, setResolvedHeroUrls] = useState({});
-  const [heroForceFallback, setHeroForceFallback] = useState({});
-  const [dangTaiCatalog, setDangTaiCatalog] = useState(true);
-  const [active3DZone, setActive3DZone] = useState("hero");
+  const [apiItems, setApiItems] = useState([]);
+  const [resolvedUrls, setResolvedUrls] = useState({});
+  const [selectedStageIdx, setSelectedStageIdx] = useState(0);
+  const [inspect3DProduct, setInspect3DProduct] = useState(null);
+  const [quickAddProduct, setQuickAddProduct] = useState(null);
+  const [isDraggingStage, setIsDraggingStage] = useState(false);
 
-  // Fetch featured 3D products for Hero + catalog slice for Homepage 3D Runway
+  // Fetch live API products (3D-enabled prioritized), falling back seamlessly to curated studio items
   useEffect(() => {
-    const fetchState = { cancelled: false };
+    const state = { cancelled: false };
 
     Promise.allSettled([
       layDanhSachSanPham({
@@ -77,125 +78,122 @@ export default function HomePage() {
       }),
     ])
       .then(([res3D, resAll]) => {
-        if (fetchState.cancelled) return;
-
-        const raw3D =
+        if (state.cancelled) return;
+        const list3D =
           res3D.status === "fulfilled" ? res3D.value?.items || [] : [];
-        const rawAll =
+        const listAll =
           resAll.status === "fulfilled" ? resAll.value?.items || [] : [];
 
-        const only3D = raw3D.filter((x) => x.coMoHinh3D);
-        const fallback3DFromAll = rawAll.filter((x) => x.coMoHinh3D);
-        const merged3D = only3D.length > 0 ? only3D : fallback3DFromAll;
-
-        // Prioritize 3D products first in the Homepage Runway
-        const seenIds = new Set();
-        const combinedRunway = [];
-        for (const item of [...merged3D, ...rawAll]) {
-          if (!item || seenIds.has(item.id)) continue;
-          seenIds.add(item.id);
-          combinedRunway.push(item);
-          if (combinedRunway.length >= 8) break;
+        const seen = new Set();
+        const combined = [];
+        for (const item of [...list3D, ...listAll]) {
+          if (!item || seen.has(item.id)) continue;
+          seen.add(item.id);
+          combined.push(item);
+          if (combined.length >= 8) break;
         }
 
-        setHeroCandidates(merged3D.slice(0, 4));
-        setCatalogItems(combinedRunway);
-        setDangTaiCatalog(false);
+        if (combined.length > 0) {
+          setApiItems(combined);
+        }
 
         requestAnimationFrame(() => {
           ScrollTrigger.refresh();
         });
       })
       .catch(() => {
-        if (fetchState.cancelled) return;
-        setDangTaiCatalog(false);
+        // Fallback catalog remains active automatically
       });
 
     return () => {
-      fetchState.cancelled = true;
+      state.cancelled = true;
     };
   }, []);
 
-  const safeHeroIdx =
-    heroCandidates.length > 0
-      ? Math.min(heroIndex, heroCandidates.length - 1)
-      : 0;
-  const heroProduct = heroCandidates[safeHeroIdx] || null;
-
-  // Backward-compatible .glb URL resolver if list DTO lacks inline duongDanMoHinh3D
-  useEffect(() => {
-    if (
-      !heroProduct ||
-      !heroProduct.coMoHinh3D ||
-      heroProduct.duongDanMoHinh3D ||
-      resolvedHeroUrls[heroProduct.id] !== undefined
-    ) {
-      return undefined;
+  const showcaseItems = useMemo(() => {
+    if (apiItems.length >= 3) {
+      return apiItems.map((item, idx) => ({
+        ...SHOWCASE_FALLBACK_ITEMS[idx % SHOWCASE_FALLBACK_ITEMS.length],
+        ...item,
+        duongDanMoHinh3D:
+          item.duongDanMoHinh3D || resolvedUrls[item.id] || "",
+        isFallback: false,
+      }));
     }
+    return SHOWCASE_FALLBACK_ITEMS;
+  }, [apiItems, resolvedUrls]);
 
-    const resolveState = { cancelled: false };
-    layChiTietSanPham(heroProduct.slug)
-      .then((detail) => {
-        if (resolveState.cancelled) return;
-        const { danhSachMoHinh3D } = tachMediaSanPham(
-          detail?.anhSanPhams || [],
-        );
-        const glbUrl = danhSachMoHinh3D[0]?.duongDanAnh || "";
-        setResolvedHeroUrls((prev) => ({ ...prev, [heroProduct.id]: glbUrl }));
-      })
-      .catch(() => {
-        if (resolveState.cancelled) return;
-        setResolvedHeroUrls((prev) => ({ ...prev, [heroProduct.id]: "" }));
-      });
+  // Resolve .glb URL if an API 3D item omitted inline duongDanMoHinh3D
+  useEffect(() => {
+    const targets = apiItems
+      .filter(
+        (item) =>
+          item.coMoHinh3D &&
+          !item.duongDanMoHinh3D &&
+          resolvedUrls[item.id] === undefined,
+      )
+      .slice(0, 3);
+
+    if (!targets.length) return undefined;
+
+    const state = { cancelled: false };
+    targets.forEach((item) => {
+      layChiTietSanPham(item.slug)
+        .then((detail) => {
+          if (state.cancelled) return;
+          const { danhSachMoHinh3D } = tachMediaSanPham(
+            detail?.anhSanPhams || [],
+          );
+          const url = danhSachMoHinh3D[0]?.duongDanAnh || "";
+          setResolvedUrls((prev) => ({ ...prev, [item.id]: url }));
+        })
+        .catch(() => {
+          if (state.cancelled) return;
+          setResolvedUrls((prev) => ({ ...prev, [item.id]: "" }));
+        });
+    });
 
     return () => {
-      resolveState.cancelled = true;
+      state.cancelled = true;
     };
-  }, [heroProduct, resolvedHeroUrls]);
+  }, [apiItems, resolvedUrls]);
 
-  // Strict 1-WebGL-context budget between Hero 3D Stage & Runway 3D Carousel
-  useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return undefined;
+  // Select switchable 3D models for the persistent ScrollStage3D background
+  const stageModels = useMemo(() => {
+    const liveWith3D = showcaseItems
+      .filter((item) => item.duongDanMoHinh3D)
+      .slice(0, 3)
+      .map((item) => ({
+        id: `stage-${item.id}`,
+        label: item.ten,
+        subtitle: item.tenDanhMuc || "Bộ sưu tập 3D",
+        url: item.duongDanMoHinh3D,
+      }));
 
-    const heroEl = heroSectionRef.current;
-    const runwayEl = runwaySectionRef.current;
-    if (!heroEl && !runwayEl) return undefined;
+    return liveWith3D.length > 0 ? liveWith3D : HERO_STAGE_MODELS;
+  }, [showcaseItems]);
 
-    const vis = { hero: true, runway: false };
+  const safeStageIdx = Math.min(selectedStageIdx, stageModels.length - 1);
+  const activeStageModel = stageModels[safeStageIdx] || HERO_STAGE_MODELS[0];
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.target === heroEl) {
-            vis.hero = entry.isIntersecting;
-          } else if (entry.target === runwayEl) {
-            vis.runway = entry.isIntersecting;
-          }
-        }
-
-        if (vis.runway && !vis.hero) {
-          setActive3DZone("runway");
-        } else if (vis.hero) {
-          setActive3DZone("hero");
-        }
-      },
-      { threshold: 0.16 },
-    );
-
-    if (heroEl) observer.observe(heroEl);
-    if (runwayEl) observer.observe(runwayEl);
-
-    return () => observer.disconnect();
-  }, [catalogItems.length]);
-
-  // GSAP Kinetic Entrance & ScrollTrigger Bento Choreography (respecting reduced-motion)
+  // Continuous GSAP ScrollTrigger scrub driving ScrollStage3D + chapter parallax reveals
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
 
+      ScrollTrigger.create({
+        trigger: pageRef.current,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: 0.65,
+        onUpdate: (self) => {
+          scrollProgressRef.current = self.progress;
+        },
+      });
+
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.from(".js-hero-stagger", {
-          y: 16,
+        gsap.from(".js-spatial-hero", {
+          y: 18,
           opacity: 0,
           duration: 0.55,
           stagger: 0.08,
@@ -203,16 +201,16 @@ export default function HomePage() {
           clearProps: "transform,opacity",
         });
 
-        gsap.set(".js-bento-card", { opacity: 0, y: 26 });
-        ScrollTrigger.batch(".js-bento-card", {
-          start: "top 88%",
+        gsap.set(".js-collage-card", { opacity: 0, y: 24 });
+        ScrollTrigger.batch(".js-collage-card", {
+          start: "top 86%",
           once: true,
           onEnter: (batch) => {
             gsap.to(batch, {
               opacity: 1,
               y: 0,
-              duration: 0.65,
-              stagger: 0.09,
+              duration: 0.6,
+              stagger: 0.1,
               ease: "power3.out",
               overwrite: true,
               clearProps: "transform",
@@ -226,563 +224,449 @@ export default function HomePage() {
     { scope: pageRef },
   );
 
-  const heroModelUrl = useMemo(() => {
-    if (!heroProduct) return "";
-    return (
-      heroProduct.duongDanMoHinh3D || resolvedHeroUrls[heroProduct.id] || ""
+  // Interactive drag-to-spin handlers for Hero & Center 3D Sculptural Reveal
+  const handleDragStart = useCallback((event) => {
+    dragPointerRef.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      yaw0: dragRotationRef.current.yaw,
+      pitch0: dragRotationRef.current.pitch,
+    };
+    setIsDraggingStage(true);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  }, []);
+
+  const handleDragMove = useCallback((event) => {
+    const start = dragPointerRef.current;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    dragRotationRef.current.yaw = start.yaw0 + dx * 0.011;
+    dragRotationRef.current.pitch = Math.max(
+      -0.45,
+      Math.min(0.45, start.pitch0 + dy * 0.005),
     );
-  }, [heroProduct, resolvedHeroUrls]);
+  }, []);
 
-  const heroPoster = heroProduct ? layAnh2DChinh(heroProduct) : "";
-  const isResolvingHero3D =
-    Boolean(heroProduct) &&
-    !heroProduct.duongDanMoHinh3D &&
-    resolvedHeroUrls[heroProduct.id] === undefined;
-  const canRenderHeroWebGL =
-    active3DZone === "hero" &&
-    Boolean(heroProduct) &&
-    Boolean(heroModelUrl) &&
-    !heroForceFallback[heroProduct.id];
+  const handleDragEnd = useCallback(() => {
+    dragPointerRef.current = null;
+    setIsDraggingStage(false);
+  }, []);
 
-  const featuredFallbackProduct = heroProduct || catalogItems[0] || null;
+  const handleInspect3D = useCallback((item) => {
+    const glb = item?.duongDanMoHinh3D || activeStageModel.url;
+    setInspect3DProduct({
+      ...item,
+      resolvedGlb: glb,
+    });
+  }, [activeStageModel.url]);
+
+  const handleQuickAdd = useCallback(
+    (item) => {
+      if (!item || item.isFallback) {
+        navigate("/san-pham");
+        return;
+      }
+      setQuickAddProduct(item);
+    },
+    [navigate],
+  );
 
   return (
-    <div ref={pageRef} className="bg-paper text-ink">
-      {/* =========================================================
-          1. SPLIT ASYMMETRIC NEO-STREETWEAR 3D HERO
-          ========================================================= */}
-      <section
-        ref={heroSectionRef}
-        className="fs-studio-grid overflow-x-clip py-8 md:py-12 lg:py-14"
-      >
-        <div className="container-shell grid items-center gap-8 lg:grid-cols-[1.04fr_0.96fr] lg:gap-10">
-          {/* LEFT: KINETIC HEADLINE & TACTILE CTAS */}
-          <div className="flex flex-col items-start">
-            <p className="eyebrow js-hero-stagger">
-              <span>SS26 · NEO-STREETWEAR STUDIO</span>
+    <div ref={pageRef} className="relative bg-paper text-ink">
+      {/* PERSISTENT SCROLL-DRIVEN & INTERACTIVE 3D BACKGROUND CANVAS */}
+      <ScrollStage3D
+        scrollProgressRef={scrollProgressRef}
+        dragRotationRef={dragRotationRef}
+        modelUrl={activeStageModel?.url}
+        paused={Boolean(inspect3DProduct)}
+      />
+
+      {/* FOREGROUND SPATIAL STORYTELLING CHAPTERS */}
+      <div className="relative z-10">
+        {/* =========================================================
+            CHAPTER 1: CENTERED EDITORIAL 3D HERO (Video 1 00:00-00:02)
+            ========================================================= */}
+        <section
+          aria-label="Giới thiệu FashionStore 3D"
+          className="relative flex min-h-[calc(100vh-88px)] flex-col items-center justify-between overflow-x-clip px-4 pt-10 pb-8 text-center sm:pt-14 sm:pb-10"
+        >
+          <div className="container-shell relative z-20 flex flex-col items-center">
+            <p className="eyebrow js-spatial-hero">
+              <span>SS26 · BỘ SƯU TẬP ĐƯƠNG ĐẠI</span>
             </p>
 
-            {/* Keep H1 immediately visible at opacity: 1 for sub-second LCP */}
-            <h1 className="editorial-title mt-5">
-              Chạm chiều sâu.
+            {/* Keep H1 opacity 1 immediately for instant LCP */}
+            <h1 className="editorial-title mt-5 max-w-4xl text-ink-strong">
+              Định hình phong cách
               <br />
-              Xoay chất riêng
-              <br />
-              <span className="text-accent">không giới hạn.</span>
+              <span className="text-[#C94D14]">cùng góc nhìn đa chiều.</span>
             </h1>
 
-            <p className="js-hero-stagger mt-5 max-w-xl text-base leading-relaxed text-muted">
-              Khám phá bộ sưu tập Streetwear đương đại với góc nhìn trực quan,
-              giúp bạn cảm nhận từng đường cắt, nếp vải và phom dáng chuẩn xác trước khi lên đồ.
+            <p className="js-spatial-hero mt-4 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
+              Khám phá phom dáng, đường cắt và chất liệu trang phục trên nền 3D
+              chuyển động mượt mà theo từng thao tác cuộn trang của bạn.
             </p>
 
-            <div className="js-hero-stagger mt-7 flex flex-wrap items-center gap-3">
+            <div className="js-spatial-hero mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
                 to="/san-pham"
-                className="fs-tactile inline-flex h-12 items-center gap-2.5 rounded-pill bg-surface-dark px-6 text-sm font-bold text-white shadow-card hover:bg-primary-hover"
+                className="fs-tactile inline-flex h-12 items-center gap-2.5 rounded-pill bg-[#162A45] px-7 text-sm font-bold text-white shadow-card hover:bg-[#0E1C30]"
               >
                 <span>Khám phá sản phẩm</span>
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
 
-              <Link
-                to="/san-pham?coMoHinh3D=true"
-                className="fs-tactile inline-flex h-12 items-center gap-2 rounded-pill border border-cobalt/30 bg-cobalt-soft px-5 text-sm font-bold text-cobalt hover:bg-cobalt hover:text-white"
+              <a
+                href="#about"
+                className="fs-tactile inline-flex h-12 items-center gap-2 rounded-pill border border-[#162A45]/35 bg-[#FDFEF7]/90 px-6 text-sm font-bold text-[#162A45] backdrop-blur-xs hover:bg-[#162A45] hover:text-white"
               >
-                <Layers3 size={16} aria-hidden="true" />
-                <span>Xem mẫu có 3D</span>
-              </Link>
-            </div>
-
-            {/* Tactile Feature Micro-Pills */}
-            <div className="js-hero-stagger mt-8 grid w-full max-w-xl grid-cols-3 gap-2.5 border-t border-line pt-6">
-              <div className="rounded-2xl border border-line bg-surface p-3 shadow-subtle">
-                <p className="font-mono text-xs font-bold text-cobalt">SS26 DROP</p>
-                <p className="mt-0.5 text-xs font-medium text-muted">
-                  Thiết kế mới nhất
-                </p>
-              </div>
-              <div className="rounded-2xl border border-line bg-surface p-3 shadow-subtle">
-                <p className="font-mono text-xs font-bold text-ink">TRỰC QUAN</p>
-                <p className="mt-0.5 text-xs font-medium text-muted">
-                  Góc nhìn đa chiều
-                </p>
-              </div>
-              <div className="rounded-2xl border border-line bg-surface p-3 shadow-subtle">
-                <p className="font-mono text-xs font-bold text-accent">FAST SHIP</p>
-                <p className="mt-0.5 text-xs font-medium text-muted">
-                  Toàn quốc
-                </p>
-              </div>
+                <Box size={16} aria-hidden="true" />
+                <span>Trải nghiệm nền 3D</span>
+              </a>
             </div>
           </div>
 
-          {/* RIGHT: LIVE .GLB 3D HERO STAGE (WITH SCULPTURAL FALLBACK) */}
-          <div className="w-full">
-            <div className="bento-dark relative overflow-hidden p-4 sm:p-5">
-              {/* Stage Top HUD */}
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-                <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/75">
-                  <span
-                    className="fs-live-dot h-2 w-2 rounded-full bg-lime"
-                    aria-hidden="true"
-                  />
-                  <span>LOOKBOOK // SS26</span>
-                </div>
-
-                {heroCandidates.length > 1 ? (
-                  <div
-                    role="group"
-                    aria-label="Chuyển đổi mẫu 3D nổi bật"
-                    className="inline-flex items-center gap-1 rounded-pill border border-white/15 bg-white/5 p-0.5"
-                  >
-                    {heroCandidates.map((cand, idx) => {
-                      const active = idx === safeHeroIdx;
-                      return (
-                        <button
-                          key={cand.id}
-                          type="button"
-                          aria-pressed={active}
-                          aria-label={`Xem mẫu 3D ${idx + 1}: ${cand.ten}`}
-                          onClick={() => setHeroIndex(idx)}
-                          className={`fs-tactile rounded-pill px-2.5 py-0.5 font-mono text-[10px] font-bold ${
-                            active
-                              ? "bg-lime text-ink"
-                              : "text-white/70 hover:text-white"
-                          }`}
-                        >
-                          {String(idx + 1).padStart(2, "0")}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <span className="rounded-pill bg-lime px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink">
-                    INTERACTIVE
-                  </span>
-                )}
-              </div>
-
-              {/* 3D Viewport Container */}
-              <div className="relative h-[370px] w-full overflow-hidden rounded-2xl border border-white/12 bg-surface-dark-elevated sm:h-[430px]">
-                {canRenderHeroWebGL ? (
-                  <Suspense
-                    fallback={
-                      <div className="fs-studio-grid-dark flex h-full flex-col items-center justify-center p-6 text-center">
-                        <div className="h-9 w-9 animate-spin rounded-full border-2 border-white/20 border-t-lime" />
-                        <p className="mt-3 font-mono text-xs font-semibold uppercase tracking-wider text-lime">
-                          KHỞI TẠO...
-                        </p>
-                      </div>
-                    }
-                  >
-                    <ProductModelViewer
-                      src={heroModelUrl}
-                      title={heroProduct.ten}
-                      posterUrl={heroPoster}
-                      defaultPreset="cyber"
-                      allowWheelZoom={false}
-                      onFallback2D={() =>
-                        setHeroForceFallback((prev) => ({
-                          ...prev,
-                          [heroProduct.id]: true,
-                        }))
-                      }
-                    />
-                  </Suspense>
-                ) : (dangTaiCatalog || isResolvingHero3D) && active3DZone === "hero" ? (
-                  <Tilt3DCard maxTilt={8} glare={false} className="h-full w-full">
-                    <div className="fs-studio-grid-dark relative flex h-full flex-col items-center justify-center overflow-hidden p-6 text-center">
-                      <div
-                        aria-hidden="true"
-                        className="fs-spin-slow pointer-events-none absolute h-64 w-64 rounded-full border border-dashed border-lime/30"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="fs-spin-slow-reverse pointer-events-none absolute h-48 w-48 rounded-full border border-cobalt/40"
-                      />
-                      <div className="relative z-10 grid h-16 w-16 place-items-center rounded-2xl border border-white/15 bg-white/10 text-lime shadow-glow-cobalt">
-                        <Orbit size={30} className="animate-spin" aria-hidden="true" />
-                      </div>
-                      <p className="relative z-10 mt-4 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-lime">
-                        ĐANG TẢI SẢN PHẨM NỔI BẬT...
-                      </p>
-                      <p className="relative z-10 mt-1 max-w-xs text-xs text-white/65">
-                        Đang chuẩn bị góc nhìn trực quan...
-                      </p>
-                    </div>
-                  </Tilt3DCard>
-                ) : heroPoster ? (
-                  <Tilt3DCard maxTilt={8} className="h-full w-full">
-                    <div className="relative h-full w-full overflow-hidden">
-                      <img
-                        src={heroPoster}
-                        alt={featuredFallbackProduct?.ten || "Sản phẩm nổi bật"}
-                        className="h-full w-full object-cover"
-                      />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/20" />
-                      {heroProduct && heroModelUrl && active3DZone !== "hero" && (
-                        <span className="absolute bottom-3 left-3 rounded-pill border border-white/20 bg-black/60 px-3 py-1 font-mono text-[10px] font-semibold uppercase text-lime backdrop-blur-sm">
-                          ĐANG HIỂN THỊ Ở BỘ SƯU TẬP
-                        </span>
-                      )}
-                    </div>
-                  </Tilt3DCard>
-                ) : (
-                  /* Interactive 3D Sculptural Studio Fallback when 0 .glb products or offline */
-                  <Tilt3DCard maxTilt={10} perspective={1100} className="h-full w-full">
-                    <div
-                      style={{ transformStyle: "preserve-3d" }}
-                      className="fs-studio-grid-dark relative flex h-full flex-col items-center justify-center overflow-hidden px-6 text-center"
-                    >
-                      <div
-                        aria-hidden="true"
-                        className="fs-spin-slow pointer-events-none absolute h-72 w-72 rounded-full border border-dashed border-lime/35"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="fs-spin-slow-reverse pointer-events-none absolute h-52 w-52 rounded-full border border-cobalt/45"
-                      />
-                      <div
-                        style={{ transform: "translateZ(38px)" }}
-                        className="fs-float-slow relative grid h-28 w-28 place-items-center rounded-3xl border border-white/20 bg-gradient-to-br from-cobalt/35 via-white/10 to-flame/35 shadow-glow-cobalt backdrop-blur-md"
-                      >
-                        <span className="font-display text-4xl font-bold tracking-tight text-white">
-                          FS
-                        </span>
-                      </div>
-                      <p
-                        style={{ transform: "translateZ(24px)" }}
-                        className="mt-5 font-display text-xl font-bold text-white"
-                      >
-                        FashionStore Lookbook
-                      </p>
-                      <p
-                        style={{ transform: "translateZ(18px)" }}
-                        className="mt-1.5 max-w-xs text-xs leading-relaxed text-white/70"
-                      >
-                        Khám phá các thiết kế mới nhất với phom dáng hiện đại và
-                        góc nhìn trực quan sắc nét.
-                      </p>
-                    </div>
-                  </Tilt3DCard>
-                )}
-              </div>
-
-              {/* Stage Bottom Docked Product HUD (Never overlaps 3D Viewer controls) */}
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 bg-white/6 px-4 py-3">
-                {featuredFallbackProduct ? (
-                  <>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-lime">
-                          {featuredFallbackProduct.coMoHinh3D
-                            ? "SẢN PHẨM NỔI BẬT"
-                            : "DROP MỚI NHẤT"}
-                        </span>
-                        {featuredFallbackProduct.tenThuongHieu && (
-                          <span className="truncate font-mono text-[10px] text-white/55">
-                            // {featuredFallbackProduct.tenThuongHieu}
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 truncate font-display text-sm font-bold text-white sm:text-base">
-                        {featuredFallbackProduct.ten}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-sm font-bold text-lime tabular-nums">
-                        {dinhDangGiaNgan(featuredFallbackProduct)}
-                      </span>
-                      <Link
-                        to={`/san-pham/${featuredFallbackProduct.slug}`}
-                        state={{
-                          previewProduct: featuredFallbackProduct,
-                          initialView: featuredFallbackProduct.coMoHinh3D
-                            ? "3d"
-                            : "2d",
-                        }}
-                        className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-white px-3.5 text-xs font-bold text-ink hover:bg-lime"
-                      >
-                        <span>Xem & Lên đồ</span>
-                        <ArrowUpRight size={14} aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div>
-                      <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-lime">
-                        BỘ SƯU TẬP 2026
-                      </p>
-                      <p className="mt-0.5 font-display text-sm font-bold text-white">
-                        Khám phá trọn bộ sản phẩm mới nhất
-                      </p>
-                    </div>
-                    <Link
-                      to="/san-pham"
-                      className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-lime px-4 text-xs font-bold text-ink hover:bg-lime-strong"
-                    >
-                      <span>Xem sản phẩm</span>
-                      <ArrowUpRight size={14} aria-hidden="true" />
-                    </Link>
-                  </>
-                )}
-              </div>
-            </div>
+          {/* Center interactive drag zone revealing the rising orb + 3D garment behind */}
+          <div
+            role="region"
+            aria-label="Vùng kéo xoay trực tiếp mô hình 3D nền"
+            onPointerDown={handleDragStart}
+            onPointerMove={handleDragMove}
+            onPointerUp={handleDragEnd}
+            onPointerCancel={handleDragEnd}
+            className={`relative z-10 my-4 flex min-h-[210px] w-full max-w-xl touch-pan-y select-none flex-col items-center justify-end rounded-3xl transition-colors sm:min-h-[270px] ${
+              isDraggingStage ? "cursor-grabbing" : "cursor-grab"
+            }`}
+          >
+            <span className="inline-flex items-center gap-2 rounded-pill border border-line-strong bg-[#FDFEF7]/88 px-3.5 py-1.5 font-mono text-[11px] font-semibold text-ink shadow-subtle backdrop-blur-md">
+              <MoveHorizontal
+                size={14}
+                className="text-[#C94D14]"
+                aria-hidden="true"
+              />
+              <span>
+                {activeStageModel?.label} · Kéo ngang để xoay 3D trực tiếp
+              </span>
+            </span>
           </div>
-        </div>
-      </section>
 
-      {/* =========================================================
-          2. KINETIC STREETWEAR TICKER
-          ========================================================= */}
-      <div
-        className="overflow-hidden border-y border-surface-dark-border bg-surface-dark text-white"
-        aria-hidden="true"
-      >
-        <div className="marquee-track items-center py-3.5 font-mono text-xs font-semibold uppercase tracking-[0.18em]">
-          {[0, 1].map((loopIdx) => (
-            <div key={loopIdx} className="flex items-center">
-              {TICKER_ITEMS.map((item) => (
-                <span key={`${loopIdx}-${item}`} className="inline-flex items-center">
-                  <span className="px-5 text-white/90">{item}</span>
-                  <span className="h-1.5 w-1.5 rounded-full bg-lime" />
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
+          <div className="relative z-20 flex flex-wrap items-center justify-center gap-2">
+            {stageModels.map((mod, idx) => {
+              const active = idx === safeStageIdx;
+              return (
+                <button
+                  key={mod.id}
+                  type="button"
+                  onClick={() => setSelectedStageIdx(idx)}
+                  aria-pressed={active}
+                  className={`fs-tactile rounded-pill px-3.5 py-1.5 font-mono text-[11px] font-bold ${
+                    active
+                      ? "bg-[#C94D14] text-white shadow-subtle"
+                      : "border border-line-strong bg-[#FDFEF7]/88 text-ink backdrop-blur-xs hover:border-[#162A45]"
+                  }`}
+                >
+                  {String(idx + 1).padStart(2, "0")} · {mod.label}
+                </button>
+              );
+            })}
+            <span className="hidden items-center gap-1.5 pl-2 font-mono text-[11px] font-semibold text-muted sm:inline-flex">
+              <ArrowDown size={13} aria-hidden="true" />
+              CUỘN KHÁM PHÁ
+            </span>
+          </div>
+        </section>
 
-      {/* =========================================================
-          3. LIVE HORIZONTAL 3D PRODUCT RUNWAY
-          ========================================================= */}
-      {catalogItems.length > 0 && (
+        {/* =========================================================
+            CHAPTER 2: DIAGONAL 3D PRODUCT ARC (Video 2 00:00-00:04)
+            ========================================================= */}
+        <DiagonalArcShowcase
+          items={showcaseItems}
+          onInspect3D={handleInspect3D}
+          onQuickAdd={handleQuickAdd}
+        />
+
+        {/* =========================================================
+            CHAPTER 3: INTERACTIVE HANGING RAIL (Video 2 00:05-00:13)
+            ========================================================= */}
+        <HangingRailShowcase
+          items={showcaseItems}
+          onInspect3D={handleInspect3D}
+          onQuickAdd={handleQuickAdd}
+        />
+
+        {/* =========================================================
+            CHAPTER 4: ASYMMETRIC COLLAGE + CENTER 3D REVEAL (Video 1 00:03-00:05)
+            ========================================================= */}
         <section
-          id="home-3d-runway"
-          ref={runwaySectionRef}
-          className="section-spacing border-b border-line bg-paper"
+          id="about"
+          aria-label="Không gian trình diễn 3D trung tâm"
+          className="relative scroll-mt-24 py-16 md:py-24"
         >
           <div className="container-shell">
-            <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div>
-                <p className="eyebrow">SẢN PHẨM NỔI BẬT</p>
+                <span className="eyebrow">
+                  <span>03 // KHÔNG GIAN CHIỀU SÂU 3D</span>
+                </span>
                 <h2 className="section-heading mt-3">
-                  Lướt ngang từng thiết kế.{" "}
-                  <span className="text-cobalt">Chọn đúng gu của bạn.</span>
+                  Tâm điểm trình diễn.{" "}
+                  <span className="text-[#C94D14]">Tương tác đa góc.</span>
                 </h2>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Link
-                  to="/san-pham"
-                  className="fs-tactile inline-flex h-10 items-center gap-1.5 rounded-pill bg-surface-dark px-4 text-xs font-bold text-white hover:bg-primary-hover"
-                >
-                  <span>Tất cả sản phẩm</span>
-                  <ArrowUpRight size={14} aria-hidden="true" />
-                </Link>
-              </div>
+              <p className="max-w-md text-sm text-muted">
+                Khi cuộn tới đây, mô hình trang phục 3D tiến sát tiền cảnh giúp
+                bạn kiểm tra phom dáng trực tiếp ngay giữa bố cục tạp chí.
+              </p>
             </div>
 
-            <ProductCarousel3D
-              sanPhams={catalogItems}
-              enableWebGL={active3DZone === "runway"}
-            />
+            <div className="grid items-stretch gap-5 lg:grid-cols-[0.88fr_1.24fr_0.88fr]">
+              {/* LEFT COLLAGE COLUMN */}
+              <div className="flex flex-col justify-between gap-5">
+                <div className="js-collage-card bento-card !bg-[#FDFEF7]/92 p-6 backdrop-blur-md">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#162A45] font-mono text-sm font-bold text-[#F47C2C]">
+                    360°
+                  </span>
+                  <h3 className="mt-4 font-display text-2xl font-bold text-ink-strong">
+                    Quan sát chân thực
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">
+                    Tự động xoay nhẹ theo nhịp cuộn và cho phép bạn kéo giữ trực
+                    tiếp để soi từng mặt vải.
+                  </p>
+                </div>
+
+                <div className="js-collage-card bento-dark fs-studio-grid-dark p-6">
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#F47C2C]">
+                    CHẤT LƯỢNG STUDIO
+                  </p>
+                  <p className="mt-2 font-display text-3xl font-bold text-white tabular-nums">
+                    40+ Phom chuẩn
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-[#F6F7DF]/80">
+                    Đầy đủ kích cỡ S – XL, kiểm soát tồn kho chính xác và cập
+                    nhật liên tục theo mùa.
+                  </p>
+                </div>
+              </div>
+
+              {/* CENTER OPEN WINDOW REVEALING THE PERSISTENT 3D MODEL */}
+              <div
+                role="region"
+                aria-label="Sân khấu trung tâm tương tác mô hình 3D"
+                onPointerDown={handleDragStart}
+                onPointerMove={handleDragMove}
+                onPointerUp={handleDragEnd}
+                onPointerCancel={handleDragEnd}
+                className={`relative flex min-h-[430px] touch-pan-y select-none flex-col justify-between rounded-bento border border-[#162A45]/15 bg-transparent p-5 ${
+                  isDraggingStage ? "cursor-grabbing" : "cursor-grab"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-pill bg-[#162A45] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
+                    CENTER STAGE · 3D LIVE
+                  </span>
+                  <span className="rounded-pill border border-line bg-[#FDFEF7]/90 px-3 py-1 font-mono text-[10px] font-bold text-[#C94D14]">
+                    KÉO ĐỂ XOAY
+                  </span>
+                </div>
+
+                <div className="my-auto py-16 text-center pointer-events-none">
+                  <span className="sr-only">{activeStageModel?.label}</span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {stageModels.map((mod, idx) => {
+                    const active = idx === safeStageIdx;
+                    return (
+                      <button
+                        key={`center-${mod.id}`}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedStageIdx(idx);
+                        }}
+                        aria-pressed={active}
+                        className={`fs-tactile rounded-pill px-3 py-1.5 font-mono text-[10px] font-bold ${
+                          active
+                            ? "bg-[#C94D14] text-white shadow-subtle"
+                            : "border border-line-strong bg-[#FDFEF7]/92 text-ink hover:border-[#162A45]"
+                        }`}
+                      >
+                        {mod.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* RIGHT COLLAGE COLUMN */}
+              <div className="flex flex-col justify-between gap-5">
+                <div className="js-collage-card bento-card !border-[#162A45]/20 !bg-[#EEEFCF]/92 p-6 backdrop-blur-md">
+                  <div className="flex items-center justify-between">
+                    <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#C94D14] text-white">
+                      <Layers3 size={18} aria-hidden="true" />
+                    </span>
+                    <span className="font-mono text-xs font-bold text-[#162A45]">
+                      DRAPING 3D
+                    </span>
+                  </div>
+                  <h3 className="mt-4 font-display text-xl font-bold text-ink-strong">
+                    Layering linh hoạt cho mọi vóc dáng
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+                    Dễ dàng phối áo khoác, sơ mi và giày sneaker theo cùng một
+                    bảng màu 60–30–10 thanh lịch.
+                  </p>
+                </div>
+
+                <div className="js-collage-card bento-card !bg-[#FDFEF7]/92 p-6 backdrop-blur-md">
+                  <div className="flex items-center gap-2.5 text-[#162A45]">
+                    <ShieldCheck size={19} aria-hidden="true" />
+                    <span className="font-mono text-xs font-bold uppercase tracking-wider">
+                      AN TÂM ĐẶT HÀNG
+                    </span>
+                  </div>
+                  <p className="mt-3 font-display text-lg font-bold text-ink-strong">
+                    Đổi size miễn phí & Giao hàng toàn quốc
+                  </p>
+                  <Link
+                    to="/san-pham"
+                    className="fs-tactile mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#C94D14] hover:underline"
+                  >
+                    <span>Vào trang sản phẩm</span>
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
-      )}
 
-      {/* =========================================================
-          4. ASYMMETRIC BENTO BOX GRID — DNA THIẾT KẾ & CÔNG NGHỆ 3D
-          ========================================================= */}
-      <section id="about" className="scroll-mt-24 section-spacing">
-        <div className="container-shell">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div>
-              <p className="eyebrow">VỀ THƯƠNG HIỆU</p>
-              <h2 className="section-heading mt-3 max-w-2xl">
-                Thiết kế có chủ đích.
-                <br />
-                <span className="text-accent">Trải nghiệm mua sắm hiện đại.</span>
-              </h2>
-            </div>
-            <p className="max-w-md text-sm leading-relaxed text-muted">
-              Kết hợp tư duy thời trang đương đại cùng giao diện trực quan
-              hiện đại — giúp bạn tự tin chọn đúng phom dáng ngay từ cái nhìn đầu tiên.
-            </p>
-          </div>
+        {/* =========================================================
+            CHAPTER 5: SPATIAL TRY THE LOOK LINEUP (Video 2 00:14-00:21)
+            ========================================================= */}
+        <TryTheLookShowcase
+          items={showcaseItems}
+          onInspect3D={handleInspect3D}
+          onQuickAdd={handleQuickAdd}
+        />
 
-          {/* 4-Column Asymmetric Bento Grid */}
-          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {/* Tile 1 (2x2): Obsidian 3D Studio Core */}
-            <div className="js-bento-card lg:col-span-2 lg:row-span-2">
-              <Tilt3DCard maxTilt={5} className="h-full rounded-bento">
-                <div className="bento-dark fs-studio-grid-dark flex h-full flex-col justify-between p-7 sm:p-9">
-                  <div>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-1.5 rounded-pill bg-lime px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-ink">
-                        <Sparkles size={12} aria-hidden="true" />
-                        <span>LOOKBOOK STUDIO</span>
-                      </span>
-                      <span className="font-mono text-xs text-white/50">01 // 04</span>
-                    </div>
-
-                    <h3 className="mt-6 font-display text-2xl font-bold leading-tight text-white sm:text-3xl">
-                      Trực quan sắc nét từng đường cắt và phom dáng.
-                    </h3>
-                    <p className="mt-3 max-w-md text-sm leading-relaxed text-white/75">
-                      Quan sát chi tiết sản phẩm dưới nhiều chế độ ánh sáng{" "}
-                      <strong className="text-white">Studio</strong>,{" "}
-                      <strong className="text-white">Obsidian</strong> và{" "}
-                      <strong className="text-white">Warm</strong> — dễ dàng đánh
-                      giá phom dáng và tỷ lệ trước khi đặt mua.
-                    </p>
-                  </div>
-
-                  <div className="mt-8 space-y-4">
-                    <div className="flex flex-wrap gap-2 font-mono text-[11px]">
-                      <span className="rounded-pill border border-white/15 bg-white/6 px-3 py-1 text-white/85">
-                        PHOM DÁNG CHUẨN
-                      </span>
-                      <span className="rounded-pill border border-white/15 bg-white/6 px-3 py-1 text-white/85">
-                        CHẤT LIỆU BỀN ĐẸP
-                      </span>
-                      <span className="rounded-pill border border-white/15 bg-white/6 px-3 py-1 text-lime">
-                        GÓC NHÌN 360°
-                      </span>
-                    </div>
-
-                    <Link
-                      to="/san-pham"
-                      className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-white px-5 text-xs font-bold text-ink hover:bg-lime"
-                    >
-                      <span>Khám phá sản phẩm</span>
-                      <ArrowUpRight size={15} aria-hidden="true" />
-                    </Link>
-                  </div>
-                </div>
-              </Tilt3DCard>
-            </div>
-
-            {/* Tile 2 (2x1): Cyber Cobalt Runway Experience */}
-            <div className="js-bento-card lg:col-span-2">
-              <Tilt3DCard maxTilt={5} className="h-full rounded-bento">
-                <div className="bento-card flex h-full flex-col justify-between bg-gradient-to-br from-surface via-surface to-cobalt-soft p-7">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-cobalt text-white shadow-glow-cobalt">
-                      <Layers3 size={20} aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-xs font-semibold text-cobalt">
-                      02 // TRẢI NGHIỆM
-                    </span>
-                  </div>
-
-                  <div className="mt-6">
-                    <h3 className="font-display text-xl font-bold text-ink-strong sm:text-2xl">
-                      Lướt xem sản phẩm mượt mà trên mọi thiết bị
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted">
-                      Chuyển đổi linh hoạt giữa chế độ lướt ngang trực quan và xem
-                      dạng lưới nhanh gọn — mượt mà trên cả điện thoại lẫn máy
-                      tính.
-                    </p>
-                  </div>
-                </div>
-              </Tilt3DCard>
-            </div>
-
-            {/* Tile 3 (1x1): Acid Lime Streetwear Silhouette */}
-            <div className="js-bento-card">
-              <Tilt3DCard maxTilt={6} className="h-full rounded-bento">
-                <div className="bento-card flex h-full flex-col justify-between !border-ink/15 !bg-lime p-6 text-ink">
-                  <div className="flex items-center justify-between">
-                    <span className="grid h-10 w-10 place-items-center rounded-2xl bg-surface-dark text-lime">
-                      <Zap size={18} aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-xs font-bold">03</span>
-                  </div>
-
-                  <div className="mt-6">
-                    <h3 className="font-display text-lg font-bold leading-snug text-ink-strong">
-                      Phom dáng năng động, chuẩn tỷ lệ
-                    </h3>
-                    <p className="mt-2 text-xs font-medium leading-relaxed text-ink/80">
-                      Đầy đủ biến thể kích cỡ & bảng màu thực tế, kiểm soát tồn kho
-                      chính xác theo thời gian thực.
-                    </p>
-                  </div>
-                </div>
-              </Tilt3DCard>
-            </div>
-
-            {/* Tile 4 (1x1): Crisp White Delivery & Guarantee */}
-            <div className="js-bento-card">
-              <Tilt3DCard maxTilt={6} className="h-full rounded-bento">
-                <div className="bento-card flex h-full flex-col justify-between p-6">
-                  <div className="flex items-center justify-between">
-                    <span className="grid h-10 w-10 place-items-center rounded-2xl border border-line bg-surface-muted text-accent">
-                      <ShieldCheck size={19} aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-xs font-semibold text-muted">
-                      04
-                    </span>
-                  </div>
-
-                  <div className="mt-6">
-                    <h3 className="font-display text-lg font-bold leading-snug text-ink-strong">
-                      Đặt hàng minh bạch & Giao toàn quốc
-                    </h3>
-                    <p className="mt-2 text-xs leading-relaxed text-muted">
-                      Theo dõi trạng thái đơn hàng trực tuyến rõ ràng từ lúc xác nhận
-                      đến khi trao tận tay.
-                    </p>
-                  </div>
-                </div>
-              </Tilt3DCard>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================
-          5. FINAL HIGH-ENERGY DROP CTA BANNER
-          ========================================================= */}
-      <section className="pb-12 pt-4 md:pb-16">
-        <div className="container-shell">
-          <div className="js-bento-card bento-card fs-studio-grid relative overflow-hidden px-6 py-12 text-center sm:px-12 sm:py-16">
-            <div className="mx-auto flex max-w-2xl flex-col items-center">
-              <span className="inline-flex items-center gap-1.5 rounded-pill bg-accent-soft px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-accent">
-                <Sparkles size={13} aria-hidden="true" />
-                <span>READY TO WEAR · SS26</span>
-              </span>
-              <h2 className="section-heading mt-4">
-                Sẵn sàng nâng cấp tủ đồ theo cách{" "}
-                <span className="text-cobalt">trực quan nhất?</span>
-              </h2>
-              <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted sm:text-base">
-                Khám phá danh mục sản phẩm mới nhất, chọn kích cỡ yêu thích và đặt hàng
-                chỉ trong vài thao tác chạm.
+        {/* =========================================================
+            CHAPTER 6: GIANT TYPOGRAPHIC FINALE (Video 1 00:09)
+            ========================================================= */}
+        <section
+          aria-label="Khám phá toàn bộ cửa hàng FashionStore"
+          className="relative overflow-hidden py-20 md:py-28"
+        >
+          <div className="container-shell relative">
+            <div className="relative flex min-h-[340px] flex-col items-center justify-center sm:min-h-[420px]">
+              {/* Edge-to-edge oversized black typography */}
+              <p
+                aria-hidden="true"
+                className="fs-giant-wordmark pointer-events-none select-none text-center text-[#0A0A0A]/90 uppercase"
+              >
+                FASHION
+                <br className="sm:hidden" />
+                STORE
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                <Link
-                  to="/san-pham"
-                  className="fs-tactile inline-flex h-12 items-center gap-2.5 rounded-pill bg-surface-dark px-7 text-sm font-bold text-white shadow-card hover:bg-primary-hover"
-                >
-                  <span>Khám phá ngay</span>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-                <span className="inline-flex h-12 items-center gap-2 rounded-pill border border-line bg-surface px-5 text-xs font-semibold text-ink-secondary">
-                  <Truck size={15} className="text-accent" aria-hidden="true" />
-                  <span>Hỗ trợ giao hàng toàn quốc</span>
+              {/* Floating Vibrant Orange Studio Card centered over massive wordmark */}
+              <div className="relative z-20 -mt-12 w-full max-w-md rounded-bento border border-white/20 bg-[#C94D14] p-7 text-center text-white shadow-elevated sm:-mt-20 sm:p-9">
+                <span className="inline-flex items-center gap-1.5 rounded-pill bg-[#162A45] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F6F7DF]">
+                  <Sparkles size={12} aria-hidden="true" />
+                  <span>READY TO WEAR · SS26</span>
                 </span>
+
+                <h2 className="mt-4 font-display text-2xl font-bold leading-tight text-white sm:text-3xl">
+                  Sẵn sàng nâng cấp tủ đồ của bạn ngay hôm nay?
+                </h2>
+
+                <p className="mt-2.5 text-sm leading-relaxed text-white/90">
+                  Khám phá trọn bộ sản phẩm, kiểm tra mô hình 3D và đặt hàng chỉ
+                  trong vài thao tác.
+                </p>
+
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  <Link
+                    to="/san-pham"
+                    className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-[#162A45] px-6 text-xs font-bold text-white shadow-subtle hover:bg-[#0E1C30]"
+                  >
+                    <span>Khám phá cửa hàng</span>
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+
+                  <span className="inline-flex h-11 items-center gap-1.5 rounded-pill border border-white/30 bg-black/15 px-4 text-xs font-semibold text-white">
+                    <Truck size={14} aria-hidden="true" />
+                    <span>Giao toàn quốc</span>
+                  </span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
+
+      {/* FOREGROUND 3D INSPECTOR MODAL (PAUSES BACKGROUND SCROLLSTAGE3D) */}
+      <Modal
+        isOpen={Boolean(inspect3DProduct)}
+        onClose={() => setInspect3DProduct(null)}
+        title={inspect3DProduct?.ten || "Trình xem 3D sản phẩm"}
+        description="Kéo để xoay 360°, cuộn để thu phóng và chuyển đổi ánh sáng Studio."
+        size="large"
+      >
+        {inspect3DProduct && (
+          <div className="space-y-4">
+            <div className="h-[420px] w-full overflow-hidden rounded-2xl border border-line bg-[#EEEFCF]">
+              <Suspense
+                fallback={
+                  <div className="flex h-full items-center justify-center font-mono text-xs font-semibold text-muted">
+                    Đang tải trình xem 3D...
+                  </div>
+                }
+              >
+                <ProductModelViewer
+                  src={inspect3DProduct.resolvedGlb}
+                  title={inspect3DProduct.ten}
+                  posterUrl={layAnh2DChinh(inspect3DProduct)}
+                  allowWheelZoom
+                  className="h-full w-full"
+                />
+              </Suspense>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted">
+                {inspect3DProduct.tenDanhMuc || "Bộ sưu tập SS26"} ·{" "}
+                {inspect3DProduct.tenThuongHieu || "FashionStore"}
+              </p>
+              <Link
+                to={
+                  inspect3DProduct.isFallback
+                    ? "/san-pham"
+                    : `/san-pham/${inspect3DProduct.slug}`
+                }
+                onClick={() => setInspect3DProduct(null)}
+                className="fs-tactile inline-flex h-10 items-center gap-1.5 rounded-pill bg-[#162A45] px-5 text-xs font-bold text-white hover:bg-[#0E1C30]"
+              >
+                <span>Đi tới trang chi tiết</span>
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* QUICK ADD TO CART MODAL (FOR LIVE API PRODUCTS) */}
+      <Suspense fallback={null}>
+        <AddToCartModal
+          isOpen={Boolean(quickAddProduct)}
+          onClose={() => setQuickAddProduct(null)}
+          sanPhamSlug={quickAddProduct?.slug}
+          sanPhamData={quickAddProduct}
+        />
+      </Suspense>
     </div>
   );
 }

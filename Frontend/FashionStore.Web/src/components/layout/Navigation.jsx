@@ -17,7 +17,7 @@ function Navigation({ mobile = false, onNavigate }) {
                 key={item.to}
                 to={item.to}
                 onClick={onNavigate}
-                className="fs-tactile flex items-center justify-between rounded-control px-3.5 py-2.5 text-sm font-semibold text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                className="fs-tactile flex items-center justify-between rounded-control px-3.5 py-2.5 text-sm font-semibold text-ink-secondary hover:bg-surface-muted hover:text-[#162A45]"
               >
                 <span>{item.label}</span>
               </Link>
@@ -33,8 +33,8 @@ function Navigation({ mobile = false, onNavigate }) {
               className={({ isActive }) =>
                 `fs-tactile flex items-center justify-between rounded-control px-3.5 py-2.5 text-sm font-semibold ${
                   isActive
-                    ? "bg-surface-dark text-white shadow-subtle"
-                    : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                    ? "bg-[#162A45] font-bold text-white shadow-subtle"
+                    : "text-ink-secondary hover:bg-surface-muted hover:text-[#162A45]"
                 }`
               }
             >
@@ -55,7 +55,7 @@ function Navigation({ mobile = false, onNavigate }) {
               key={item.to}
               to={item.to}
               onClick={onNavigate}
-              className="fs-tactile rounded-pill px-3.5 py-1.5 text-sm font-semibold text-ink-secondary hover:bg-surface-muted hover:text-ink"
+              className="fs-tactile rounded-pill px-3.5 py-1.5 text-sm font-semibold text-ink-secondary hover:bg-surface-muted hover:text-[#162A45]"
             >
               {item.label}
             </Link>
@@ -71,8 +71,8 @@ function Navigation({ mobile = false, onNavigate }) {
             className={({ isActive }) =>
               `fs-tactile rounded-pill px-4 py-1.5 text-sm font-semibold ${
                 isActive
-                  ? "bg-surface-dark text-white shadow-subtle"
-                  : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                  ? "bg-[#162A45] font-bold text-white shadow-subtle"
+                  : "text-ink-secondary hover:bg-surface-muted hover:text-[#162A45]"
               }`
             }
           >

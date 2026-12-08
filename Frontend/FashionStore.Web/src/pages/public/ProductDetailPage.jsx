@@ -518,7 +518,7 @@ export default function ProductDetailPage() {
                   <StatusBadge label="Có 3D" tone="cobalt" showDot={false} />
                 )}
                 {sanPhamHienThi.noiBat && (
-                  <span className="inline-flex items-center gap-1 rounded-pill bg-lime px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-ink">
+                  <span className="inline-flex items-center gap-1 rounded-pill bg-[#C94D14] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
                     <Sparkles size={10} aria-hidden="true" />
                     HOT DROP
                   </span>

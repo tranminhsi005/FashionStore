@@ -56,7 +56,7 @@ function Modal({
 
   return createPortal(
     <div
-      className="fs-fade-in fixed inset-0 z-[9999] flex items-center justify-center bg-ink-strong/55 p-4 backdrop-blur-sm"
+      className="fs-fade-in fixed inset-0 z-[9999] flex items-center justify-center bg-[#0A0A0A]/55 p-4 backdrop-blur-xs"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -90,7 +90,7 @@ function Modal({
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="fs-tactile inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-muted text-muted hover:bg-surface-subtle hover:text-ink"
+            className="fs-tactile inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-muted text-muted hover:bg-surface-subtle hover:text-[#162A45]"
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -99,7 +99,7 @@ function Modal({
         <div className="overflow-y-auto px-6 py-5">{children}</div>
 
         {footer && (
-          <div className="flex flex-wrap justify-end gap-2.5 border-t border-line bg-surface-muted/70 px-6 py-3.5">
+          <div className="flex flex-wrap justify-end gap-2.5 border-t border-line bg-surface-muted/80 px-6 py-3.5">
             {footer}
           </div>
         )}

@@ -2,19 +2,19 @@ import { LoaderCircle } from "lucide-react";
 
 const buttonVariants = {
   primary:
-    "bg-surface-dark text-white border border-surface-dark hover:bg-primary-hover shadow-subtle",
+    "bg-[#162A45] text-white border border-[#162A45] shadow-subtle hover:bg-[#0E1C30] hover:border-[#0E1C30]",
   accent:
-    "bg-accent text-white border border-accent hover:bg-accent-dark shadow-glow-flame",
+    "bg-[#C94D14] text-white border border-[#C94D14] shadow-glow-flame hover:bg-[#A63D0D]",
   cobalt:
-    "bg-cobalt text-white border border-cobalt hover:bg-cobalt-dark shadow-glow-cobalt",
+    "bg-[#162A45] text-white border border-[#162A45] shadow-glow-cobalt hover:bg-[#0E1C30]",
   lime:
-    "bg-lime text-ink border border-lime hover:bg-lime-strong shadow-subtle",
+    "bg-[#C94D14] text-white border border-[#C94D14] shadow-subtle hover:bg-[#A63D0D]",
   secondary:
     "bg-surface-muted text-ink border border-line hover:bg-surface-subtle hover:border-line-strong",
   outline:
-    "bg-surface text-ink border border-line-strong hover:border-ink hover:bg-surface-muted",
+    "bg-surface text-[#162A45] border border-[#162A45]/35 hover:bg-[#162A45] hover:text-white hover:border-[#162A45]",
   ghost:
-    "bg-transparent text-ink-secondary border border-transparent hover:bg-surface-muted hover:text-ink",
+    "bg-transparent text-ink-secondary border border-transparent hover:bg-surface-muted hover:text-[#162A45]",
   danger:
     "bg-danger-bg text-danger border border-danger-border hover:bg-danger hover:text-white hover:border-danger",
 };

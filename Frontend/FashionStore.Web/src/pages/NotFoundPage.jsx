@@ -11,7 +11,7 @@ function NotFoundPage() {
       <div className="fs-fade-in mx-auto w-full max-w-xl">
         <Tilt3DCard maxTilt={5} className="rounded-bento">
           <div className="bento-dark fs-studio-grid-dark px-8 py-14 sm:px-12">
-            <span className="inline-flex items-center rounded-pill bg-lime px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-ink">
+            <span className="inline-flex items-center rounded-pill bg-[#C94D14] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-white">
               ERROR // 404
             </span>
             <h1 className="mt-5 font-display text-8xl font-bold leading-none tracking-tight text-white sm:text-9xl">
@@ -27,7 +27,7 @@ function NotFoundPage() {
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
                 to="/"
-                className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-lime px-5 text-sm font-bold text-ink hover:bg-lime-strong"
+                className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-[#C94D14] px-5 text-sm font-bold text-white hover:bg-[#A63D0D]"
               >
                 <ArrowLeft size={15} aria-hidden="true" />
                 <span>Về trang chủ</span>

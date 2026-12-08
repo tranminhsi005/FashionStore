@@ -287,7 +287,7 @@ export default function AdminProductsPage() {
                               {sanPham.ten}
                             </p>
                             {sanPham.noiBat && (
-                              <span className="inline-flex items-center gap-1 rounded-pill bg-lime px-2 py-0.5 font-mono text-[10px] font-bold text-ink">
+                              <span className="inline-flex items-center gap-1 rounded-pill bg-[#C94D14] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
                                 <Sparkles size={10} aria-hidden="true" />
                                 HOT
                               </span>

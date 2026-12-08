@@ -69,7 +69,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-cobalt);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
 
@@ -83,10 +83,10 @@
   }
 }
 
-/* Sleek studio scrollbar */
+/* Navy & orange studio scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #c7cedb transparent;
+  scrollbar-color: rgba(22, 42, 69, 0.3) transparent;
 }
 *::-webkit-scrollbar {
   width: 7px;
@@ -94,14 +94,14 @@
 }
 *::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: #c7cedb;
+  background: rgba(22, 42, 69, 0.3);
 }
 *::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: rgba(201, 77, 20, 0.65);
 }
 
 /* =========================================================
-   NEO-STREETWEAR 3D STUDIO LAYOUT & TYPOGRAPHY PRIMITIVES
+   IVORY (#F6F7DF), NAVY & ORANGE 60-30-10 PRIMITIVES
    ========================================================= */
 
 .container-shell {
@@ -126,8 +126,8 @@
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-line-strong);
   background-color: var(--color-surface);
-  padding: 0.32rem 0.8rem;
-  color: var(--color-ink);
+  padding: 0.32rem 0.82rem;
+  color: var(--color-ink-strong);
   font-family: var(--font-mono);
   font-size: 0.7rem;
   font-weight: 600;
@@ -142,7 +142,7 @@
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background-color: var(--color-flame);
+  background-color: var(--color-accent);
   flex-shrink: 0;
 }
 
@@ -192,31 +192,32 @@
   border: 1px solid var(--color-surface-dark-border);
   border-radius: var(--radius-bento);
   background-color: var(--color-surface-dark);
-  color: var(--color-white);
+  color: #f6f7df;
   box-shadow: var(--shadow-elevated);
 }
 
+/* Ivory Sticky Navigation Capsule */
 .fs-glass-pill {
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: rgba(253, 254, 247, 0.94);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(10, 10, 10, 0.12);
   box-shadow:
-    0 10px 30px -10px rgba(15, 17, 21, 0.1),
-    0 0 0 1px rgba(15, 17, 21, 0.06);
+    0 12px 30px -10px rgba(10, 10, 10, 0.14),
+    0 2px 6px rgba(10, 10, 10, 0.05);
 }
 
 .fs-studio-grid {
   background-image:
-    linear-gradient(to right, rgba(15, 17, 21, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 17, 21, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(10, 10, 10, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(10, 10, 10, 0.045) 1px, transparent 1px);
   background-size: 36px 36px;
 }
 
 .fs-studio-grid-dark {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    linear-gradient(to right, rgba(246, 247, 223, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(246, 247, 223, 0.065) 1px, transparent 1px);
   background-size: 36px 36px;
 }
 
@@ -238,7 +239,7 @@
 }
 
 /* =========================================================
-   FORM CONTROLS & TABLES (MODERN CREATOR CONSOLE)
+   FORM CONTROLS & TABLES (WARM EDITORIAL CONSOLE)
    ========================================================= */
 
 .field-control {
@@ -262,12 +263,12 @@
 }
 
 .field-control:hover:not(:disabled):not(:focus) {
-  border-color: #9aa5b8;
+  border-color: rgba(22, 42, 69, 0.45);
 }
 
 .field-control:focus {
-  border-color: var(--color-ink);
-  box-shadow: 0 0 0 3.5px rgba(15, 17, 21, 0.08);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3.5px rgba(22, 42, 69, 0.14);
   outline: none;
 }
 
@@ -309,7 +310,7 @@
 }
 
 .data-table tbody tr:hover {
-  background-color: rgba(238, 240, 244, 0.65);
+  background-color: rgba(238, 239, 207, 0.65);
 }
 
 .data-table tbody tr:last-child td {
@@ -317,7 +318,7 @@
 }
 
 /* =========================================================
-   KINETIC STREETWEAR MARQUEE
+   KINETIC MARQUEE & GPU-COMPOSITED ANIMATIONS
    ========================================================= */
 
 @keyframes marquee-scroll {
@@ -338,10 +339,6 @@
 .marquee-track:hover {
   animation-play-state: paused;
 }
-
-/* =========================================================
-   GPU-COMPOSITED ANIMATIONS & 3D TILT
-   ========================================================= */
 
 @keyframes fs-fade-in {
   from {
@@ -466,8 +463,8 @@
   opacity: var(--glare-o, 0);
   background: radial-gradient(
     360px circle at var(--glare-x, 50%) var(--glare-y, 50%),
-    rgba(255, 255, 255, 0.72),
-    rgba(37, 99, 235, 0.08) 44%,
+    rgba(253, 254, 247, 0.56),
+    rgba(201, 77, 20, 0.08) 44%,
     transparent 72%
   );
   transition: opacity 200ms var(--ease-out);
@@ -485,6 +482,7 @@
   }
 
   .fs-tilt-card,
+  .fs-hanger-item,
   .fs-tactile:active:not(:disabled) {
     transform: none !important;
     transition: none !important;
@@ -505,7 +503,7 @@
 }
 
 /* =========================================================
-   HORIZONTAL 3D SHOWROOM CAROUSEL
+   HORIZONTAL CAROUSEL
    ========================================================= */
 
 .fs-carousel-track {
@@ -514,7 +512,7 @@
   scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(15, 17, 21, 0.22) transparent;
+  scrollbar-color: rgba(22, 42, 69, 0.28) transparent;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -525,4 +523,33 @@
 
 .fs-carousel-slide {
   scroll-snap-align: center;
+}
+
+/* =========================================================
+   SPATIAL SCROLL-STORYTELLING & STUDIO RAIL PRIMITIVES
+   ========================================================= */
+
+.fs-arc-stage {
+  perspective: 1500px;
+  transform-style: preserve-3d;
+}
+
+.fs-hanger-item {
+  transform-origin: top center;
+  transition:
+    transform 420ms var(--ease-out),
+    filter 280ms ease;
+}
+
+.fs-hanger-item:hover,
+.fs-hanger-item:focus-visible {
+  transform: rotateZ(-2.5deg) translateY(-6px);
+}
+
+.fs-giant-wordmark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.86;
+  font-size: clamp(3.4rem, 13vw, 13.5rem);
 }

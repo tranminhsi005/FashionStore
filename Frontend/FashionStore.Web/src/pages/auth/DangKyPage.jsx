@@ -84,14 +84,14 @@ export default function DangKyPage() {
                 </Link>
 
                 <div className="mt-10">
-                  <span className="inline-flex items-center gap-1.5 rounded-pill bg-cobalt px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
+                  <span className="inline-flex items-center gap-1.5 rounded-pill bg-[#C94D14] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
                     <Box size={12} aria-hidden="true" />
                     <span>JOIN THE DROP</span>
                   </span>
                   <h2 className="mt-5 font-display text-4xl font-bold leading-[1.08] tracking-tight text-white">
                     Gia nhập cộng đồng
                     <br />
-                    <span className="text-lime">FashionStore.</span>
+                    <span className="text-[#F47C2C]">FashionStore.</span>
                   </h2>
                   <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">
                     Tạo hồ sơ chỉ trong 30 giây để lưu sổ địa chỉ, đặt mua các
@@ -100,9 +100,9 @@ export default function DangKyPage() {
                 </div>
               </div>
 
-              <div className="relative z-10 flex items-center justify-between border-t border-white/12 pt-5 font-mono text-xs text-white/60">
+              <div className="relative z-10 flex items-center justify-between border-t border-[#F6F7DF]/20 pt-5 font-mono text-xs text-[#F6F7DF]/75">
                 <span>NEW MEMBER PASS</span>
-                <span className="inline-flex items-center gap-1 text-lime">
+                <span className="inline-flex items-center gap-1 text-[#F47C2C]">
                   <Sparkles size={12} aria-hidden="true" />
                   FREE ACCESS
                 </span>
@@ -121,13 +121,13 @@ export default function DangKyPage() {
             >
               <span
                 aria-hidden="true"
-                className="relative grid h-9 w-9 place-items-center rounded-full bg-surface-dark font-display text-sm font-bold text-white"
+                className="relative grid h-9 w-9 place-items-center rounded-full bg-[#162A45] font-display text-sm font-bold text-[#F6F7DF]"
               >
                 FS
-                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-flame" />
+                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#FDFEF7] bg-[#C94D14]" />
               </span>
               <span className="font-display text-lg font-bold tracking-tight text-ink-strong">
-                FASHION<span className="text-accent">STORE</span>
+                FASHION<span className="text-[#C94D14]">STORE</span>
               </span>
             </Link>
 

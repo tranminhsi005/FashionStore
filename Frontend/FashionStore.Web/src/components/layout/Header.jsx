@@ -8,7 +8,6 @@ import {
   X,
   LogOut,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import Navigation from "./Navigation";
 import { useCart } from "../../contexts/CartContext";
@@ -42,32 +41,11 @@ function Header() {
   }
 
   const iconButtonClass =
-    "fs-tactile relative inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-secondary hover:bg-surface-muted hover:text-ink";
+    "fs-tactile relative inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-secondary hover:bg-surface-muted hover:text-[#162A45]";
 
   return (
     <header className="sticky top-0 z-50">
-      {/* High-contrast announcement bar */}
-      <div className="bg-surface-dark text-white">
-        <div className="container-shell flex min-h-8 items-center justify-center gap-2.5 py-1 text-center font-mono text-[11px] font-medium tracking-[0.1em] uppercase">
-          <span className="inline-flex items-center gap-1.5 rounded-pill bg-lime px-2 py-0.5 text-[10px] font-semibold text-ink">
-            <span className="fs-live-dot h-1.5 w-1.5 rounded-full bg-ink" aria-hidden="true" />
-            <span>SS26</span>
-          </span>
-          <span className="hidden sm:inline text-white/85">
-            Bộ sưu tập Xuân / Hạ 2026 — Thiết kế đương đại, chất liệu tuyển chọn
-          </span>
-          <span className="sm:hidden text-white/85">Bộ sưu tập mới 2026</span>
-          <Link
-            to="/san-pham"
-            className="hidden md:inline-flex items-center gap-1 font-semibold text-lime underline-offset-4 hover:underline"
-          >
-            <span>Xem ngay</span>
-            <Sparkles size={11} aria-hidden="true" />
-          </Link>
-        </div>
-      </div>
-
-      {/* Floating glassmorphic pill bar */}
+      {/* Floating Ivory pill header */}
       <div className="container-shell pt-3 pb-2">
         <div className="fs-glass-pill flex h-16 items-center justify-between gap-3 rounded-pill px-3.5 sm:px-6">
           <div className="flex items-center gap-2">
@@ -89,13 +67,13 @@ function Header() {
             >
               <span
                 aria-hidden="true"
-                className="relative grid h-9 w-9 place-items-center rounded-full bg-surface-dark font-display text-sm font-bold tracking-tight text-white shadow-subtle"
+                className="relative grid h-9 w-9 place-items-center rounded-full bg-[#162A45] font-display text-sm font-bold tracking-tight text-[#F6F7DF] shadow-subtle"
               >
                 FS
-                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-flame" />
+                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#FDFEF7] bg-[#C94D14]" />
               </span>
               <span className="font-display text-lg font-bold tracking-tight text-ink-strong sm:text-xl">
-                FASHION<span className="text-accent">STORE</span>
+                FASHION<span className="text-[#C94D14]">STORE</span>
               </span>
             </Link>
           </div>
@@ -119,9 +97,9 @@ function Header() {
                 to="/admin-preview"
                 aria-label="Không gian quản trị"
                 title="Quản trị"
-                className="fs-tactile hidden sm:inline-flex h-9 items-center gap-1.5 rounded-pill bg-surface-dark px-3.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-lime shadow-subtle hover:bg-primary-hover"
+                className="fs-tactile hidden sm:inline-flex h-9 items-center gap-1.5 rounded-pill bg-[#162A45] px-3.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-white shadow-subtle hover:bg-[#0E1C30]"
               >
-                <ShieldCheck size={14} aria-hidden="true" />
+                <ShieldCheck size={14} className="text-[#F47C2C]" aria-hidden="true" />
                 <span>Quản trị</span>
               </Link>
             )}
@@ -131,7 +109,7 @@ function Header() {
               aria-label={daDangNhap ? "Tài khoản của tôi" : "Đăng nhập"}
               title={daDangNhap ? "Tài khoản của tôi" : "Đăng nhập"}
               className={`${iconButtonClass} ${
-                daDangNhap ? "bg-surface-muted text-ink" : ""
+                daDangNhap ? "bg-surface-muted text-[#162A45]" : ""
               }`}
             >
               <UserRound size={18} strokeWidth={2} aria-hidden="true" />
@@ -141,7 +119,7 @@ function Header() {
               to="/gio-hang"
               aria-label={`Giỏ hàng, ${tongSoLuong} sản phẩm`}
               title="Giỏ hàng"
-              className="fs-tactile relative inline-flex h-10 items-center justify-center gap-1.5 rounded-pill bg-surface-dark px-3.5 text-xs font-semibold text-white shadow-subtle hover:bg-primary-hover"
+              className="fs-tactile relative inline-flex h-10 items-center justify-center gap-1.5 rounded-pill bg-[#162A45] px-3.5 text-xs font-semibold text-white shadow-subtle hover:bg-[#0E1C30]"
             >
               <ShoppingBag size={16} strokeWidth={2} aria-hidden="true" />
               <span className="font-mono tabular-nums">
@@ -151,7 +129,7 @@ function Header() {
                 <span
                   key={tongSoLuong}
                   aria-hidden="true"
-                  className="fs-pop-in absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-flame"
+                  className="fs-pop-in absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border-2 border-[#FDFEF7] bg-[#C94D14]"
                 />
               )}
             </Link>
@@ -170,7 +148,7 @@ function Header() {
           </div>
         </div>
 
-        {/* Floating Bento Mobile Drawer */}
+        {/* Mobile Drawer */}
         {menuOpen && (
           <div
             id="mobile-navigation"
@@ -182,7 +160,7 @@ function Header() {
               <Link
                 to={duongDanTaiKhoan}
                 onClick={closeMenu}
-                className="fs-tactile flex items-center gap-3 rounded-control px-3.5 py-2.5 text-sm font-semibold text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                className="fs-tactile flex items-center gap-3 rounded-control px-3.5 py-2.5 text-sm font-semibold text-ink-secondary hover:bg-surface-muted hover:text-[#162A45]"
               >
                 <UserRound size={16} aria-hidden="true" />
                 <span>{daDangNhap ? "Tài khoản của tôi" : "Đăng nhập / Đăng ký"}</span>
@@ -192,13 +170,13 @@ function Header() {
                 <Link
                   to="/admin-preview"
                   onClick={closeMenu}
-                  className="fs-tactile flex items-center justify-between rounded-control bg-surface-dark px-3.5 py-2.5 text-sm font-semibold text-white"
+                  className="fs-tactile flex items-center justify-between rounded-control bg-[#162A45] px-3.5 py-2.5 text-sm font-semibold text-white"
                 >
                   <span className="flex items-center gap-3">
-                    <ShieldCheck size={16} className="text-lime" aria-hidden="true" />
+                    <ShieldCheck size={16} className="text-[#F47C2C]" aria-hidden="true" />
                     <span>Không gian quản trị</span>
                   </span>
-                  <span className="rounded-pill bg-lime px-2 py-0.5 font-mono text-[10px] font-semibold text-ink">
+                  <span className="rounded-pill bg-[#C94D14] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
                     ADMIN
                   </span>
                 </Link>
@@ -207,13 +185,13 @@ function Header() {
               <Link
                 to="/gio-hang"
                 onClick={closeMenu}
-                className="fs-tactile flex items-center justify-between rounded-control px-3.5 py-2.5 text-sm font-semibold text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                className="fs-tactile flex items-center justify-between rounded-control px-3.5 py-2.5 text-sm font-semibold text-ink-secondary hover:bg-surface-muted hover:text-[#162A45]"
               >
                 <span className="flex items-center gap-3">
                   <ShoppingBag size={16} aria-hidden="true" />
                   <span>Giỏ hàng</span>
                 </span>
-                <span className="rounded-pill bg-surface-dark px-2.5 py-0.5 font-mono text-xs font-semibold text-white tabular-nums">
+                <span className="rounded-pill bg-[#162A45] px-2.5 py-0.5 font-mono text-xs font-semibold text-white tabular-nums">
                   {tongSoLuong}
                 </span>
               </Link>

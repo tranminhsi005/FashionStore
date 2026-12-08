@@ -264,7 +264,7 @@ export default function ProductCarousel3D({
       {/* RUNWAY CONTROL BAR */}
       <div className="bento-card flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface-dark px-3.5 py-1.5 font-mono text-xs font-semibold text-lime tabular-nums">
+          <span className="inline-flex items-center gap-1.5 rounded-pill bg-[#162A45] px-3.5 py-1.5 font-mono text-xs font-semibold text-[#F47C2C] tabular-nums">
             <Box size={13} aria-hidden="true" />
             <span>
               {String(safeIndex + 1).padStart(2, "0")} /{" "}
@@ -283,7 +283,7 @@ export default function ProductCarousel3D({
             disabled={safeIndex <= 0}
             aria-label="Sản phẩm trước"
             onClick={() => diChuyenDenSlide(safeIndex - 1)}
-            className="fs-tactile grid h-10 w-10 touch-manipulation place-items-center rounded-full border border-line-strong bg-surface text-ink hover:border-ink hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-35"
+            className="fs-tactile grid h-10 w-10 touch-manipulation place-items-center rounded-full border border-line-strong bg-surface text-ink hover:border-[#162A45] hover:text-[#162A45] disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronLeft size={18} aria-hidden="true" />
           </button>
@@ -293,7 +293,7 @@ export default function ProductCarousel3D({
             disabled={safeIndex >= sanPhams.length - 1}
             aria-label="Sản phẩm tiếp theo"
             onClick={() => diChuyenDenSlide(safeIndex + 1)}
-            className="fs-tactile grid h-10 w-10 touch-manipulation place-items-center rounded-full border border-line-strong bg-surface text-ink hover:border-ink hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-35"
+            className="fs-tactile grid h-10 w-10 touch-manipulation place-items-center rounded-full border border-line-strong bg-surface text-ink hover:border-[#162A45] hover:text-[#162A45] disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronRight size={18} aria-hidden="true" />
           </button>
@@ -345,7 +345,7 @@ export default function ProductCarousel3D({
               <div
                 className={`bento-card grid h-full grid-cols-1 overflow-hidden md:grid-cols-[1.14fr_0.86fr] ${
                   isActive
-                    ? "!border-ink/30 shadow-elevated"
+                    ? "!border-[#162A45]/35 shadow-elevated"
                     : "shadow-card"
                 }`}
               >
@@ -355,7 +355,7 @@ export default function ProductCarousel3D({
                     <div
                       role="group"
                       aria-label="Chế độ xem"
-                      className="absolute top-3.5 right-3.5 z-20 inline-flex items-center gap-1 rounded-pill border border-line bg-white/92 p-1 shadow-subtle backdrop-blur-md"
+                      className="absolute top-3.5 right-3.5 z-20 inline-flex items-center gap-1 rounded-pill border border-line bg-[#FDFEF7]/92 p-1 shadow-subtle backdrop-blur-md"
                     >
                       <button
                         type="button"
@@ -365,8 +365,8 @@ export default function ProductCarousel3D({
                         }
                         className={`fs-tactile inline-flex items-center gap-1 rounded-pill px-2.5 py-1 font-mono text-[10px] font-semibold uppercase ${
                           !is3DShowing
-                            ? "bg-surface-dark text-white"
-                            : "text-ink-secondary hover:text-ink"
+                            ? "bg-[#162A45] text-white"
+                            : "text-ink-secondary hover:text-[#162A45]"
                         }`}
                       >
                         <ImageIcon size={11} aria-hidden="true" />
@@ -380,8 +380,8 @@ export default function ProductCarousel3D({
                         }
                         className={`fs-tactile inline-flex items-center gap-1 rounded-pill px-2.5 py-1 font-mono text-[10px] font-semibold uppercase ${
                           is3DShowing
-                            ? "bg-cobalt text-white"
-                            : "text-ink-secondary hover:text-ink"
+                            ? "bg-[#162A45] text-white"
+                            : "text-ink-secondary hover:text-[#162A45]"
                         }`}
                       >
                         <Box size={11} aria-hidden="true" />
@@ -494,7 +494,7 @@ export default function ProductCarousel3D({
                           </span>
                         )}
                         {sp.noiBat && (
-                          <span className="inline-flex items-center gap-1 rounded-pill bg-lime px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
+                          <span className="inline-flex items-center gap-1 rounded-pill bg-[#C94D14] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
                             <Sparkles size={10} aria-hidden="true" />
                             HOT DROP
                           </span>
@@ -527,7 +527,7 @@ export default function ProductCarousel3D({
                       </span>
                     </div>
 
-                    <dl className="mt-4 grid grid-cols-2 gap-3 rounded-2xl border border-line bg-surface-muted/80 p-3.5 text-xs">
+                    <dl className="mt-4 grid grid-cols-2 gap-3 rounded-2xl border border-line bg-surface-muted p-3.5 text-xs">
                       <div>
                         <dt className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
                           Chất liệu
@@ -555,11 +555,11 @@ export default function ProductCarousel3D({
                         e.stopPropagation();
                         setModalSlug(sp.slug);
                       }}
-                      className="fs-tactile inline-flex h-11.5 w-full items-center justify-center gap-2 rounded-pill bg-surface-dark px-5 text-xs font-bold text-white shadow-subtle hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-45"
+                      className="fs-tactile inline-flex h-11.5 w-full items-center justify-center gap-2 rounded-pill bg-[#162A45] px-5 text-xs font-bold text-white shadow-subtle hover:bg-[#0E1C30] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       {addedIds[sp.id] ? (
                         <>
-                          <Check size={15} className="text-lime" aria-hidden="true" />
+                          <Check size={15} className="text-[#F47C2C]" aria-hidden="true" />
                           <span>Đã thêm vào giỏ</span>
                         </>
                       ) : (
@@ -576,7 +576,7 @@ export default function ProductCarousel3D({
                       to={`/san-pham/${sp.slug}`}
                       state={linkState}
                       onClick={(e) => e.stopPropagation()}
-                      className="fs-tactile inline-flex h-10.5 w-full items-center justify-center gap-1.5 rounded-pill border border-line-strong bg-surface px-4 text-xs font-semibold text-ink hover:border-ink hover:bg-surface-muted"
+                      className="fs-tactile inline-flex h-10.5 w-full items-center justify-center gap-1.5 rounded-pill border border-[#162A45]/35 bg-surface px-4 text-xs font-semibold text-[#162A45] hover:bg-[#162A45] hover:text-white"
                     >
                       <span>Xem chi tiết sản phẩm</span>
                       <ArrowUpRight size={14} aria-hidden="true" />
