@@ -1,4 +1,4 @@
-﻿
+
 using System.ComponentModel.DataAnnotations;
 
 namespace FashionStore.API.DTOs.Orders
@@ -6,7 +6,7 @@ namespace FashionStore.API.DTOs.Orders
     public class CapNhatVanChuyenAdminRequestDto
     {
         [RegularExpression(
-        "^(da_lay_hang|dang_giao|giao_that_bai)$",
+        "^(da_lay_hang|dang_giao|giao_that_bai|da_giao)$",
         ErrorMessage = "Trạng thái vận chuyển không hợp lệ."
         )]
         public string TrangThaiMoi { get; set; } = string.Empty;
