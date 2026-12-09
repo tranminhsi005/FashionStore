@@ -1,5 +1,6 @@
 
 using FashionStore.API.Data;
+using FashionStore.API.DTOs.Email;
 using FashionStore.API.DTOs.Payments;
 using FashionStore.API.Interfaces;
 using FashionStore.API.Models.Entities;
@@ -10,10 +11,17 @@ namespace FashionStore.API.Services
     public class ThanhToanService : IThanhToanService
     {
         private readonly AppDbContext _context;
+        private readonly IEmailService? _emailService;
+        private readonly ILogger<ThanhToanService>? _logger;
 
-        public ThanhToanService(AppDbContext context)
+        public ThanhToanService(
+            AppDbContext context,
+            IEmailService? emailService = null,
+            ILogger<ThanhToanService>? logger = null)
         {
             _context = context;
+            _emailService = emailService;
+            _logger = logger;
         }
 
 
@@ -285,6 +293,22 @@ namespace FashionStore.API.Services
 
 
                 // -------------------------------------------------
+                // BUOC 14B: GUI EMAIL XAC NHAN GIAO HANG THANH CONG (COD)
+                // -------------------------------------------------
+
+                await GuiEmailThanhToanHoacGiaoAsync(
+                    donHang,
+                    "giao_thanh_cong_cod",
+                    vanChuyen.TrangThai,
+                    vanChuyen.DonViVanChuyen,
+                    vanChuyen.MaVanDon,
+                    null,
+                    request.GhiChu,
+                    hienTai
+                );
+
+
+                // -------------------------------------------------
                 // BUOC 15: TRA RESPONSE
                 // -------------------------------------------------
 
@@ -494,6 +518,21 @@ namespace FashionStore.API.Services
                 await _context.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
 
+                var vanChuyenHienTai = await _context.VanChuyens
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.DonHangId == donHang.Id, CancellationToken.None);
+
+                await GuiEmailThanhToanHoacGiaoAsync(
+                    donHang,
+                    "xac_nhan_thanh_toan",
+                    vanChuyenHienTai?.TrangThai,
+                    vanChuyenHienTai?.DonViVanChuyen,
+                    vanChuyenHienTai?.MaVanDon,
+                    thanhToan.MaGiaoDichNhaCungCap,
+                    request.GhiChu,
+                    hienTai
+                );
+
                 return new XacNhanChuyenKhoanResponseDto
                 {
                     DonHangId = donHang.Id,
@@ -515,6 +554,68 @@ namespace FashionStore.API.Services
             }
         }
 
+
+        private async Task GuiEmailThanhToanHoacGiaoAsync(
+            DonHang donHang,
+            string suKien,
+            string? trangThaiVanChuyen,
+            string? donViVanChuyen,
+            string? maVanDon,
+            string? maGiaoDichNganHang,
+            string? ghiChu,
+            DateTimeOffset thoiDiem)
+        {
+            if (_emailService == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var thongTinKhach = await _context.NguoiDungs
+                    .AsNoTracking()
+                    .Where(x => x.Id == donHang.NguoiDungId)
+                    .Select(x => new { x.Email, x.HoTen })
+                    .FirstOrDefaultAsync(CancellationToken.None);
+
+                if (thongTinKhach == null ||
+                    string.IsNullOrWhiteSpace(thongTinKhach.Email))
+                {
+                    return;
+                }
+
+                await _emailService.GuiEmailCapNhatDonHangAsync(
+                    new ThongBaoEmailCapNhatDonHangDto
+                    {
+                        DonHangId = donHang.Id,
+                        EmailNhan = thongTinKhach.Email,
+                        TenKhachHang = thongTinKhach.HoTen,
+                        MaDonHang = donHang.MaDonHang,
+                        SuKien = suKien,
+                        TrangThaiDonHang = donHang.TrangThai,
+                        TrangThaiThanhToan = donHang.TrangThaiThanhToan,
+                        TrangThaiVanChuyen = trangThaiVanChuyen,
+                        PhuongThucThanhToan = donHang.PhuongThucThanhToan,
+                        TongThanhToan = donHang.TongThanhToan,
+                        DonViVanChuyen = donViVanChuyen,
+                        MaVanDon = maVanDon,
+                        MaGiaoDichNganHang = maGiaoDichNganHang,
+                        GhiChu = string.IsNullOrWhiteSpace(ghiChu) ? null : ghiChu.Trim(),
+                        ThoiDiem = thoiDiem
+                    },
+                    CancellationToken.None
+                );
+            }
+            catch (Exception emailEx)
+            {
+                _logger?.LogWarning(
+                    emailEx,
+                    "Lỗi không chặn luồng khi gửi email {SuKien} cho đơn {MaDonHang}.",
+                    suKien,
+                    donHang.MaDonHang
+                );
+            }
+        }
 
         // =====================================================
         // 4. TAO RESPONSE

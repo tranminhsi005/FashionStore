@@ -1,4 +1,4 @@
-﻿
+
 using System.IdentityModel.Tokens.Jwt;
 
 using FashionStore.API.DTOs.Auth;
@@ -32,6 +32,34 @@ namespace FashionStore.API.Controllers
 
 
         // =====================================================
+        // 0. GUI OTP DANG KY GMAIL
+        // POST: api/v1/auth/gui-otp-dang-ky
+        // =====================================================
+
+        [AllowAnonymous]
+        [HttpPost("gui-otp-dang-ky")]
+        public async Task<IActionResult> GuiOtpDangKy(
+            [FromBody] GuiOtpDangKyRequestDto dto,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _authService.GuiOtpDangKyAsync(dto, cancellationToken);
+
+                return Ok(new
+                {
+                    success = true,
+                    message = "Mã OTP xác thực đã được gửi tới Gmail của bạn."
+                });
+            }
+            catch (AuthServiceException ex)
+            {
+                return Loi(ex);
+            }
+        }
+
+
+        // =====================================================
         // 1. DANG KY
         // POST: api/v1/auth/dang-ky
         // =====================================================
@@ -58,6 +86,62 @@ namespace FashionStore.API.Controllers
                         data = ketQua
                     }
                 );
+            }
+            catch (AuthServiceException ex)
+            {
+                return Loi(ex);
+            }
+        }
+
+
+        // =====================================================
+        // 1B. QUEN MAT KHAU - GUI OTP
+        // POST: api/v1/auth/quen-mat-khau/gui-otp
+        // =====================================================
+
+        [AllowAnonymous]
+        [HttpPost("quen-mat-khau/gui-otp")]
+        public async Task<IActionResult> GuiOtpQuenMatKhau(
+            [FromBody] QuenMatKhauGuiOtpRequestDto dto,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _authService.GuiOtpQuenMatKhauAsync(dto, cancellationToken);
+
+                return Ok(new
+                {
+                    success = true,
+                    message = "Mã OTP khôi phục mật khẩu đã được gửi tới email của bạn."
+                });
+            }
+            catch (AuthServiceException ex)
+            {
+                return Loi(ex);
+            }
+        }
+
+
+        // =====================================================
+        // 1C. QUEN MAT KHAU - DAT LAI MAT KHAU
+        // POST: api/v1/auth/quen-mat-khau/dat-lai
+        // =====================================================
+
+        [AllowAnonymous]
+        [HttpPost("quen-mat-khau/dat-lai")]
+        public async Task<IActionResult> DatLaiMatKhau(
+            [FromBody] DatLaiMatKhauRequestDto dto,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _authService.DatLaiMatKhauAsync(dto, cancellationToken);
+
+                return Ok(new
+                {
+                    success = true,
+                    message = "Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới."
+                });
             }
             catch (AuthServiceException ex)
             {

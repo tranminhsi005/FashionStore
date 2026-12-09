@@ -251,6 +251,13 @@ builder.Services.Configure<VietQrOptions>(
     builder.Configuration.GetSection("VietQr")
 );
 
+builder.Services.Configure<EmailOptions>(
+    builder.Configuration.GetSection("Email")
+);
+
+builder.Services.AddHttpClient<IEmailService, EmailService>();
+builder.Services.AddScoped<IOtpService, OtpService>();
+
 
 // 9. BUILD APPLICATION
 

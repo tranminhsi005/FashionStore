@@ -3,6 +3,7 @@ using System.Globalization;
 using FashionStore.API.Configurations;
 using FashionStore.API.Data;
 using FashionStore.API.DTOs.Common;
+using FashionStore.API.DTOs.Email;
 using FashionStore.API.DTOs.Orders;
 using FashionStore.API.DTOs.Payments;
 using FashionStore.API.Interfaces;
@@ -16,13 +17,19 @@ namespace FashionStore.API.Services
     {
         private readonly AppDbContext _context;
         private readonly VietQrOptions _vietQrOptions;
+        private readonly IEmailService? _emailService;
+        private readonly ILogger<DonHangService>? _logger;
 
         public DonHangService(
             AppDbContext context,
-            IOptions<VietQrOptions>? vietQrOptions = null)
+            IOptions<VietQrOptions>? vietQrOptions = null,
+            IEmailService? emailService = null,
+            ILogger<DonHangService>? logger = null)
         {
             _context = context;
             _vietQrOptions = vietQrOptions?.Value ?? new VietQrOptions();
+            _emailService = emailService;
+            _logger = logger;
         }
 
 
@@ -757,6 +764,82 @@ namespace FashionStore.API.Services
                 await _context.SaveChangesAsync(cancellationToken);
 
                 await transaction.CommitAsync(cancellationToken);
+
+
+                // -------------------------------------------------
+                // BUOC 17B: GUI EMAIL XAC NHAN DON HANG (KHONG CHAN LUONG)
+                // -------------------------------------------------
+
+                if (_emailService != null)
+                {
+                    try
+                    {
+                        var thongTinKhach = await _context.NguoiDungs
+                            .AsNoTracking()
+                            .Where(x => x.Id == nguoiDungId)
+                            .Select(x => new { x.Email, x.HoTen })
+                            .FirstOrDefaultAsync(CancellationToken.None);
+
+                        if (thongTinKhach != null &&
+                            !string.IsNullOrWhiteSpace(thongTinKhach.Email))
+                        {
+                            string diaChiDayDu = string.Join(
+                                ", ",
+                                new[]
+                                {
+                                    donHang.DiaChiChiTietNhan,
+                                    donHang.PhuongXaNhan,
+                                    donHang.QuanHuyenNhan,
+                                    donHang.TinhThanhNhan
+                                }.Where(x => !string.IsNullOrWhiteSpace(x))
+                            );
+
+                            var emailDto = new ThongBaoEmailDonHangDto
+                            {
+                                DonHangId = donHang.Id,
+                                EmailNhan = thongTinKhach.Email,
+                                TenKhachHang = thongTinKhach.HoTen,
+                                MaDonHang = donHang.MaDonHang,
+                                PhuongThucThanhToan = donHang.PhuongThucThanhToan,
+                                TrangThai = donHang.TrangThai,
+                                TrangThaiThanhToan = donHang.TrangThaiThanhToan,
+                                TongTienHang = donHang.TongTienHang,
+                                TienGiamGia = donHang.TienGiamGia,
+                                PhiVanChuyen = donHang.PhiVanChuyen,
+                                TongThanhToan = donHang.TongThanhToan,
+                                TenNguoiNhan = donHang.TenNguoiNhan,
+                                SoDienThoaiNhan = donHang.SoDienThoaiNhan,
+                                DiaChiDayDu = diaChiDayDu,
+                                GhiChuKhachHang = donHang.GhiChuKhachHang,
+                                NgayTao = donHang.NgayTao,
+                                ChiTiets = danhSachChiTietDonHang
+                                    .Select(ct => new ThongBaoEmailSanPhamDto
+                                    {
+                                        TenSanPham = ct.TenSanPham,
+                                        TenKichCo = ct.TenKichCo,
+                                        TenMauSac = ct.TenMauSac,
+                                        SoLuong = ct.SoLuong,
+                                        DonGia = ct.DonGia,
+                                        ThanhTien = ct.ThanhTien
+                                    })
+                                    .ToList()
+                            };
+
+                            await _emailService.GuiEmailDonHangMoiAsync(
+                                emailDto,
+                                CancellationToken.None
+                            );
+                        }
+                    }
+                    catch (Exception emailEx)
+                    {
+                        _logger?.LogWarning(
+                            emailEx,
+                            "Lỗi không chặn luồng khi gửi email đơn hàng mới {MaDonHang}.",
+                            donHang.MaDonHang
+                        );
+                    }
+                }
 
 
                 // -------------------------------------------------

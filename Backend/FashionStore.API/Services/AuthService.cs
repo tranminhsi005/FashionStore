@@ -1,4 +1,4 @@
-﻿
+
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Security.Cryptography;
@@ -28,18 +28,80 @@ namespace FashionStore.API.Services
 
         private readonly JwtOptions _jwtOptions;
 
+        private readonly IOtpService _otpService;
+
+        private readonly IEmailService _emailService;
+
         private readonly byte[] _khoaKy;
 
         public AuthService(
             AppDbContext context,
             IPasswordHasher<NguoiDung> passwordHasher,
-            IOptions<JwtOptions> jwtOptions)
+            IOptions<JwtOptions> jwtOptions,
+            IOtpService otpService,
+            IEmailService emailService)
         {
             _context = context;
             _passwordHasher = passwordHasher;
             _jwtOptions = jwtOptions.Value;
+            _otpService = otpService;
+            _emailService = emailService;
 
             _khoaKy = Convert.FromBase64String(_jwtOptions.Secret);
+        }
+
+        // =====================================================
+        // 0. GUI OTP XAC THUC GMAIL DANG KY
+        // =====================================================
+
+        public async Task GuiOtpDangKyAsync(
+            GuiOtpDangKyRequestDto dto,
+            CancellationToken cancellationToken)
+        {
+            string email = dto.Email.Trim().ToLowerInvariant();
+
+            if (!email.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new AuthServiceException(
+                    400,
+                    "Vui lòng sử dụng địa chỉ Gmail (@gmail.com) để đăng ký tài khoản."
+                );
+            }
+
+            bool emailDaTonTai = await _context.NguoiDungs
+                .AnyAsync(
+                    x => x.Email.ToLower() == email,
+                    cancellationToken
+                );
+
+            if (emailDaTonTai)
+            {
+                throw new AuthServiceException(
+                    409,
+                    "Email đã được sử dụng."
+                );
+            }
+
+            var (otpId, maOtp, soPhutHetHan) = await _otpService.TaoVaLuuOtpAsync(
+                email,
+                "dang_ky",
+                cancellationToken
+            );
+
+            try
+            {
+                await _emailService.GuiEmailOtpDangKyAsync(
+                    email,
+                    maOtp,
+                    soPhutHetHan,
+                    cancellationToken
+                );
+            }
+            catch
+            {
+                await _otpService.HuyOtpAsync(otpId, CancellationToken.None);
+                throw;
+            }
         }
 
         // =====================================================
@@ -51,6 +113,14 @@ namespace FashionStore.API.Services
             CancellationToken cancellationToken)
         {
             string email = dto.Email.Trim().ToLowerInvariant();
+
+            if (!email.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new AuthServiceException(
+                    400,
+                    "Vui lòng sử dụng địa chỉ Gmail (@gmail.com) để đăng ký tài khoản."
+                );
+            }
 
             string hoTen = dto.HoTen.Trim();
 
@@ -100,6 +170,14 @@ namespace FashionStore.API.Services
                 );
             }
 
+            // Xac thuc OTP Gmail truoc khi tao tai khoan
+            await _otpService.XacThucVaSuDungOtpAsync(
+                email,
+                "dang_ky",
+                dto.MaOtp.Trim(),
+                cancellationToken
+            );
+
             DateTimeOffset hienTai = DateTimeOffset.UtcNow;
 
             // Tao nguoi dung
@@ -115,7 +193,7 @@ namespace FashionStore.API.Services
                     ? null
                     : dto.SoDienThoai.Trim(),
 
-                EmailDaXacMinh = false,
+                EmailDaXacMinh = true,
 
                 DangHoatDong = true,
 
@@ -180,6 +258,126 @@ namespace FashionStore.API.Services
 
                 NgayTao = nguoiDung.NgayTao
             };
+        }
+
+        // =====================================================
+        // 1B. QUEN MAT KHAU - GUI OTP VA DAT LAI MAT KHAU
+        // =====================================================
+
+        public async Task GuiOtpQuenMatKhauAsync(
+            QuenMatKhauGuiOtpRequestDto dto,
+            CancellationToken cancellationToken)
+        {
+            string email = dto.Email.Trim().ToLowerInvariant();
+
+            var nguoiDung = await _context.NguoiDungs
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    x => x.Email.ToLower() == email,
+                    cancellationToken
+                );
+
+            if (nguoiDung == null)
+            {
+                throw new AuthServiceException(
+                    404,
+                    "Không tìm thấy tài khoản nào đăng ký với email này."
+                );
+            }
+
+            if (!nguoiDung.DangHoatDong)
+            {
+                throw new AuthServiceException(
+                    403,
+                    "Tài khoản này đã bị vô hiệu hóa."
+                );
+            }
+
+            var (otpId, maOtp, soPhutHetHan) = await _otpService.TaoVaLuuOtpAsync(
+                email,
+                "quen_mat_khau",
+                cancellationToken
+            );
+
+            try
+            {
+                await _emailService.GuiEmailOtpQuenMatKhauAsync(
+                    email,
+                    nguoiDung.HoTen,
+                    maOtp,
+                    soPhutHetHan,
+                    cancellationToken
+                );
+            }
+            catch
+            {
+                await _otpService.HuyOtpAsync(otpId, CancellationToken.None);
+                throw;
+            }
+        }
+
+        public async Task DatLaiMatKhauAsync(
+            DatLaiMatKhauRequestDto dto,
+            CancellationToken cancellationToken)
+        {
+            string email = dto.Email.Trim().ToLowerInvariant();
+
+            if (!KiemTraMatKhau(dto.MatKhauMoi))
+            {
+                throw new AuthServiceException(
+                    400,
+                    "Mật khẩu mới phải có ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường và số."
+                );
+            }
+
+            var nguoiDung = await _context.NguoiDungs
+                .FirstOrDefaultAsync(
+                    x => x.Email.ToLower() == email,
+                    cancellationToken
+                );
+
+            if (nguoiDung == null)
+            {
+                throw new AuthServiceException(
+                    404,
+                    "Không tìm thấy tài khoản nào đăng ký với email này."
+                );
+            }
+
+            if (!nguoiDung.DangHoatDong)
+            {
+                throw new AuthServiceException(
+                    403,
+                    "Tài khoản này đã bị vô hiệu hóa."
+                );
+            }
+
+            await _otpService.XacThucVaSuDungOtpAsync(
+                email,
+                "quen_mat_khau",
+                dto.MaOtp.Trim(),
+                cancellationToken
+            );
+
+            DateTimeOffset hienTai = DateTimeOffset.UtcNow;
+
+            nguoiDung.MatKhauHash = _passwordHasher.HashPassword(
+                nguoiDung,
+                dto.MatKhauMoi
+            );
+            nguoiDung.NgayCapNhat = hienTai;
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            // Thu hoi tat ca phien dang nhap cu sau khi doi mat khau
+            await _context.PhienDangNhaps
+                .Where(x =>
+                    x.NguoiDungId == nguoiDung.Id &&
+                    x.DaThuHoiLuc == null)
+                .ExecuteUpdateAsync(
+                    s => s.SetProperty(x => x.DaThuHoiLuc, hienTai),
+                    cancellationToken
+                );
         }
 
 

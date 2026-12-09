@@ -46,7 +46,7 @@ export default function DangNhapPage() {
             <div className="bento-dark fs-studio-grid-dark relative flex h-full flex-col justify-between overflow-hidden p-9">
               <div
                 aria-hidden="true"
-                className="fs-spin-slow pointer-events-none absolute -right-20 -bottom-20 h-80 w-80 rounded-full border border-dashed border-lime/25"
+                className="fs-spin-slow pointer-events-none absolute -right-20 -bottom-20 h-80 w-80 rounded-full border border-dashed border-[#F47C2C]/30"
               />
               <div>
                 <Link
@@ -148,15 +148,25 @@ export default function DangNhapPage() {
             />
 
             <div>
-              <label
-                htmlFor="matKhau"
-                className="mb-1.5 block text-xs font-bold tracking-wide text-ink-secondary"
-              >
-                Mật khẩu
-                <span className="ml-0.5 text-danger" aria-hidden="true">
-                  *
-                </span>
-              </label>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="matKhau"
+                  className="block text-xs font-bold tracking-wide text-ink-secondary"
+                >
+                  Mật khẩu
+                  <span className="ml-0.5 text-danger" aria-hidden="true">
+                    *
+                  </span>
+                </label>
+
+                <Link
+                  to="/quen-mat-khau"
+                  state={{ email: email.trim() }}
+                  className="text-xs font-semibold text-[#C94D14] underline decoration-[#C94D14]/40 underline-offset-4 transition-colors hover:text-[#162A45]"
+                >
+                  Quên mật khẩu?
+                </Link>
+              </div>
               <div className="relative">
                 <input
                   id="matKhau"

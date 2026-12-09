@@ -1,4 +1,4 @@
-﻿
+
 using System.ComponentModel.DataAnnotations;
 
 namespace FashionStore.API.DTOs.Auth
@@ -21,5 +21,9 @@ namespace FashionStore.API.DTOs.Auth
         [Phone(ErrorMessage = "Số điện thoại không hợp lệ.")]
         [StringLength(30)]
         public string? SoDienThoai { get; set; }
+
+        [Required(ErrorMessage = "Mã OTP xác thực email không được để trống.")]
+        [RegularExpression(@"^\d{6}$", ErrorMessage = "Mã OTP phải gồm đúng 6 chữ số.")]
+        public string MaOtp { get; set; } = string.Empty;
     }
 }

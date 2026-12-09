@@ -24,7 +24,6 @@ import {
   layDanhSachMauSac,
 } from "../../services/productService";
 import { layThongBaoLoi } from "../../utils/apiError";
-import { scheduleAnywearWidget } from "../../utils/loadAnywearWidget";
 
 export default function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -62,10 +61,6 @@ export default function ProductsPage() {
   const [giaDenNhap, setGiaDenNhap] = useState("");
 
   const boLocDaTaiRef = useRef(false);
-
-  useEffect(() => {
-    scheduleAnywearWidget();
-  }, []);
 
   useEffect(() => {
     if (boLocDaTaiRef.current || (dangTai && !moBoLocMobile)) {

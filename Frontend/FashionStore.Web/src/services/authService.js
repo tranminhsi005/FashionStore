@@ -3,8 +3,16 @@ import axiosClient, { lamMoiAccessToken } from "../api/axiosClient";
 import { datAccessToken, xoaAccessToken } from "../api/tokenStore";
 
 // =====================================================
-// ĐĂNG KÝ
+// ĐĂNG KÝ + OTP GMAIL
 // =====================================================
+
+export async function guiOtpDangKy(email) {
+  const response = await axiosClient.post("/auth/gui-otp-dang-ky", {
+    email,
+  });
+
+  return response.data;
+}
 
 export async function dangKy(thongTin) {
   const response = await axiosClient.post("/auth/dang-ky", {
@@ -12,9 +20,32 @@ export async function dangKy(thongTin) {
     email: thongTin.email,
     matKhau: thongTin.matKhau,
     soDienThoai: thongTin.soDienThoai || null,
+    maOtp: thongTin.maOtp,
   });
 
   return response.data.data;
+}
+
+// =====================================================
+// QUÊN MẬT KHẨU + OTP
+// =====================================================
+
+export async function guiOtpQuenMatKhau(email) {
+  const response = await axiosClient.post("/auth/quen-mat-khau/gui-otp", {
+    email,
+  });
+
+  return response.data;
+}
+
+export async function datLaiMatKhau({ email, maOtp, matKhauMoi }) {
+  const response = await axiosClient.post("/auth/quen-mat-khau/dat-lai", {
+    email,
+    maOtp,
+    matKhauMoi,
+  });
+
+  return response.data;
 }
 
 // =====================================================

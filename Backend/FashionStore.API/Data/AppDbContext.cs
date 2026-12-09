@@ -1,4 +1,4 @@
-﻿using FashionStore.API.Models.Entities;
+using FashionStore.API.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace FashionStore.API.Data
@@ -99,6 +99,8 @@ namespace FashionStore.API.Data
         public DbSet<LichSuSuDungMaGiamGia> LichSuSuDungMaGiamGias => Set<LichSuSuDungMaGiamGia>();
 
         public DbSet<NhatKyQuanTri> NhatKyQuanTris => Set<NhatKyQuanTri>();
+
+        public DbSet<MaOtpXacThuc> MaOtpXacThucs => Set<MaOtpXacThuc>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -1819,6 +1821,53 @@ namespace FashionStore.API.Data
                     .WithMany(x => x.NhatKyQuanTris)
                     .HasForeignKey(x => x.NguoiThucHienId)
                     .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // =====================================================
+            // 18. MA OTP XAC THUC EMAIL
+            // =====================================================
+            modelBuilder.Entity<MaOtpXacThuc>(entity =>
+            {
+                entity.ToTable("ma_otp_xac_thuc");
+
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.Id)
+                    .HasColumnName("id")
+                    .HasDefaultValueSql("gen_random_uuid()");
+
+                entity.Property(x => x.Email)
+                    .HasColumnName("email")
+                    .HasMaxLength(320)
+                    .IsRequired();
+
+                entity.Property(x => x.MucDich)
+                    .HasColumnName("muc_dich")
+                    .HasMaxLength(40)
+                    .IsRequired();
+
+                entity.Property(x => x.MaOtpHash)
+                    .HasColumnName("ma_otp_hash")
+                    .HasMaxLength(128)
+                    .IsRequired();
+
+                entity.Property(x => x.SoLanThu)
+                    .HasColumnName("so_lan_thu")
+                    .HasDefaultValue(0);
+
+                entity.Property(x => x.HetHanLuc)
+                    .HasColumnName("het_han_luc")
+                    .HasColumnType("timestamp with time zone")
+                    .IsRequired();
+
+                entity.Property(x => x.DaSuDungLuc)
+                    .HasColumnName("da_su_dung_luc")
+                    .HasColumnType("timestamp with time zone");
+
+                entity.Property(x => x.NgayTao)
+                    .HasColumnName("ngay_tao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("now()");
             });
 
         }

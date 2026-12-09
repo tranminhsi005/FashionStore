@@ -14,7 +14,6 @@ import { Tilt3DCard } from "../../components/ui";
 import { layChiTietSanPham } from "../../services/productService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layThongBaoLoi } from "../../utils/apiError";
-import { scheduleAnywearWidget } from "../../utils/loadAnywearWidget";
 import {
   laMoHinh3D,
   layAnh2DChinh,
@@ -64,10 +63,6 @@ export default function ProductDetailPage() {
   const [moModalThemGio, setMoModalThemGio] = useState(false);
   const [thongBaoGioHang, setThongBaoGioHang] = useState("");
   const [loiGioHang, setLoiGioHang] = useState("");
-
-  useEffect(() => {
-    scheduleAnywearWidget();
-  }, []);
 
   useEffect(() => {
     const state = { alive: true };

@@ -22,6 +22,7 @@ import ProductDetailPage from "./pages/public/ProductDetailPage";
 
 const DangNhapPage = lazyWithRetry(() => import("./pages/auth/DangNhapPage"));
 const DangKyPage = lazyWithRetry(() => import("./pages/auth/DangKyPage"));
+const QuenMatKhauPage = lazyWithRetry(() => import("./pages/auth/QuenMatKhauPage"));
 
 const CartPage = lazyWithRetry(() => import("./pages/public/CartPage"));
 const AddressPage = lazyWithRetry(() => import("./pages/public/AddressPage"));
@@ -121,6 +122,8 @@ function App() {
           <Route path="/dang-nhap" element={<DangNhapPage />} />
 
           <Route path="/dang-ky" element={<DangKyPage />} />
+
+          <Route path="/quen-mat-khau" element={<QuenMatKhauPage />} />
         </Route>
 
         {/* =====================================

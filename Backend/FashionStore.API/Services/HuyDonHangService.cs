@@ -1,5 +1,6 @@
-﻿
+
 using FashionStore.API.Data;
+using FashionStore.API.DTOs.Email;
 using FashionStore.API.DTOs.Orders;
 using FashionStore.API.Interfaces;
 using FashionStore.API.Models.Entities;
@@ -10,10 +11,17 @@ namespace FashionStore.API.Services
     public class HuyDonHangService : IHuyDonHangService
     {
         private readonly AppDbContext _context;
+        private readonly IEmailService? _emailService;
+        private readonly ILogger<HuyDonHangService>? _logger;
 
-        public HuyDonHangService(AppDbContext context)
+        public HuyDonHangService(
+            AppDbContext context,
+            IEmailService? emailService = null,
+            ILogger<HuyDonHangService>? logger = null)
         {
             _context = context;
+            _emailService = emailService;
+            _logger = logger;
         }
 
 
@@ -437,6 +445,54 @@ namespace FashionStore.API.Services
                 await _context.SaveChangesAsync(cancellationToken);
 
                 await transaction.CommitAsync(cancellationToken);
+
+
+                // BUOC 14B: GUI EMAIL THONG BAO HUY DON (KHONG CHAN LUONG)
+
+                if (_emailService != null)
+                {
+                    try
+                    {
+                        var thongTinKhach = await _context.NguoiDungs
+                            .AsNoTracking()
+                            .Where(x => x.Id == donHang.NguoiDungId)
+                            .Select(x => new { x.Email, x.HoTen })
+                            .FirstOrDefaultAsync(CancellationToken.None);
+
+                        if (thongTinKhach != null &&
+                            !string.IsNullOrWhiteSpace(thongTinKhach.Email))
+                        {
+                            await _emailService.GuiEmailCapNhatDonHangAsync(
+                                new ThongBaoEmailCapNhatDonHangDto
+                                {
+                                    DonHangId = donHang.Id,
+                                    EmailNhan = thongTinKhach.Email,
+                                    TenKhachHang = thongTinKhach.HoTen,
+                                    MaDonHang = donHang.MaDonHang,
+                                    SuKien = laAdmin ? "admin_huy_don" : "khach_huy_don",
+                                    TrangThaiDonHang = donHang.TrangThai,
+                                    TrangThaiThanhToan = donHang.TrangThaiThanhToan,
+                                    TrangThaiVanChuyen = vanChuyen?.TrangThai,
+                                    PhuongThucThanhToan = donHang.PhuongThucThanhToan,
+                                    TongThanhToan = donHang.TongThanhToan,
+                                    DonViVanChuyen = vanChuyen?.DonViVanChuyen,
+                                    MaVanDon = vanChuyen?.MaVanDon,
+                                    GhiChu = request.LyDoHuy.Trim(),
+                                    ThoiDiem = hienTai
+                                },
+                                CancellationToken.None
+                            );
+                        }
+                    }
+                    catch (Exception emailEx)
+                    {
+                        _logger?.LogWarning(
+                            emailEx,
+                            "Lỗi không chặn luồng khi gửi email hủy đơn {MaDonHang}.",
+                            donHang.MaDonHang
+                        );
+                    }
+                }
 
 
                 // BUOC 15: TRA KET QUA

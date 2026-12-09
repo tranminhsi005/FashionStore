@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 using FashionStore.API.Data;
 using FashionStore.API.DTOs.Common;
+using FashionStore.API.DTOs.Email;
 using FashionStore.API.DTOs.Orders;
 using FashionStore.API.Interfaces;
 using FashionStore.API.Models.Entities;
@@ -16,10 +17,17 @@ namespace FashionStore.API.Services
     public class QuanTriDonHangService : IQuanTriDonHangService
     {
         private readonly AppDbContext _context;
+        private readonly IEmailService? _emailService;
+        private readonly ILogger<QuanTriDonHangService>? _logger;
 
-        public QuanTriDonHangService(AppDbContext context)
+        public QuanTriDonHangService(
+            AppDbContext context,
+            IEmailService? emailService = null,
+            ILogger<QuanTriDonHangService>? logger = null)
         {
             _context = context;
+            _emailService = emailService;
+            _logger = logger;
         }
 
 
@@ -390,6 +398,13 @@ namespace FashionStore.API.Services
                     );
                 }
 
+                await GuiEmailCapNhatTuKetQuaAsync(
+                    ketQua,
+                    "trang_thai",
+                    request.GhiChu,
+                    hienTai
+                );
+
                 return ketQua;
             }
             catch
@@ -716,6 +731,13 @@ namespace FashionStore.API.Services
                     );
                 }
 
+                await GuiEmailCapNhatTuKetQuaAsync(
+                    ketQua,
+                    "van_chuyen",
+                    request.GhiChu,
+                    hienTai
+                );
+
                 return ketQua;
             }
             catch
@@ -725,6 +747,51 @@ namespace FashionStore.API.Services
                 );
 
                 throw;
+            }
+        }
+
+        private async Task GuiEmailCapNhatTuKetQuaAsync(
+            DonHangAdminChiTietResponseDto ketQua,
+            string suKien,
+            string? ghiChu,
+            DateTimeOffset thoiDiem)
+        {
+            if (_emailService == null ||
+                string.IsNullOrWhiteSpace(ketQua.EmailKhachHang))
+            {
+                return;
+            }
+
+            try
+            {
+                await _emailService.GuiEmailCapNhatDonHangAsync(
+                    new ThongBaoEmailCapNhatDonHangDto
+                    {
+                        DonHangId = ketQua.Id,
+                        EmailNhan = ketQua.EmailKhachHang,
+                        TenKhachHang = ketQua.TenKhachHang,
+                        MaDonHang = ketQua.MaDonHang,
+                        SuKien = suKien,
+                        TrangThaiDonHang = ketQua.TrangThai,
+                        TrangThaiThanhToan = ketQua.TrangThaiThanhToan,
+                        TrangThaiVanChuyen = ketQua.TrangThaiVanChuyen,
+                        PhuongThucThanhToan = ketQua.PhuongThucThanhToan,
+                        TongThanhToan = ketQua.TongThanhToan,
+                        DonViVanChuyen = ketQua.DonViVanChuyen,
+                        MaVanDon = ketQua.MaVanDon,
+                        GhiChu = string.IsNullOrWhiteSpace(ghiChu) ? null : ghiChu.Trim(),
+                        ThoiDiem = thoiDiem
+                    },
+                    CancellationToken.None
+                );
+            }
+            catch (Exception emailEx)
+            {
+                _logger?.LogWarning(
+                    emailEx,
+                    "Lỗi không chặn luồng khi gửi email cập nhật đơn hàng {MaDonHang}.",
+                    ketQua.MaDonHang
+                );
             }
         }
 
