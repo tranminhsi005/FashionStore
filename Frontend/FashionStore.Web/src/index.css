@@ -458,17 +458,6 @@
   transition: transform 80ms linear;
 }
 
-.fs-tilt-glare {
-  opacity: var(--glare-o, 0);
-  background: radial-gradient(
-    360px circle at var(--glare-x, 50%) var(--glare-y, 50%),
-    rgba(252, 252, 242, 0.52),
-    rgba(201, 77, 20, 0.08) 44%,
-    transparent 72%
-  );
-  transition: opacity 200ms var(--ease-out);
-}
-
 /* =========================================================
    REDUCED MOTION SUPPORT
    ========================================================= */

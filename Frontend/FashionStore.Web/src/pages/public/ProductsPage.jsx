@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 import {
   Box,
   LayoutGrid,
@@ -24,43 +24,111 @@ import {
   layDanhSachMauSac,
 } from "../../services/productService";
 import { layThongBaoLoi } from "../../utils/apiError";
+import {
+  getProductsSnapshot,
+  saveProductsSnapshot,
+} from "../../utils/scrollMemory";
 
 export default function ProductsPage() {
+  const location = useLocation();
+  const navigationType = useNavigationType();
   const [searchParams, setSearchParams] = useSearchParams();
   const chiCo3D = searchParams.get("coMoHinh3D") === "true";
+  const routeKey = `${location.pathname}${location.search}`;
 
-  const [sanPhams, setSanPhams] = useState([]);
+  const [initialSnapshot] = useState(() =>
+    navigationType === "POP" ? getProductsSnapshot(routeKey) : null,
+  );
+  const restoredQuerySigRef = useRef(
+    initialSnapshot?.sanPhams?.length > 0
+      ? JSON.stringify({
+          boLoc: initialSnapshot.boLoc,
+          chiCo3D: Boolean(initialSnapshot.chiCo3D),
+          trang: initialSnapshot.trang,
+          taiLai: 0,
+        })
+      : null,
+  );
+
+  const [sanPhams, setSanPhams] = useState(
+    () => initialSnapshot?.sanPhams || [],
+  );
   const [danhMucs, setDanhMucs] = useState([]);
   const [thuongHieus, setThuongHieus] = useState([]);
   const [kichCos, setKichCos] = useState([]);
   const [mauSacs, setMauSacs] = useState([]);
 
-  const [dangTai, setDangTai] = useState(true);
+  const [dangTai, setDangTai] = useState(
+    () => !(initialSnapshot?.sanPhams?.length > 0),
+  );
   const [loi, setLoi] = useState("");
-  const [trang, setTrang] = useState(1);
-  const [tongSoTrang, setTongSoTrang] = useState(0);
-  const [tongSoSanPham, setTongSoSanPham] = useState(0);
+  const [trang, setTrang] = useState(() => initialSnapshot?.trang || 1);
+  const [tongSoTrang, setTongSoTrang] = useState(
+    () => initialSnapshot?.tongSoTrang || 0,
+  );
+  const [tongSoSanPham, setTongSoSanPham] = useState(
+    () => initialSnapshot?.tongSoSanPham || 0,
+  );
   const [taiLai, setTaiLai] = useState(0);
 
   const [moBoLocMobile, setMoBoLocMobile] = useState(false);
-  const [cheDoHienThi, setCheDoHienThi] = useState("grid");
-  const [tuKhoaNhap, setTuKhoaNhap] = useState("");
+  const [cheDoHienThi, setCheDoHienThi] = useState(
+    () => initialSnapshot?.cheDoHienThi || "grid",
+  );
+  const [tuKhoaNhap, setTuKhoaNhap] = useState(
+    () => initialSnapshot?.tuKhoaNhap || "",
+  );
 
-  const [boLoc, setBoLoc] = useState({
-    tuKhoa: "",
-    danhMucId: "",
-    thuongHieuId: "",
-    kichCoId: "",
-    mauSacId: "",
-    giaTu: "",
-    giaDen: "",
-    sapXep: "moi-nhat",
-  });
+  const [boLoc, setBoLoc] = useState(
+    () =>
+      initialSnapshot?.boLoc || {
+        tuKhoa: "",
+        danhMucId: "",
+        thuongHieuId: "",
+        kichCoId: "",
+        mauSacId: "",
+        giaTu: "",
+        giaDen: "",
+        sapXep: "moi-nhat",
+      },
+  );
 
-  const [giaTuNhap, setGiaTuNhap] = useState("");
-  const [giaDenNhap, setGiaDenNhap] = useState("");
+  const [giaTuNhap, setGiaTuNhap] = useState(
+    () => initialSnapshot?.giaTuNhap || "",
+  );
+  const [giaDenNhap, setGiaDenNhap] = useState(
+    () => initialSnapshot?.giaDenNhap || "",
+  );
 
   const boLocDaTaiRef = useRef(false);
+
+  useEffect(() => {
+    if (sanPhams.length === 0) return;
+    saveProductsSnapshot(routeKey, {
+      sanPhams,
+      tongSoTrang,
+      tongSoSanPham,
+      trang,
+      cheDoHienThi,
+      tuKhoaNhap,
+      boLoc,
+      chiCo3D,
+      giaTuNhap,
+      giaDenNhap,
+    });
+  }, [
+    routeKey,
+    sanPhams,
+    tongSoTrang,
+    tongSoSanPham,
+    trang,
+    cheDoHienThi,
+    tuKhoaNhap,
+    boLoc,
+    chiCo3D,
+    giaTuNhap,
+    giaDenNhap,
+  ]);
 
   useEffect(() => {
     if (boLocDaTaiRef.current || (dangTai && !moBoLocMobile)) {
@@ -95,6 +163,15 @@ export default function ProductsPage() {
   }, [dangTai, moBoLocMobile]);
 
   useEffect(() => {
+    const querySig = JSON.stringify({ boLoc, chiCo3D, trang, taiLai });
+    if (
+      restoredQuerySigRef.current &&
+      restoredQuerySigRef.current === querySig
+    ) {
+      return undefined;
+    }
+    restoredQuerySigRef.current = null;
+
     const state = { alive: true };
     async function taiDanhSach() {
       setDangTai(true);

@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import {
+  ArrowLeft,
   ArrowRight,
   Box,
   Image as ImageIcon,
@@ -223,6 +224,18 @@ export default function ProductDetailPage() {
     }
   }
 
+  function xuLyQuayLai() {
+    if (
+      window.history.state &&
+      typeof window.history.state.idx === "number" &&
+      window.history.state.idx > 0
+    ) {
+      navigate(-1);
+    } else {
+      navigate("/san-pham");
+    }
+  }
+
   function xuLyMoFormThemVaoGio() {
     if (!daDangNhap) {
       navigate("/dang-nhap", {
@@ -245,7 +258,15 @@ export default function ProductDetailPage() {
     return (
       <div className="bg-paper py-10 md:py-14">
         <div className="container-shell">
-          <div className="mb-8 flex items-center gap-2">
+          <div className="mb-8 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={xuLyQuayLai}
+              className="fs-tactile inline-flex h-9 items-center gap-2 rounded-pill border border-[#162A45]/25 bg-[#FCFCF2] px-4 text-xs font-bold text-[#162A45] shadow-subtle hover:border-[#C94D14] hover:bg-[#C94D14] hover:text-white"
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>Quay lại</span>
+            </button>
             <Skeleton variant="text" className="!h-4 w-56" />
           </div>
           <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-12">
@@ -280,7 +301,15 @@ export default function ProductDetailPage() {
           <p className="mt-3 text-sm text-muted">
             {loi || "Sản phẩm có thể đã bị ẩn hoặc không còn được kinh doanh."}
           </p>
-          <div className="mt-7">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={xuLyQuayLai}
+              className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill border border-[#162A45]/25 bg-[#FCFCF2] px-6 text-sm font-bold text-[#162A45] shadow-subtle hover:border-[#C94D14] hover:bg-[#C94D14] hover:text-white"
+            >
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>Quay lại</span>
+            </button>
             <Link
               to="/san-pham"
               className="fs-tactile inline-flex h-11 items-center rounded-pill bg-[#C94D14] px-6 text-sm font-bold text-white hover:bg-[#A63D0D]"
@@ -315,21 +344,33 @@ export default function ProductDetailPage() {
   return (
     <div className="bg-paper py-8 md:py-12">
       <div className="container-shell">
-        {/* BREADCRUMB */}
-        <nav
-          aria-label="Đường dẫn"
-          className="mb-6 flex flex-wrap items-center gap-2 font-mono text-xs text-muted"
-        >
-          <Link to="/" className="transition-colors hover:text-ink">
-            Trang chủ
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link to="/san-pham" className="transition-colors hover:text-ink">
-            Sản phẩm
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span className="font-semibold text-ink">{sanPhamHienThi.ten}</span>
-        </nav>
+        {/* TOP BACK BUTTON & BREADCRUMB */}
+        <div className="mb-6 flex flex-wrap items-center gap-3 sm:gap-4">
+          <button
+            type="button"
+            onClick={xuLyQuayLai}
+            aria-label="Quay lại trang trước"
+            className="fs-tactile inline-flex h-9.5 items-center gap-2 rounded-pill border border-[#162A45]/25 bg-[#FCFCF2] px-4 text-xs font-bold text-[#162A45] shadow-subtle hover:border-[#C94D14] hover:bg-[#C94D14] hover:text-white"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            <span>Quay lại</span>
+          </button>
+
+          <nav
+            aria-label="Đường dẫn"
+            className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted"
+          >
+            <Link to="/" className="transition-colors hover:text-ink">
+              Trang chủ
+            </Link>
+            <span aria-hidden="true">/</span>
+            <Link to="/san-pham" className="transition-colors hover:text-ink">
+              Sản phẩm
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className="font-semibold text-ink">{sanPhamHienThi.ten}</span>
+          </nav>
+        </div>
 
         {/* PRODUCT SPLIT STAGE */}
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">

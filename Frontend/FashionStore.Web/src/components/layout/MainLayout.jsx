@@ -1,15 +1,116 @@
 import { useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
 import { PageMotion } from "../ui";
+import {
+  getSavedScrollPosition,
+  saveScrollPosition,
+} from "../../utils/scrollMemory";
 
 function MainLayout() {
   const location = useLocation();
+  const navigationType = useNavigationType();
   const isFirstRenderRef = useRef(true);
 
   useEffect(() => {
-    if (location.hash) {
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    return () => {
+      if ("scrollRestoration" in window.history) {
+        window.history.scrollRestoration = "auto";
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const routeKey = `${location.pathname}${location.search}`;
+    const locationKey = location.key;
+
+    const restoreState = {
+      active: false,
+      rafId: 0,
+      stopTimerId: 0,
+      resizeObserver: null,
+    };
+
+    const stopRestoring = () => {
+      if (!restoreState.active) return;
+      restoreState.active = false;
+      if (restoreState.rafId) {
+        cancelAnimationFrame(restoreState.rafId);
+        restoreState.rafId = 0;
+      }
+      if (restoreState.stopTimerId) {
+        clearTimeout(restoreState.stopTimerId);
+        restoreState.stopTimerId = 0;
+      }
+      if (restoreState.resizeObserver) {
+        restoreState.resizeObserver.disconnect();
+        restoreState.resizeObserver = null;
+      }
+    };
+
+    const handleScroll = () => {
+      if (restoreState.active) return;
+      saveScrollPosition(locationKey, routeKey, window.scrollY);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    const cancelOnUserInput = () => {
+      stopRestoring();
+    };
+
+    window.addEventListener("wheel", cancelOnUserInput, { passive: true });
+    window.addEventListener("touchstart", cancelOnUserInput, { passive: true });
+    window.addEventListener("pointerdown", cancelOnUserInput, { passive: true });
+    window.addEventListener("keydown", cancelOnUserInput, { passive: true });
+
+    if (navigationType === "POP") {
+      isFirstRenderRef.current = false;
+      const targetY = getSavedScrollPosition(locationKey, routeKey);
+
+      if (targetY !== null) {
+        restoreState.active = true;
+        const applyTargetScroll = () => {
+          if (!restoreState.active) return;
+          window.scrollTo({ top: targetY, left: 0, behavior: "instant" });
+        };
+
+        applyTargetScroll();
+
+        const startedAt = performance.now();
+        const maxWaitMs = 950;
+
+        const tick = () => {
+          if (!restoreState.active) return;
+          applyTargetScroll();
+          const reached = Math.abs(window.scrollY - targetY) <= 2;
+          const maxPossibleY =
+            document.documentElement.scrollHeight - window.innerHeight;
+          const settledAtTarget = reached && maxPossibleY >= targetY - 2;
+
+          if (settledAtTarget || performance.now() - startedAt > maxWaitMs) {
+            stopRestoring();
+            return;
+          }
+          restoreState.rafId = requestAnimationFrame(tick);
+        };
+
+        restoreState.rafId = requestAnimationFrame(tick);
+
+        if (typeof ResizeObserver !== "undefined" && document.body) {
+          restoreState.resizeObserver = new ResizeObserver(() => {
+            applyTargetScroll();
+          });
+          restoreState.resizeObserver.observe(document.body);
+        }
+
+        restoreState.stopTimerId = setTimeout(stopRestoring, maxWaitMs + 50);
+      }
+    } else if (location.hash) {
       isFirstRenderRef.current = false;
       const id = location.hash.substring(1);
       const element = document.getElementById(id);
@@ -17,19 +118,24 @@ function MainLayout() {
         requestAnimationFrame(() =>
           element.scrollIntoView({ behavior: "smooth", block: "start" }),
         );
-        return;
       }
-    }
-
-    if (isFirstRenderRef.current) {
+    } else if (isFirstRenderRef.current) {
       isFirstRenderRef.current = false;
-      return;
+    } else if (window.scrollY > 0) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }
 
-    if (window.scrollY > 0) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, [location.pathname, location.search, location.hash]);
+    return () => {
+      const leavingY = window.scrollY;
+      stopRestoring();
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("wheel", cancelOnUserInput);
+      window.removeEventListener("touchstart", cancelOnUserInput);
+      window.removeEventListener("pointerdown", cancelOnUserInput);
+      window.removeEventListener("keydown", cancelOnUserInput);
+      saveScrollPosition(locationKey, routeKey, leavingY);
+    };
+  }, [location.key, location.pathname, location.search, location.hash, navigationType]);
 
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">

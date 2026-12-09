@@ -8,7 +8,7 @@ export default function Tilt3DCard({
   children,
   className = "",
   maxTilt = 7,
-  glare = true,
+  glare: _glare = false,
   perspective = 1000,
   ...rest
 }) {
@@ -52,11 +52,6 @@ export default function Tilt3DCard({
 
       element.style.setProperty("--tilt-ry", `${((px - 0.5) * 2 * maxTilt).toFixed(2)}deg`);
       element.style.setProperty("--tilt-rx", `${((0.5 - py) * 2 * maxTilt).toFixed(2)}deg`);
-      if (glare) {
-        element.style.setProperty("--glare-x", `${(px * 100).toFixed(1)}%`);
-        element.style.setProperty("--glare-y", `${(py * 100).toFixed(1)}%`);
-        element.style.setProperty("--glare-o", "1");
-      }
     });
   }
 
@@ -69,9 +64,6 @@ export default function Tilt3DCard({
     if (!element) return;
     element.style.setProperty("--tilt-rx", "0deg");
     element.style.setProperty("--tilt-ry", "0deg");
-    if (glare) {
-      element.style.setProperty("--glare-o", "0");
-    }
   }
 
   return (
@@ -85,13 +77,6 @@ export default function Tilt3DCard({
         {...rest}
       >
         {children}
-
-        {glare && (
-          <div
-            aria-hidden="true"
-            className="fs-tilt-glare pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
-          />
-        )}
       </div>
     </div>
   );
