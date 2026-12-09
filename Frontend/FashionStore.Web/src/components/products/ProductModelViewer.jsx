@@ -10,10 +10,56 @@ import {
   Pause,
   RefreshCcw,
   RotateCw,
+  Sun,
 } from "lucide-react";
 
-const STUDIO_BACKDROP =
-  "radial-gradient(circle at 50% 35%, #fdfef7 0%, #f6f7df 65%, #eeefcf 100%)";
+const STUDIO_PRESETS = {
+  studio: {
+    key: "studio",
+    label: "Studio",
+    backdrop:
+      "radial-gradient(circle at 50% 35%, #fdfef7 0%, #f6f7df 65%, #eeefcf 100%)",
+    exposure: 1.0,
+    ambientColor: 0xffffff,
+    ambientIntensity: 0.85,
+    keyColor: 0xffffff,
+    keyIntensity: 0.7,
+    fillColor: 0xffffff,
+    fillIntensity: 0.28,
+    shadowOpacity: 0.16,
+    dark: false,
+  },
+  cyber: {
+    key: "cyber",
+    label: "Obsidian",
+    backdrop:
+      "radial-gradient(circle at 50% 36%, #1f3654 0%, #162a45 58%, #0f2036 100%)",
+    exposure: 1.02,
+    ambientColor: 0xf4f7fb,
+    ambientIntensity: 0.72,
+    keyColor: 0xffffff,
+    keyIntensity: 0.9,
+    fillColor: 0xdbeafe,
+    fillIntensity: 0.42,
+    shadowOpacity: 0.28,
+    dark: true,
+  },
+  warm: {
+    key: "warm",
+    label: "Warm",
+    backdrop:
+      "radial-gradient(circle at 50% 35%, #fdfef7 0%, #f6f7df 55%, #e9e4c8 100%)",
+    exposure: 1.0,
+    ambientColor: 0xfffaf2,
+    ambientIntensity: 0.82,
+    keyColor: 0xfff0db,
+    keyIntensity: 0.78,
+    fillColor: 0xffe8cc,
+    fillIntensity: 0.32,
+    shadowOpacity: 0.18,
+    dark: false,
+  },
+};
 
 const TEXTURE_KEYS = [
   "map",
@@ -109,6 +155,7 @@ export default function ProductModelViewer({
   posterUrl = "",
   compact = false,
   allowWheelZoom = true,
+  defaultPreset = "studio",
   onFallback2D = null,
   className = "",
 }) {
@@ -116,6 +163,9 @@ export default function ProductModelViewer({
   const mountRef = useRef(null);
   const sceneRigRef = useRef(null);
 
+  const [presetKey, setPresetKey] = useState(() =>
+    STUDIO_PRESETS[defaultPreset] ? defaultPreset : "studio",
+  );
   const [autoRotate, setAutoRotate] = useState(() => {
     if (typeof window === "undefined" || !window.matchMedia) return true;
     return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -136,8 +186,26 @@ export default function ProductModelViewer({
   const tienDo = isCurrentLoad ? loadInfo.tienDo : 0;
   const thongBaoLoi = isCurrentLoad ? loadInfo.thongBaoLoi : "";
 
+  const presetRef = useRef(presetKey);
   const autoRotateRef = useRef(autoRotate);
   const allowZoomRef = useRef(allowWheelZoom);
+
+  useEffect(() => {
+    presetRef.current = presetKey;
+    const rig = sceneRigRef.current;
+    if (!rig) return;
+
+    const p = STUDIO_PRESETS[presetKey] || STUDIO_PRESETS.studio;
+    rig.renderer.toneMappingExposure = p.exposure;
+    rig.ambientLight.color.setHex(p.ambientColor);
+    rig.ambientLight.intensity = p.ambientIntensity;
+    rig.keyLight.color.setHex(p.keyColor);
+    rig.keyLight.intensity = p.keyIntensity;
+    rig.fillLight.color.setHex(p.fillColor);
+    rig.fillLight.intensity = p.fillIntensity;
+    rig.shadowMaterial.opacity = p.shadowOpacity;
+    rig.contactMaterial.opacity = Math.min(1, p.shadowOpacity * 1.45);
+  }, [presetKey]);
 
   useEffect(() => {
     autoRotateRef.current = autoRotate;
@@ -205,9 +273,11 @@ export default function ProductModelViewer({
       });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(initialWidth, initialHeight);
+      const activePreset =
+        STUDIO_PRESETS[presetRef.current] || STUDIO_PRESETS.studio;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.NeutralToneMapping;
-      renderer.toneMappingExposure = 1.0;
+      renderer.toneMappingExposure = activePreset.exposure;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.domElement.style.display = "block";
@@ -236,11 +306,17 @@ export default function ProductModelViewer({
       );
       camera.position.set(0.85, 1.35, 3.1);
 
-      // Neutral color-accurate studio lighting (preserves original .glb material colors)
-      const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+      // Restrained lighting presets (preserves true .glb material colors)
+      const ambientLight = new THREE.AmbientLight(
+        activePreset.ambientColor,
+        activePreset.ambientIntensity,
+      );
       scene.add(ambientLight);
 
-      const keyLight = new THREE.DirectionalLight(0xffffff, 0.7);
+      const keyLight = new THREE.DirectionalLight(
+        activePreset.keyColor,
+        activePreset.keyIntensity,
+      );
       keyLight.position.set(2.4, 4.2, 2.8);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1024, 1024);
@@ -255,13 +331,16 @@ export default function ProductModelViewer({
       keyLight.shadow.radius = 4;
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
+      const fillLight = new THREE.DirectionalLight(
+        activePreset.fillColor,
+        activePreset.fillIntensity,
+      );
       fillLight.position.set(-2.8, 2.4, -2.6);
       scene.add(fillLight);
 
       shadowFloorGeo = new THREE.PlaneGeometry(8, 8);
       shadowFloorMat = new THREE.ShadowMaterial({
-        opacity: 0.16,
+        opacity: activePreset.shadowOpacity,
       });
       const shadowFloor = new THREE.Mesh(shadowFloorGeo, shadowFloorMat);
       shadowFloor.rotation.x = -Math.PI / 2;
@@ -275,7 +354,7 @@ export default function ProductModelViewer({
         map: contactTexture,
         transparent: true,
         depthWrite: false,
-        opacity: 0.25,
+        opacity: Math.min(1, activePreset.shadowOpacity * 1.45),
       });
       const contactMesh = new THREE.Mesh(contactGeo, contactMat);
       contactMesh.rotation.x = -Math.PI / 2;
@@ -319,6 +398,11 @@ export default function ProductModelViewer({
         scene,
         camera,
         controls,
+        ambientLight,
+        keyLight,
+        fillLight,
+        shadowMaterial: shadowFloorMat,
+        contactMaterial: contactMat,
         resetView: () => {
           camera.position.copy(initialView.position);
           controls.target.copy(initialView.target);
@@ -513,7 +597,10 @@ export default function ProductModelViewer({
     }
   }
 
-  const controlBarClass = "border-line bg-white/90 text-ink shadow-subtle";
+  const activePreset = STUDIO_PRESETS[presetKey] || STUDIO_PRESETS.studio;
+  const controlBarClass = activePreset.dark
+    ? "border-white/20 bg-[#162A45]/80 text-[#F6F7DF]"
+    : "border-line bg-white/90 text-ink shadow-subtle";
 
   return (
     <div
@@ -521,14 +608,20 @@ export default function ProductModelViewer({
       role="region"
       aria-label={`Trình xem mô hình 3D: ${title}`}
       className={`relative h-full w-full select-none overflow-hidden ${className}`}
-      style={{ background: STUDIO_BACKDROP }}
+      style={{ background: activePreset.backdrop }}
     >
       {/* WebGL Canvas Mount */}
       <div ref={mountRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
 
       {/* Drag Hint (full mode) */}
       {!compact && trangThai === "ready" && !daTuongTac && (
-        <div className="pointer-events-none absolute left-3.5 top-3.5 rounded-pill border border-line bg-white/88 px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink shadow-subtle backdrop-blur-sm transition-opacity">
+        <div
+          className={`pointer-events-none absolute left-3.5 top-3.5 rounded-pill border px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider backdrop-blur-sm transition-opacity ${
+            activePreset.dark
+              ? "border-white/20 bg-[#0F2036]/80 text-[#F47C2C]"
+              : "border-line bg-white/88 text-ink shadow-subtle"
+          }`}
+        >
           KÉO XOAY 360°{allowWheelZoom || isFullscreen ? " · CUỘN ZOOM" : ""}
         </div>
       )}
@@ -544,15 +637,29 @@ export default function ProductModelViewer({
               className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-20 blur-md"
             />
           )}
-          <div className="relative z-10 flex flex-col items-center rounded-card border border-line bg-white/92 px-6 py-5 text-ink shadow-card backdrop-blur-md">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
+          <div
+            className={`relative z-10 flex flex-col items-center rounded-card border px-6 py-5 backdrop-blur-md ${
+              activePreset.dark
+                ? "border-white/20 bg-[#162A45]/90 text-white"
+                : "border-line bg-white/92 text-ink shadow-card"
+            }`}
+          >
+            <div
+              className={`h-8 w-8 animate-spin rounded-full border-2 ${
+                activePreset.dark
+                  ? "border-white/20 border-t-[#F47C2C]"
+                  : "border-line-strong border-t-cobalt"
+              }`}
+            />
             <p className="mt-3 font-mono text-[11px] font-semibold uppercase tracking-wider">
               ĐANG TẢI 3D{tienDo > 0 ? ` · ${tienDo}%` : "..."}
             </p>
             {tienDo > 0 && (
               <div className="mt-2.5 h-1.5 w-32 overflow-hidden rounded-full bg-black/15">
                 <div
-                  className="h-full bg-cobalt transition-[width] duration-200"
+                  className={`h-full transition-[width] duration-200 ${
+                    activePreset.dark ? "bg-[#F47C2C]" : "bg-cobalt"
+                  }`}
                   style={{ width: `${tienDo}%` }}
                 />
               </div>
@@ -593,7 +700,41 @@ export default function ProductModelViewer({
 
       {/* Bottom Studio Control Bar */}
       {trangThai === "ready" && (
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-center justify-end gap-2">
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex flex-wrap items-center justify-between gap-2">
+          {!compact ? (
+            <div
+              role="group"
+              aria-label="Chế độ ánh sáng studio"
+              className={`pointer-events-auto inline-flex items-center gap-1 rounded-pill border p-1 backdrop-blur-md ${controlBarClass}`}
+            >
+              <span className="inline-flex items-center px-1.5 text-[11px] opacity-75">
+                <Sun size={12} aria-hidden="true" />
+              </span>
+              {Object.values(STUDIO_PRESETS).map((preset) => {
+                const active = presetKey === preset.key;
+                return (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setPresetKey(preset.key)}
+                    className={`fs-tactile rounded-pill px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${
+                      active
+                        ? activePreset.dark
+                          ? "bg-[#C94D14] text-white"
+                          : "bg-[#162A45] text-white"
+                        : "opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <span />
+          )}
+
           <div
             className={`pointer-events-auto inline-flex items-center gap-1 rounded-pill border p-1 backdrop-blur-md ${controlBarClass}`}
           >

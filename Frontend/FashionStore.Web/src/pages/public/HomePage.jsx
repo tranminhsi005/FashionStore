@@ -622,7 +622,7 @@ export default function HomePage() {
         isOpen={Boolean(inspect3DProduct)}
         onClose={() => setInspect3DProduct(null)}
         title={inspect3DProduct?.ten || "Trình xem 3D sản phẩm"}
-        description="Kéo để xoay 360° và cuộn để thu phóng mô hình."
+        description="Kéo để xoay 360°, cuộn để thu phóng và chọn ánh sáng Studio."
         size="large"
       >
         {inspect3DProduct && (

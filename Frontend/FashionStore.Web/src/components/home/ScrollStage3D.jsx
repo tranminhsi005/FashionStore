@@ -6,37 +6,31 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 const KEYFRAMES = [
   {
     p: 0.0,
-    orb: [0, -1.85, -2.9, 1.2],
     garment: [0, -0.92, 0.25, 0.92, 0.25],
     orbit: [0, -0.78, 0.0, 1.0],
   },
   {
     p: 0.24,
-    orb: [2.5, 1.6, -4.5, 0.85],
     garment: [2.5, 0.05, -1.25, 0.9, 1.7],
     orbit: [2.35, 0.05, -1.3, 0.9],
   },
   {
     p: 0.46,
-    orb: [-2.7, 1.3, -4.8, 0.8],
     garment: [-2.6, -0.2, -1.5, 0.88, 3.3],
     orbit: [0, -0.2, -2.1, 1.12],
   },
   {
     p: 0.65,
-    orb: [0, -0.45, -2.6, 0.92],
     garment: [0, -0.42, 0.85, 1.02, 5.1],
     orbit: [0, -0.35, 0.3, 1.02],
   },
   {
     p: 0.82,
-    orb: [-2.2, -0.4, -3.8, 0.9],
     garment: [-2.3, 0.05, -0.7, 0.94, 6.6],
     orbit: [-2.15, 0.05, -0.95, 0.92],
   },
   {
     p: 1.0,
-    orb: [0, 0.1, -2.6, 1.25],
     garment: [0, 0.05, -0.2, 1.02, 8.2],
     orbit: [0, 0.08, -0.5, 1.12],
   },
@@ -303,56 +297,7 @@ export default function ScrollStage3D({
     fillLight.position.set(-3, 2, -2);
     scene.add(fillLight);
 
-    // Subtle Editorial Warm-Orange -> Ivory Sun Orb behind centerpiece
-    const orbUniforms = {
-      uTime: { value: 0 },
-      uTopColor: { value: new THREE.Color(0xf47c2c) },
-      uMidColor: { value: new THREE.Color(0xe06324) },
-      uBotColor: { value: new THREE.Color(0xf6f7df) },
-    };
-
-    const orbGeometry = new THREE.SphereGeometry(1.85, 48, 32);
-    const orbMaterial = new THREE.ShaderMaterial({
-      uniforms: orbUniforms,
-      transparent: true,
-      depthWrite: false,
-      vertexShader: `
-        varying vec3 vNormalDir;
-        varying vec3 vViewPos;
-        varying vec2 vUvPos;
-        void main() {
-          vUvPos = uv;
-          vNormalDir = normalize(normalMatrix * normal);
-          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-          vViewPos = -mvPos.xyz;
-          gl_Position = projectionMatrix * mvPos;
-        }
-      `,
-      fragmentShader: `
-        uniform float uTime;
-        uniform vec3 uTopColor;
-        uniform vec3 uMidColor;
-        uniform vec3 uBotColor;
-        varying vec3 vNormalDir;
-        varying vec3 vViewPos;
-        varying vec2 vUvPos;
-        void main() {
-          vec3 N = normalize(vNormalDir);
-          vec3 V = normalize(vViewPos);
-          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.4);
-          float h = clamp(vUvPos.y + sin(uTime * 0.45 + vUvPos.x * 3.1415) * 0.03, 0.0, 1.0);
-          vec3 grad = mix(uBotColor, uMidColor, smoothstep(0.08, 0.62, h));
-          grad = mix(grad, uTopColor, smoothstep(0.55, 0.96, h));
-          vec3 col = mix(grad, uTopColor, fresnel * 0.42);
-          float alpha = mix(0.22, 0.78, smoothstep(0.06, 0.72, h)) + fresnel * 0.12;
-          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.85));
-        }
-      `,
-    });
-    const orbMesh = new THREE.Mesh(orbGeometry, orbMaterial);
-    scene.add(orbMesh);
-
-    // Group holding small orbiting product image cards (replaces particles & rings)
+    // Group holding small orbiting product image cards (no large background orb)
     const orbitCardsGroup = new THREE.Group();
     scene.add(orbitCardsGroup);
 
@@ -361,7 +306,6 @@ export default function ScrollStage3D({
     scene.add(garmentGroup);
 
     // Pre-allocated scratch arrays & state (zero per-frame allocations)
-    const orbSample = [0, 0, 0, 1];
     const garmentSample = [0, 0, 0, 1, 0];
     const orbitSample = [0, 0, 0, 1];
     const pointerTarget = { x: 0, y: 0 };
@@ -407,8 +351,6 @@ export default function ScrollStage3D({
       const elapsed = timer.getElapsed();
       const lerpAlpha = 1 - Math.exp(-8 * dt);
 
-      orbUniforms.uTime.value = elapsed;
-
       const rawProgress = scrollSourceRef.current
         ? scrollSourceRef.current.current
         : 0;
@@ -425,19 +367,8 @@ export default function ScrollStage3D({
         (dragTarget.pitch - animState.dragPitchSmooth) * lerpAlpha;
 
       const p = animState.smoothProgress;
-      sampleTrack(KEYFRAMES, p, "orb", orbSample);
       sampleTrack(KEYFRAMES, p, "garment", garmentSample);
       sampleTrack(KEYFRAMES, p, "orbit", orbitSample);
-
-      // Update Orb
-      orbMesh.position.set(
-        orbSample[0] + pointerSmooth.x * 0.4,
-        orbSample[1] +
-          pointerSmooth.y * 0.3 +
-          (reducedMotion ? 0 : Math.sin(elapsed * 0.7) * 0.05),
-        orbSample[2],
-      );
-      orbMesh.scale.setScalar(orbSample[3]);
 
       // Update Orbiting Product Image Cards
       orbitCardsGroup.position.set(
@@ -511,8 +442,6 @@ export default function ScrollStage3D({
 
       disposeObjectTree(garmentGroup);
       disposeObjectTree(orbitCardsGroup);
-      orbGeometry.dispose();
-      orbMaterial.dispose();
       envTarget.dispose();
 
       renderer.dispose();
@@ -619,20 +548,7 @@ export default function ScrollStage3D({
   }, [modelUrl, onModelReady]);
 
   if (webglFailed) {
-    return (
-      <div
-        className="pointer-events-none fixed top-0 left-0 z-0 h-screen w-screen overflow-hidden"
-        aria-hidden="true"
-      >
-        <div
-          className="absolute top-1/2 left-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-55 blur-3xl"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 35%, rgba(244, 124, 44, 0.65) 0%, rgba(201, 77, 20, 0.25) 46%, rgba(246, 247, 223, 0) 75%)",
-          }}
-        />
-      </div>
-    );
+    return null;
   }
 
   return (
