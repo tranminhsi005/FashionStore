@@ -265,7 +265,7 @@ export default function ScrollStage3D({
     renderer.setSize(initW, initH, true);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.08;
     renderer.setClearColor(0x000000, 0);
 
     const canvas = renderer.domElement;
@@ -278,7 +278,7 @@ export default function ScrollStage3D({
     const roomEnv = new RoomEnvironment();
     const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.58;
+    scene.environmentIntensity = 0.5;
     roomEnv.dispose();
     pmremGenerator.dispose();
 
@@ -286,14 +286,14 @@ export default function ScrollStage3D({
     camera.position.set(0, 0.15, 6.2);
 
     // Pure white neutral lighting so uploaded .glb models keep faithful true colors
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.08);
     scene.add(ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.04);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.94);
     keyLight.position.set(3, 5, 5);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xffffff, 0.47);
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.42);
     fillLight.position.set(-3, 2, -2);
     scene.add(fillLight);
 
