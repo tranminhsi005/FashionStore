@@ -242,7 +242,7 @@ function AdminInventoryDetailPage() {
           </div>
         </section>
 
-        <section className="bento-dark fs-studio-grid-dark flex flex-col justify-between p-6 sm:p-7">
+        <section className="bento-dark flex flex-col justify-between p-6 sm:p-7">
           <div>
             <p className="font-mono text-xs font-semibold uppercase tracking-wider text-lime">
               TỒN KHO HIỆN TẠI

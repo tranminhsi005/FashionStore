@@ -54,7 +54,7 @@ export default function DiagonalArcShowcase({
       className="relative overflow-x-clip py-16 md:py-24"
     >
       <div className="container-shell">
-        <div className="bento-card relative overflow-hidden !bg-[#FDFEF7]/92 p-6 backdrop-blur-md sm:p-10 lg:p-12">
+        <div className="bento-card relative overflow-hidden !bg-[#FCFCF2]/64 p-6 backdrop-blur-md sm:p-10 lg:p-12">
           <div className="grid items-center gap-10 lg:grid-cols-[0.88fr_1.12fr]">
             {/* LEFT: INSTANT ACTIVE PRODUCT SPECIFICATION */}
             <div className="relative z-20 flex flex-col items-start">
@@ -71,7 +71,7 @@ export default function DiagonalArcShowcase({
                 {activeItem.ten}
               </h2>
 
-              <p className="mt-3 font-mono text-xl font-bold text-ink tabular-nums sm:text-2xl">
+              <p className="mt-3 font-mono text-xl font-bold text-[#C94D14] tabular-nums sm:text-2xl">
                 {formatPriceRange(activeItem)}
               </p>
 
@@ -117,7 +117,7 @@ export default function DiagonalArcShowcase({
                   type="button"
                   onClick={() => onQuickAdd?.(activeItem)}
                   disabled={activeItem.conHang === false}
-                  className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-[#162A45] px-6 text-xs font-bold text-white shadow-subtle hover:bg-[#0E1C30] disabled:opacity-45"
+                  className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-[#C94D14] px-6 text-xs font-bold text-white shadow-glow-flame hover:bg-[#A63D0D] disabled:opacity-45"
                 >
                   <ShoppingBag size={15} aria-hidden="true" />
                   <span>
@@ -129,7 +129,7 @@ export default function DiagonalArcShowcase({
                   <button
                     type="button"
                     onClick={() => onInspect3D?.(activeItem)}
-                    className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill border border-[#C94D14] bg-[#C94D14] px-5 text-xs font-bold text-white shadow-subtle hover:bg-[#A63D0D]"
+                    className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill border border-[#162A45] bg-[#162A45] px-5 text-xs font-bold text-white shadow-subtle hover:bg-[#0E1C30]"
                   >
                     <Box size={15} aria-hidden="true" />
                     <span>Xoay 3D 360°</span>
@@ -148,7 +148,7 @@ export default function DiagonalArcShowcase({
 
             {/* RIGHT: 3D DIAGONAL PERSPECTIVE ARC */}
             <div className="relative">
-              <div className="fs-arc-stage relative h-[360px] w-full overflow-hidden rounded-3xl border border-line bg-[#EEEFCF]/75 sm:h-[430px]">
+              <div className="fs-arc-stage relative h-[360px] w-full overflow-hidden rounded-3xl border border-line bg-[#FCFCF2]/45 backdrop-blur-sm sm:h-[430px]">
                 {items.map((item, idx) => {
                   let offset = idx - safeIndex;
                   if (offset < -1) offset += items.length;
@@ -207,8 +207,8 @@ export default function DiagonalArcShowcase({
                       }}
                       className={`group absolute top-1/2 left-[34%] h-[250px] w-[200px] overflow-hidden rounded-3xl border text-left transition-all duration-500 ease-out sm:h-[300px] sm:w-[240px] ${
                         isActive
-                          ? "border-[#162A45]/35 bg-[#FDFEF7] shadow-elevated"
-                          : "border-line bg-[#FDFEF7]/90 shadow-card hover:border-[#C94D14]"
+                          ? "border-[#162A45]/35 bg-[#FCFCF2] shadow-elevated"
+                          : "border-line bg-[#FCFCF2]/68 shadow-card backdrop-blur-sm hover:border-[#C94D14]"
                       }`}
                     >
                       {photoUrl ? (

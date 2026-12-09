@@ -8,7 +8,7 @@ export default function EmptyState({
   return (
     <div
       role="status"
-      className={`bento-card fs-studio-grid flex flex-col items-center justify-center px-6 py-14 text-center ${className}`}
+      className={`bento-card flex flex-col items-center justify-center px-6 py-14 text-center ${className}`}
     >
       {Icon && (
         <div className="mb-4 flex h-13 w-13 items-center justify-center rounded-2xl border border-line bg-surface-muted text-ink shadow-subtle">

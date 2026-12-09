@@ -13,7 +13,7 @@ function Footer() {
     <footer className="relative z-20 mt-0 border-t border-surface-dark-border bg-[#162A45] text-[#F6F7DF]">
       <div className="container-shell py-14 md:py-20">
         {/* Bold Bento statement */}
-        <div className="bento-dark fs-studio-grid-dark grid gap-8 !bg-[#0F2036] p-7 sm:p-10 lg:grid-cols-[1.25fr_0.75fr] lg:items-end">
+        <div className="bento-dark grid gap-8 !bg-[#0F2036] p-7 sm:p-10 lg:grid-cols-[1.25fr_0.75fr] lg:items-end">
           <div>
             <span className="inline-flex items-center gap-2 rounded-pill bg-[#C94D14] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-white">
               <Sparkles size={13} aria-hidden="true" />

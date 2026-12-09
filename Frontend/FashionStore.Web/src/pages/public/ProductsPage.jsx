@@ -388,7 +388,7 @@ export default function ProductsPage() {
         </nav>
 
         {/* BENTO HERO HEADER + SEARCH */}
-        <div className="bento-card fs-studio-grid mb-8 p-6 sm:p-8">
+        <div className="bento-card mb-8 p-6 sm:p-8">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
               <p className="eyebrow">

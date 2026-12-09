@@ -351,12 +351,12 @@ export default function ProductCarousel3D({
                 }`}
               >
                 {/* MEDIA / 3D STAGE */}
-                <div className="fs-studio-grid relative aspect-[4/5] min-h-[340px] w-full overflow-hidden border-b border-line bg-surface-muted md:aspect-auto md:h-[510px] md:border-r md:border-b-0">
+                <div className="relative aspect-[4/5] min-h-[340px] w-full overflow-hidden border-b border-line bg-surface-muted md:aspect-auto md:h-[510px] md:border-r md:border-b-0">
                   {isActive && sp.coMoHinh3D && anh2D && (modelUrl || isFetching3D) && (
                     <div
                       role="group"
                       aria-label="Chế độ xem"
-                      className="absolute top-3.5 right-3.5 z-20 inline-flex items-center gap-1 rounded-pill border border-line bg-[#FDFEF7]/92 p-1 shadow-subtle backdrop-blur-md"
+                      className="absolute top-3.5 right-3.5 z-20 inline-flex items-center gap-1 rounded-pill border border-line bg-[#FCFCF2]/70 p-1 shadow-subtle backdrop-blur-md"
                     >
                       <button
                         type="button"
@@ -516,7 +516,7 @@ export default function ProductCarousel3D({
                     </Link>
 
                     <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3 border-y border-line py-4">
-                      <p className="font-mono text-xl font-bold text-ink-strong tabular-nums sm:text-2xl">
+                      <p className="font-mono text-xl font-bold text-[#C94D14] tabular-nums sm:text-2xl">
                         {dinhDangGiaSanPham(sp)}
                       </p>
                       <span
@@ -558,11 +558,11 @@ export default function ProductCarousel3D({
                         e.stopPropagation();
                         setModalSlug(sp.slug);
                       }}
-                      className="fs-tactile inline-flex h-11.5 w-full items-center justify-center gap-2 rounded-pill bg-[#162A45] px-5 text-xs font-bold text-white shadow-subtle hover:bg-[#0E1C30] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="fs-tactile inline-flex h-11.5 w-full items-center justify-center gap-2 rounded-pill bg-[#C94D14] px-5 text-xs font-bold text-white shadow-glow-flame hover:bg-[#A63D0D] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       {addedIds[sp.id] ? (
                         <>
-                          <Check size={15} className="text-[#F47C2C]" aria-hidden="true" />
+                          <Check size={15} className="text-white" aria-hidden="true" />
                           <span>Đã thêm vào giỏ</span>
                         </>
                       ) : (

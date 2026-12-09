@@ -90,7 +90,7 @@ function paintCardCanvas(ctx, w, h, card, index, loadedImg) {
 
   // Outer ivory studio frame with subtle border
   drawRoundedRectPath(ctx, 4, 4, w - 8, h - 8, 22);
-  ctx.fillStyle = "#FDFEF7";
+  ctx.fillStyle = "#FCFCF2";
   ctx.fill();
   ctx.lineWidth = 3;
   ctx.strokeStyle = index % 2 === 0 ? "rgba(22, 42, 69, 0.28)" : "rgba(201, 77, 20, 0.35)";
@@ -113,9 +113,9 @@ function paintCardCanvas(ctx, w, h, card, index, loadedImg) {
     const dy = imgY + (imgH - drawH) / 2;
     ctx.drawImage(loadedImg, dx, dy, drawW, drawH);
   } else {
-    // Crisp Navy / Orange studio miniature card when no 2D image exists
+    // Crisp Navy / Ivory studio miniature card when no 2D image exists
     const isNavy = index % 2 === 0;
-    ctx.fillStyle = isNavy ? "#162A45" : "#EEEFCF";
+    ctx.fillStyle = isNavy ? "#162A45" : "#FCFCF2";
     ctx.fillRect(imgX, imgY, imgW, imgH);
 
     // Inner studio frame accent

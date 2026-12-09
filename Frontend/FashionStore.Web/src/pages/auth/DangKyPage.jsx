@@ -163,12 +163,12 @@ export default function DangKyPage() {
   }
 
   return (
-    <main className="fs-studio-grid flex min-h-screen items-center justify-center bg-paper px-4 py-10 text-ink">
+    <main className="flex min-h-screen items-center justify-center bg-paper px-4 py-10 text-ink">
       <div className="fs-fade-in mx-auto grid w-full max-w-5xl grid-cols-1 gap-6 lg:grid-cols-[0.95fr_1.05fr]">
         {/* LEFT DESKTOP 3D STUDIO PANEL */}
         <div className="hidden lg:block">
           <Tilt3DCard maxTilt={5} className="h-full rounded-bento">
-            <div className="bento-dark fs-studio-grid-dark relative flex h-full flex-col justify-between overflow-hidden p-9">
+            <div className="bento-dark relative flex h-full flex-col justify-between overflow-hidden p-9">
               <div
                 aria-hidden="true"
                 className="fs-spin-slow-reverse pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full border border-dashed border-[#F47C2C]/30"
@@ -386,7 +386,7 @@ export default function DangKyPage() {
             </form>
           ) : (
             <form onSubmit={xuLyXacNhanVaDangKy} className="mt-5 space-y-5">
-              <div className="rounded-xl border border-[#162A45]/15 bg-[#F6F7DF] p-4 text-xs text-ink-secondary">
+              <div className="rounded-xl border border-[#162A45]/15 bg-[#FCFCF2] p-4 text-xs text-ink-secondary">
                 <p className="font-semibold text-ink">
                   Gmail nhận mã: <span className="font-mono text-[#C94D14]">{email}</span>
                 </p>

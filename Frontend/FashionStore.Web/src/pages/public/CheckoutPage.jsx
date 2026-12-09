@@ -522,7 +522,7 @@ export default function CheckoutPage() {
                           : "Cần cập nhật số lượng"}
                       </span>
                     )}
-                    <p className="mt-1.5 font-mono text-sm font-bold text-ink tabular-nums">
+                    <p className="mt-1.5 font-mono text-sm font-bold text-[#C94D14] tabular-nums">
                       {dinhDangTienVietNam(item.thanhTien)}
                     </p>
                   </div>

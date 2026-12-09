@@ -84,7 +84,7 @@ export default function AccountPage() {
         </div>
 
         {/* BENTO PROFILE CARD */}
-        <section className="bento-dark fs-studio-grid-dark p-6 sm:p-8">
+        <section className="bento-dark p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/12 pb-6">
             <div className="flex items-center gap-4">
               <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#C94D14] font-display text-2xl font-bold text-white">

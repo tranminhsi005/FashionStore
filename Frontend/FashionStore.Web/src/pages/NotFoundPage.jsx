@@ -6,11 +6,11 @@ function NotFoundPage() {
   return (
     <main
       style={{ perspective: "1200px" }}
-      className="fs-studio-grid flex min-h-screen items-center justify-center bg-paper px-5 py-20 text-center text-ink"
+      className="flex min-h-screen items-center justify-center bg-paper px-5 py-20 text-center text-ink"
     >
       <div className="fs-fade-in mx-auto w-full max-w-xl">
         <Tilt3DCard maxTilt={5} className="rounded-bento">
-          <div className="bento-dark fs-studio-grid-dark px-8 py-14 sm:px-12">
+          <div className="bento-dark px-8 py-14 sm:px-12">
             <span className="inline-flex items-center rounded-pill bg-[#C94D14] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-white">
               ERROR // 404
             </span>

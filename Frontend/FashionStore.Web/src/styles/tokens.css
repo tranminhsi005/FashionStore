@@ -23,17 +23,17 @@
      Calibrated for WCAG 2.2 AA Contrast
      ========================================================= */
 
-  /* 60% Dominant Warm Ivory Canvas + Elevated Ivory Cards */
-  --color-paper: #f6f7df;
-  --color-paper-dark: #eaecc9;
-  --color-surface: #fdfef7;
-  --color-surface-muted: #eeefcf;
-  --color-surface-subtle: #e3e5bf;
+  /* 60% Dominant Warm Ivory (#FCFCF2) Canvas + Unified Surfaces */
+  --color-paper: #fcfcf2;
+  --color-paper-dark: #f2f2e4;
+  --color-surface: #fcfcf2;
+  --color-surface-muted: #f4f4e6;
+  --color-surface-subtle: #eaeada;
 
   /* 30% Signature Deep Navy Surfaces */
   --color-surface-dark: #162a45;
   --color-surface-dark-elevated: #0f2036;
-  --color-surface-dark-border: rgba(246, 247, 223, 0.22);
+  --color-surface-dark-border: rgba(252, 252, 242, 0.22);
 
   /* High-Contrast Black Ink Hierarchy on #F6F7DF & #FDFEF7 */
   --color-ink-strong: #0a0a0a;
@@ -62,7 +62,7 @@
 
   /* Semantic Status (Zero Green — Deep Navy Success Pair) */
   --color-success: #162a45;
-  --color-success-bg: #eeefcf;
+  --color-success-bg: #f4f4e6;
   --color-success-border: rgba(22, 42, 69, 0.25);
 
   --color-warning: #9a3412;

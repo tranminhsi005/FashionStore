@@ -18,7 +18,7 @@ const STUDIO_PRESETS = {
     key: "studio",
     label: "Studio",
     backdrop:
-      "radial-gradient(circle at 50% 35%, #fdfef7 0%, #f6f7df 65%, #eeefcf 100%)",
+      "radial-gradient(circle at 50% 35%, #fcfcf2 0%, #f4f4e6 100%)",
     exposure: 1.0,
     ambientColor: 0xffffff,
     ambientIntensity: 0.85,
@@ -48,7 +48,7 @@ const STUDIO_PRESETS = {
     key: "warm",
     label: "Warm",
     backdrop:
-      "radial-gradient(circle at 50% 35%, #fdfef7 0%, #f6f7df 55%, #e9e4c8 100%)",
+      "radial-gradient(circle at 50% 35%, #fcfcf2 0%, #f4f4e6 58%, #eae4cb 100%)",
     exposure: 1.0,
     ambientColor: 0xfffaf2,
     ambientIntensity: 0.82,
@@ -599,8 +599,8 @@ export default function ProductModelViewer({
 
   const activePreset = STUDIO_PRESETS[presetKey] || STUDIO_PRESETS.studio;
   const controlBarClass = activePreset.dark
-    ? "border-white/20 bg-[#162A45]/80 text-[#F6F7DF]"
-    : "border-line bg-white/90 text-ink shadow-subtle";
+    ? "border-white/20 bg-[#162A45]/68 text-[#FCFCF2]"
+    : "border-line bg-[#FCFCF2]/70 text-ink shadow-subtle";
 
   return (
     <div
@@ -618,8 +618,8 @@ export default function ProductModelViewer({
         <div
           className={`pointer-events-none absolute left-3.5 top-3.5 rounded-pill border px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider backdrop-blur-sm transition-opacity ${
             activePreset.dark
-              ? "border-white/20 bg-[#0F2036]/80 text-[#F47C2C]"
-              : "border-line bg-white/88 text-ink shadow-subtle"
+              ? "border-white/20 bg-[#0F2036]/68 text-[#F47C2C]"
+              : "border-line bg-[#FCFCF2]/68 text-ink shadow-subtle"
           }`}
         >
           KÉO XOAY 360°{allowWheelZoom || isFullscreen ? " · CUỘN ZOOM" : ""}
@@ -640,8 +640,8 @@ export default function ProductModelViewer({
           <div
             className={`relative z-10 flex flex-col items-center rounded-card border px-6 py-5 backdrop-blur-md ${
               activePreset.dark
-                ? "border-white/20 bg-[#162A45]/90 text-white"
-                : "border-line bg-white/92 text-ink shadow-card"
+                ? "border-white/20 bg-[#162A45]/76 text-white"
+                : "border-line bg-[#FCFCF2]/74 text-ink shadow-card"
             }`}
           >
             <div
@@ -670,7 +670,7 @@ export default function ProductModelViewer({
 
       {/* Error Overlay */}
       {trangThai === "error" && (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#FDFEF7]/95 p-6 text-center text-ink backdrop-blur-xs">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#FCFCF2]/80 p-6 text-center text-ink backdrop-blur-sm">
           <AlertTriangle size={28} className="text-danger" aria-hidden="true" />
           <p className="mt-3 font-display text-base font-bold text-ink-strong">
             Không thể hiển thị mô hình 3D

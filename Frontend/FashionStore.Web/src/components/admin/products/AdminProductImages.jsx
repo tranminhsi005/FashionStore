@@ -342,7 +342,7 @@ export default function AdminProductImages({ sanPhamId }) {
         className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[280px_minmax(0,1fr)]"
       >
         {/* PREVIEW STAGE */}
-        <div className="fs-studio-grid flex min-h-[290px] items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-line-strong bg-surface-muted/70">
+        <div className="flex min-h-[290px] items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-line-strong bg-surface-muted/70">
           {anhXemTruoc ? (
             fileDangChonLa3D && active3DPreviewId === null ? (
               <div className="h-[290px] w-full">
@@ -548,7 +548,7 @@ export default function AdminProductImages({ sanPhamId }) {
                   key={anh.id}
                   className="overflow-hidden rounded-2xl border border-line bg-surface shadow-subtle"
                 >
-                  <div className="fs-studio-grid relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-surface-muted">
+                  <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-surface-muted">
                     {la3D ? (
                       dangMoXem3D ? (
                         <div className="h-full w-full">

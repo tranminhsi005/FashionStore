@@ -148,12 +148,12 @@ export default function QuenMatKhauPage() {
   }
 
   return (
-    <main className="fs-studio-grid flex min-h-screen items-center justify-center bg-paper px-4 py-10 text-ink">
+    <main className="flex min-h-screen items-center justify-center bg-paper px-4 py-10 text-ink">
       <div className="fs-fade-in mx-auto grid w-full max-w-5xl grid-cols-1 gap-6 lg:grid-cols-[1.02fr_0.98fr]">
         {/* LEFT DESKTOP STUDIO PANEL */}
         <div className="hidden lg:block">
           <Tilt3DCard maxTilt={5} className="h-full rounded-bento">
-            <div className="bento-dark fs-studio-grid-dark relative flex h-full flex-col justify-between overflow-hidden p-9">
+            <div className="bento-dark relative flex h-full flex-col justify-between overflow-hidden p-9">
               <div
                 aria-hidden="true"
                 className="fs-spin-slow pointer-events-none absolute -right-20 -bottom-20 h-80 w-80 rounded-full border border-dashed border-[#F47C2C]/30"

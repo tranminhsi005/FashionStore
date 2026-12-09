@@ -67,10 +67,10 @@ function Header() {
             >
               <span
                 aria-hidden="true"
-                className="relative grid h-9 w-9 place-items-center rounded-full bg-[#162A45] font-display text-sm font-bold tracking-tight text-[#F6F7DF] shadow-subtle"
+                className="relative grid h-9 w-9 place-items-center rounded-full bg-[#162A45] font-display text-sm font-bold tracking-tight text-[#FCFCF2] shadow-subtle"
               >
                 FS
-                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#FDFEF7] bg-[#C94D14]" />
+                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#FCFCF2] bg-[#C94D14]" />
               </span>
               <span className="font-display text-lg font-bold tracking-tight text-ink-strong sm:text-xl">
                 FASHION<span className="text-[#C94D14]">STORE</span>
@@ -119,7 +119,7 @@ function Header() {
               to="/gio-hang"
               aria-label={`Giỏ hàng, ${tongSoLuong} sản phẩm`}
               title="Giỏ hàng"
-              className="fs-tactile relative inline-flex h-10 items-center justify-center gap-1.5 rounded-pill bg-[#162A45] px-3.5 text-xs font-semibold text-white shadow-subtle hover:bg-[#0E1C30]"
+              className="fs-tactile relative inline-flex h-10 items-center justify-center gap-1.5 rounded-pill bg-[#C94D14] px-3.5 text-xs font-semibold text-white shadow-glow-flame hover:bg-[#A63D0D]"
             >
               <ShoppingBag size={16} strokeWidth={2} aria-hidden="true" />
               <span className="font-mono tabular-nums">
@@ -129,7 +129,7 @@ function Header() {
                 <span
                   key={tongSoLuong}
                   aria-hidden="true"
-                  className="fs-pop-in absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border-2 border-[#FDFEF7] bg-[#C94D14]"
+                  className="fs-pop-in absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border-2 border-[#FCFCF2] bg-[#162A45]"
                 />
               )}
             </Link>

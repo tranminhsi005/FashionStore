@@ -272,7 +272,7 @@ export default function ProductDetailPage() {
   if (loi || !sanPhamHienThi) {
     return (
       <div className="container-shell min-h-[65vh] py-20">
-        <div className="bento-card fs-studio-grid mx-auto max-w-lg px-8 py-14 text-center">
+        <div className="bento-card mx-auto max-w-lg px-8 py-14 text-center">
           <p className="eyebrow justify-center">404 // PRODUCT NOT FOUND</p>
           <h1 className="mt-4 font-display text-3xl font-bold text-ink-strong">
             Sản phẩm không tồn tại
@@ -283,7 +283,7 @@ export default function ProductDetailPage() {
           <div className="mt-7">
             <Link
               to="/san-pham"
-              className="fs-tactile inline-flex h-11 items-center rounded-pill bg-surface-dark px-6 text-sm font-bold text-white hover:bg-primary-hover"
+              className="fs-tactile inline-flex h-11 items-center rounded-pill bg-[#C94D14] px-6 text-sm font-bold text-white hover:bg-[#A63D0D]"
             >
               Quay lại cửa hàng
             </Link>
@@ -340,7 +340,7 @@ export default function ProductDetailPage() {
                 <div
                   role="group"
                   aria-label="Chế độ xem sản phẩm"
-                  className="absolute top-4 right-4 z-20 inline-flex items-center gap-1 rounded-pill border border-line bg-white/92 p-1 shadow-subtle backdrop-blur-md"
+                  className="absolute top-4 right-4 z-20 inline-flex items-center gap-1 rounded-pill border border-line bg-[#FCFCF2]/72 p-1 shadow-subtle backdrop-blur-md"
                 >
                   <button
                     type="button"
@@ -377,7 +377,7 @@ export default function ProductDetailPage() {
                   <ChunkErrorBoundary compact>
                     <Suspense
                       fallback={
-                        <div className="fs-studio-grid flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
+                        <div className="flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
                           <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
                           <p className="mt-3 font-mono text-xs font-semibold uppercase tracking-wider text-ink">
                             Đang tải trình xem 3D...
@@ -400,7 +400,7 @@ export default function ProductDetailPage() {
                 </div>
               ) : (
                 <Tilt3DCard maxTilt={4} glare={false} className="rounded-bento">
-                  <div className="fs-studio-grid relative aspect-[4/5] overflow-hidden rounded-bento border border-line bg-surface-muted shadow-bento">
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-bento border border-line bg-surface-muted shadow-bento">
                     {anhChinhHienThi ? (
                       <img
                         src={anhChinhHienThi}
@@ -541,7 +541,7 @@ export default function ProductDetailPage() {
             {/* PRICE */}
             <div className="mt-5 flex flex-wrap items-baseline justify-between gap-3 border-y border-line py-5">
               <div className="flex flex-wrap items-baseline gap-3">
-                <p className="font-mono text-2xl font-bold text-ink-strong tabular-nums sm:text-3xl">
+                <p className="font-mono text-2xl font-bold text-[#C94D14] tabular-nums sm:text-3xl">
                   {hienThiGia}
                 </p>
                 {bienTheDangChon?.giaNiemYet &&

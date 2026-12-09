@@ -292,7 +292,7 @@ export default function CartPage() {
             action={
               <Link
                 to="/san-pham"
-                className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-surface-dark px-6 text-sm font-bold text-white hover:bg-primary-hover"
+                className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-[#C94D14] px-6 text-sm font-bold text-white shadow-glow-flame hover:bg-[#A63D0D]"
               >
                 <span>Khám phá sản phẩm</span>
                 <ArrowRight size={15} aria-hidden="true" />
@@ -478,7 +478,7 @@ export default function CartPage() {
 
                       {/* SUBTOTAL */}
                       <div className="hidden text-right sm:block">
-                        <p className="font-mono text-sm font-bold text-ink-strong tabular-nums">
+                        <p className="font-mono text-sm font-bold text-[#C94D14] tabular-nums">
                           {dinhDangTienVietNam(item.thanhTien)}
                         </p>
                         {item.giaNiemYet && item.giaNiemYet > item.giaBan && (

@@ -47,8 +47,8 @@ export default function HangingRailShowcase({
         <div
           className={`relative overflow-hidden rounded-bento border p-6 transition-colors duration-500 sm:p-10 lg:p-12 ${
             darkMood
-              ? "border-[#F6F7DF]/20 bg-[#162A45] text-[#F6F7DF] shadow-elevated"
-              : "border-line bg-[#FDFEF7]/95 text-ink shadow-bento"
+              ? "border-[#FCFCF2]/20 bg-[#162A45]/88 text-[#FCFCF2] shadow-elevated backdrop-blur-md"
+              : "border-line bg-[#FCFCF2]/66 text-ink shadow-bento backdrop-blur-md"
           }`}
         >
           {/* TOP HEADER & STUDIO BACKDROP TOGGLE */}
@@ -176,8 +176,8 @@ export default function HangingRailShowcase({
                       <div
                         className={`relative -mt-1 w-full overflow-hidden rounded-2xl border p-2.5 transition-shadow duration-300 ${
                           darkMood
-                            ? "border-[#F6F7DF]/20 bg-[#0F2036] group-hover:border-[#F47C2C] group-hover:shadow-elevated"
-                            : "border-line-strong bg-[#F6F7DF] group-hover:border-[#C94D14] group-hover:shadow-elevated"
+                            ? "border-[#FCFCF2]/20 bg-[#0F2036]/90 group-hover:border-[#F47C2C] group-hover:shadow-elevated"
+                            : "border-line-strong bg-[#FCFCF2]/82 group-hover:border-[#C94D14] group-hover:shadow-elevated"
                         }`}
                       >
                         <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl">
@@ -231,11 +231,7 @@ export default function HangingRailShowcase({
               <div className="mt-4 flex justify-center">
                 <Link
                   to="/san-pham"
-                  className={`fs-tactile inline-flex h-11 items-center gap-2 rounded-pill px-6 text-xs font-bold ${
-                    darkMood
-                      ? "bg-[#C94D14] text-white hover:bg-[#A63D0D]"
-                      : "bg-[#162A45] text-white hover:bg-[#0E1C30]"
-                  }`}
+                  className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-[#C94D14] px-6 text-xs font-bold text-white shadow-glow-flame hover:bg-[#A63D0D]"
                 >
                   <span>Xem toàn bộ bộ sưu tập</span>
                   <ArrowUpRight size={15} aria-hidden="true" />
@@ -244,8 +240,8 @@ export default function HangingRailShowcase({
             </div>
           ) : (
             /* VIEW 2: INLINE SPLIT STUDIO INSPECT PANEL (MATCHING VIDEO 2 00:06 & 00:12) */
-            <div className="fs-fade-in mt-8 grid items-center gap-8 rounded-3xl border border-line bg-[#F6F7DF] p-5 text-ink sm:p-8 lg:grid-cols-[0.95fr_1.05fr]">
-              <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl border border-line bg-[#FDFEF7] p-6">
+            <div className="fs-fade-in mt-8 grid items-center gap-8 rounded-3xl border border-line bg-[#FCFCF2]/76 p-5 text-ink backdrop-blur-md sm:p-8 lg:grid-cols-[0.95fr_1.05fr]">
+              <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl border border-line bg-[#FCFCF2] p-6">
                 {layAnh2DChinh(activeDetail) ? (
                   <img
                     src={layAnh2DChinh(activeDetail)}
@@ -296,7 +292,7 @@ export default function HangingRailShowcase({
                   {activeDetail.ten}
                 </h3>
 
-                <p className="mt-2 font-mono text-xl font-bold text-ink tabular-nums">
+                <p className="mt-2 font-mono text-xl font-bold text-[#C94D14] tabular-nums">
                   {formatPriceShort(activeDetail)}
                 </p>
 
@@ -334,7 +330,7 @@ export default function HangingRailShowcase({
                   <button
                     type="button"
                     onClick={() => onQuickAdd?.(activeDetail)}
-                    className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-[#162A45] px-6 text-xs font-bold text-white hover:bg-[#0E1C30]"
+                    className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-[#C94D14] px-6 text-xs font-bold text-white shadow-glow-flame hover:bg-[#A63D0D]"
                   >
                     <ShoppingBag size={15} aria-hidden="true" />
                     <span>

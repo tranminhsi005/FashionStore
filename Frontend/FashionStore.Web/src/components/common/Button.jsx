@@ -2,9 +2,9 @@ import { LoaderCircle } from "lucide-react";
 
 const buttonVariants = {
   primary:
-    "bg-[#162A45] text-white border border-[#162A45] shadow-subtle hover:bg-[#0E1C30] hover:border-[#0E1C30]",
+    "bg-[#C94D14] text-white border border-[#C94D14] shadow-glow-flame hover:bg-[#A63D0D] hover:border-[#A63D0D]",
   accent:
-    "bg-[#C94D14] text-white border border-[#C94D14] shadow-glow-flame hover:bg-[#A63D0D]",
+    "bg-[#C94D14] text-white border border-[#C94D14] shadow-glow-flame hover:bg-[#A63D0D] hover:border-[#A63D0D]",
   cobalt:
     "bg-[#162A45] text-white border border-[#162A45] shadow-glow-cobalt hover:bg-[#0E1C30]",
   lime:
@@ -12,7 +12,7 @@ const buttonVariants = {
   secondary:
     "bg-surface-muted text-ink border border-line hover:bg-surface-subtle hover:border-line-strong",
   outline:
-    "bg-surface text-[#162A45] border border-[#162A45]/35 hover:bg-[#162A45] hover:text-white hover:border-[#162A45]",
+    "bg-surface text-[#162A45] border border-[#162A45]/35 hover:bg-[#C94D14] hover:text-white hover:border-[#C94D14]",
   ghost:
     "bg-transparent text-ink-secondary border border-transparent hover:bg-surface-muted hover:text-[#162A45]",
   danger:

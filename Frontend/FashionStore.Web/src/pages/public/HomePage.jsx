@@ -324,7 +324,7 @@ export default function HomePage() {
             <div className="js-spatial-hero mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
                 to="/san-pham"
-                className="fs-tactile inline-flex h-12 items-center gap-2.5 rounded-pill bg-[#162A45] px-7 text-sm font-bold text-white shadow-card hover:bg-[#0E1C30]"
+                className="fs-tactile inline-flex h-12 items-center gap-2.5 rounded-pill bg-[#C94D14] px-7 text-sm font-bold text-white shadow-glow-flame hover:bg-[#A63D0D]"
               >
                 <span>Khám phá sản phẩm</span>
                 <ArrowRight size={16} aria-hidden="true" />
@@ -332,7 +332,7 @@ export default function HomePage() {
 
               <a
                 href="#about"
-                className="fs-tactile inline-flex h-12 items-center gap-2 rounded-pill border border-[#162A45]/35 bg-[#FDFEF7]/90 px-6 text-sm font-bold text-[#162A45] backdrop-blur-xs hover:bg-[#162A45] hover:text-white"
+                className="fs-tactile inline-flex h-12 items-center gap-2 rounded-pill border border-[#162A45]/35 bg-[#FCFCF2]/65 px-6 text-sm font-bold text-[#162A45] backdrop-blur-md hover:border-[#C94D14] hover:bg-[#C94D14] hover:text-white"
               >
                 <Box size={16} aria-hidden="true" />
                 <span>Trải nghiệm nền 3D</span>
@@ -351,7 +351,7 @@ export default function HomePage() {
             className={`relative z-10 my-4 flex min-h-[210px] w-full max-w-xl touch-pan-y select-none flex-col items-center justify-end rounded-3xl transition-colors sm:min-h-[270px] ${isDraggingStage ? "cursor-grabbing" : "cursor-grab"
               }`}
           >
-            <span className="inline-flex items-center gap-2 rounded-pill border border-line-strong bg-[#FDFEF7]/88 px-3.5 py-1.5 font-mono text-[11px] font-semibold text-ink shadow-subtle backdrop-blur-md">
+            <span className="inline-flex items-center gap-2 rounded-pill border border-line-strong bg-[#FCFCF2]/65 px-3.5 py-1.5 font-mono text-[11px] font-semibold text-ink shadow-subtle backdrop-blur-md">
               <MoveHorizontal
                 size={14}
                 className="text-[#C94D14]"
@@ -374,7 +374,7 @@ export default function HomePage() {
                   aria-pressed={active}
                   className={`fs-tactile rounded-pill px-3.5 py-1.5 font-mono text-[11px] font-bold ${active
                     ? "bg-[#C94D14] text-white shadow-subtle"
-                    : "border border-line-strong bg-[#FDFEF7]/88 text-ink backdrop-blur-xs hover:border-[#162A45]"
+                    : "border border-line-strong bg-[#FCFCF2]/62 text-ink backdrop-blur-md hover:border-[#C94D14]"
                     }`}
                 >
                   {String(idx + 1).padStart(2, "0")} · {mod.label}
@@ -435,7 +435,7 @@ export default function HomePage() {
             <div className="grid items-stretch gap-5 lg:grid-cols-[0.88fr_1.24fr_0.88fr]">
               {/* LEFT COLLAGE COLUMN */}
               <div className="flex flex-col justify-between gap-5">
-                <div className="js-collage-card bento-card !bg-[#FDFEF7]/92 p-6 backdrop-blur-md">
+                <div className="js-collage-card bento-card !bg-[#FCFCF2]/64 p-6 backdrop-blur-md">
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#162A45] font-mono text-sm font-bold text-[#F47C2C]">
                     360°
                   </span>
@@ -448,14 +448,14 @@ export default function HomePage() {
                   </p>
                 </div>
 
-                <div className="js-collage-card bento-dark fs-studio-grid-dark p-6">
+                <div className="js-collage-card bento-dark !bg-[#162A45]/86 p-6 backdrop-blur-md">
                   <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#F47C2C]">
                     CHẤT LƯỢNG STUDIO
                   </p>
                   <p className="mt-2 font-display text-3xl font-bold text-white tabular-nums">
                     40+ Phom chuẩn
                   </p>
-                  <p className="mt-2 text-xs leading-relaxed text-[#F6F7DF]/80">
+                  <p className="mt-2 text-xs leading-relaxed text-[#FCFCF2]/80">
                     Đầy đủ kích cỡ S – XL, kiểm soát tồn kho chính xác và cập
                     nhật liên tục theo mùa.
                   </p>
@@ -477,7 +477,7 @@ export default function HomePage() {
                   <span className="rounded-pill bg-[#162A45] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
                     CENTER STAGE · 3D LIVE
                   </span>
-                  <span className="rounded-pill border border-line bg-[#FDFEF7]/90 px-3 py-1 font-mono text-[10px] font-bold text-[#C94D14]">
+                  <span className="rounded-pill border border-line bg-[#FCFCF2]/66 px-3 py-1 font-mono text-[10px] font-bold text-[#C94D14] backdrop-blur-md">
                     KÉO ĐỂ XOAY
                   </span>
                 </div>
@@ -500,7 +500,7 @@ export default function HomePage() {
                         aria-pressed={active}
                         className={`fs-tactile rounded-pill px-3 py-1.5 font-mono text-[10px] font-bold ${active
                           ? "bg-[#C94D14] text-white shadow-subtle"
-                          : "border border-line-strong bg-[#FDFEF7]/92 text-ink hover:border-[#162A45]"
+                          : "border border-line-strong bg-[#FCFCF2]/66 text-ink backdrop-blur-md hover:border-[#C94D14]"
                           }`}
                       >
                         {mod.label}
@@ -512,7 +512,7 @@ export default function HomePage() {
 
               {/* RIGHT COLLAGE COLUMN */}
               <div className="flex flex-col justify-between gap-5">
-                <div className="js-collage-card bento-card !border-[#162A45]/20 !bg-[#EEEFCF]/92 p-6 backdrop-blur-md">
+                <div className="js-collage-card bento-card !border-[#162A45]/20 !bg-[#FCFCF2]/60 p-6 backdrop-blur-md">
                   <div className="flex items-center justify-between">
                     <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#C94D14] text-white">
                       <Layers3 size={18} aria-hidden="true" />
@@ -530,7 +530,7 @@ export default function HomePage() {
                   </p>
                 </div>
 
-                <div className="js-collage-card bento-card !bg-[#FDFEF7]/92 p-6 backdrop-blur-md">
+                <div className="js-collage-card bento-card !bg-[#FCFCF2]/64 p-6 backdrop-blur-md">
                   <div className="flex items-center gap-2.5 text-[#162A45]">
                     <ShieldCheck size={19} aria-hidden="true" />
                     <span className="font-mono text-xs font-bold uppercase tracking-wider">
@@ -627,7 +627,7 @@ export default function HomePage() {
       >
         {inspect3DProduct && (
           <div className="space-y-4">
-            <div className="h-[420px] w-full overflow-hidden rounded-2xl border border-line bg-[#EEEFCF]">
+            <div className="h-[420px] w-full overflow-hidden rounded-2xl border border-line bg-[#FCFCF2]">
               <Suspense
                 fallback={
                   <div className="flex h-full items-center justify-center font-mono text-xs font-semibold text-muted">
@@ -656,7 +656,7 @@ export default function HomePage() {
                     : `/san-pham/${inspect3DProduct.slug}`
                 }
                 onClick={() => setInspect3DProduct(null)}
-                className="fs-tactile inline-flex h-10 items-center gap-1.5 rounded-pill bg-[#162A45] px-5 text-xs font-bold text-white hover:bg-[#0E1C30]"
+                className="fs-tactile inline-flex h-10 items-center gap-1.5 rounded-pill bg-[#C94D14] px-5 text-xs font-bold text-white shadow-glow-flame hover:bg-[#A63D0D]"
               >
                 <span>Đi tới trang chi tiết</span>
                 <ArrowUpRight size={14} aria-hidden="true" />

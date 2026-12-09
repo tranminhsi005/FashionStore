@@ -81,7 +81,7 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
             ref={imageBoxRef}
             to={`/san-pham/${sanPham.slug}`}
             state={linkState}
-            className="fs-studio-grid relative block aspect-[3/4] overflow-hidden bg-surface-muted"
+            className="relative block aspect-[3/4] overflow-hidden bg-surface-muted"
           >
             {sanPham.duongDanAnhChinh ? (
               choPhepTaiAnh ? (
@@ -127,7 +127,7 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
                 </span>
               )}
               {!sanPham.conHang && (
-                <span className="rounded-pill border border-line bg-[#FDFEF7]/92 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted backdrop-blur-xs">
+                <span className="rounded-pill border border-line bg-[#FCFCF2]/72 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted backdrop-blur-sm">
                   HẾT HÀNG
                 </span>
               )}
@@ -140,7 +140,7 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
               </span>
             )}
 
-            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-1.5 rounded-pill bg-[#162A45]/92 py-2 text-xs font-semibold text-white opacity-0 shadow-subtle backdrop-blur-xs transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-1.5 rounded-pill bg-[#162A45]/80 py-2 text-xs font-semibold text-white opacity-0 shadow-subtle backdrop-blur-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
               <span>{sanPham.coMoHinh3D ? "Xem chi tiết" : "Xem chi tiết"}</span>
               <ArrowUpRight size={14} aria-hidden="true" />
             </div>
@@ -172,7 +172,7 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
             </Link>
 
             <div className="mt-auto flex items-baseline justify-between gap-2 pt-3">
-              <p className="font-mono text-sm font-bold text-ink-strong tabular-nums">
+              <p className="font-mono text-sm font-bold text-[#C94D14] tabular-nums">
                 {hienThiGia}
               </p>
               <span
@@ -188,11 +188,11 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
               type="button"
               disabled={!sanPham.conHang}
               onClick={() => setMoModalThemGio(true)}
-              className="fs-tactile mt-3 inline-flex h-9.5 w-full items-center justify-center gap-1.5 rounded-pill border border-[#162A45] bg-surface px-3 text-xs font-bold text-[#162A45] hover:bg-[#162A45] hover:text-white disabled:cursor-not-allowed disabled:border-line disabled:text-muted disabled:opacity-55 disabled:hover:bg-surface disabled:hover:text-muted"
+              className="fs-tactile mt-3 inline-flex h-9.5 w-full items-center justify-center gap-1.5 rounded-pill border border-[#C94D14] bg-[#C94D14] px-3 text-xs font-bold text-white shadow-subtle hover:border-[#A63D0D] hover:bg-[#A63D0D] disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-muted disabled:text-muted disabled:opacity-55"
             >
               {daThemNhanh ? (
                 <>
-                  <Check size={14} className="text-success" aria-hidden="true" />
+                  <Check size={14} className="text-white" aria-hidden="true" />
                   <span>Đã thêm vào giỏ</span>
                 </>
               ) : (

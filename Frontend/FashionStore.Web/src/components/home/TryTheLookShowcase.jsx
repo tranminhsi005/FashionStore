@@ -59,8 +59,8 @@ export default function TryTheLookShowcase({
 
         <div className="grid items-center gap-8 lg:grid-cols-[1.22fr_0.78fr]">
           {/* LEFT / CENTER: PERSPECTIVE DEPTH LINEUP */}
-          <div className="relative h-[410px] overflow-hidden rounded-bento border border-line bg-[#FDFEF7]/85 p-4 shadow-card backdrop-blur-md sm:h-[460px]">
-            <div className="fs-studio-grid relative h-full w-full rounded-2xl">
+          <div className="relative h-[410px] overflow-hidden rounded-bento border border-line bg-[#FCFCF2]/58 p-4 shadow-card backdrop-blur-md sm:h-[460px]">
+            <div className="relative h-full w-full rounded-2xl">
               {looks.map((look, idx) => {
                 const offset = idx - safeIdx;
                 const isActive = offset === 0;
@@ -88,8 +88,8 @@ export default function TryTheLookShowcase({
                     }}
                     className={`absolute top-1/2 left-1/2 h-[310px] w-[210px] overflow-hidden rounded-3xl border text-left transition-all duration-500 ease-out sm:h-[360px] sm:w-[245px] ${
                       isActive
-                        ? "border-[#162A45]/40 bg-[#FDFEF7] shadow-elevated"
-                        : "border-line bg-[#EEEFCF] shadow-card hover:border-[#C94D14]"
+                        ? "border-[#162A45]/40 bg-[#FCFCF2] shadow-elevated"
+                        : "border-line bg-[#FCFCF2]/72 shadow-card backdrop-blur-sm hover:border-[#C94D14]"
                     }`}
                   >
                     {photoUrl ? (
@@ -178,7 +178,7 @@ export default function TryTheLookShowcase({
           </div>
 
           {/* RIGHT: ACTIVE OUTFIT BREAKDOWN SIDEBAR */}
-          <aside className="bento-card !bg-[#FDFEF7]/95 p-6 backdrop-blur-md sm:p-8">
+          <aside className="bento-card !bg-[#FCFCF2]/66 p-6 backdrop-blur-md sm:p-8">
             <div className="flex items-center justify-between gap-3">
               <span className="rounded-pill bg-[#162A45] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
                 {activeLook.lookTag || `LOOK 0${safeIdx + 1}`}
@@ -192,7 +192,7 @@ export default function TryTheLookShowcase({
               {activeLook.ten}
             </h3>
 
-            <p className="mt-1 font-mono text-lg font-bold text-ink tabular-nums">
+            <p className="mt-1 font-mono text-lg font-bold text-[#C94D14] tabular-nums">
               {formatPrice(activeLook.giaThapNhat)}
             </p>
 
@@ -200,7 +200,7 @@ export default function TryTheLookShowcase({
               {pieces.map((piece) => (
                 <div
                   key={piece.label}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#F6F7DF] px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-line bg-[#FCFCF2]/72 px-3.5 py-2.5"
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#162A45] text-[#F47C2C]">
@@ -210,7 +210,7 @@ export default function TryTheLookShowcase({
                       {piece.label}
                     </span>
                   </div>
-                  <span className="font-mono text-xs font-bold text-ink tabular-nums">
+                  <span className="font-mono text-xs font-bold text-[#C94D14] tabular-nums">
                     {formatPrice(piece.price)}
                   </span>
                 </div>
@@ -221,7 +221,7 @@ export default function TryTheLookShowcase({
               <button
                 type="button"
                 onClick={() => onQuickAdd?.(activeLook)}
-                className="fs-tactile inline-flex h-11 items-center justify-center gap-2 rounded-pill bg-[#162A45] px-5 text-xs font-bold text-white shadow-subtle hover:bg-[#0E1C30]"
+                className="fs-tactile inline-flex h-11 items-center justify-center gap-2 rounded-pill bg-[#C94D14] px-5 text-xs font-bold text-white shadow-glow-flame hover:bg-[#A63D0D]"
               >
                 <ShoppingBag size={15} aria-hidden="true" />
                 <span>
@@ -235,7 +235,7 @@ export default function TryTheLookShowcase({
                 <button
                   type="button"
                   onClick={() => onInspect3D?.(activeLook)}
-                  className="fs-tactile inline-flex h-10 items-center justify-center gap-1.5 rounded-pill bg-[#C94D14] px-3 text-xs font-bold text-white hover:bg-[#A63D0D]"
+                  className="fs-tactile inline-flex h-10 items-center justify-center gap-1.5 rounded-pill bg-[#162A45] px-3 text-xs font-bold text-white hover:bg-[#0E1C30]"
                 >
                   <Box size={14} aria-hidden="true" />
                   <span>Xoay 3D</span>

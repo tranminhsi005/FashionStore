@@ -7,7 +7,7 @@ function ComingSoonPage({
 }) {
   return (
     <section className="container-shell flex min-h-[65vh] items-center justify-center py-16">
-      <div className="bento-card fs-studio-grid max-w-2xl p-8 sm:p-12">
+      <div className="bento-card max-w-2xl p-8 sm:p-12">
         <span className="inline-flex items-center gap-1.5 rounded-pill bg-cobalt-soft px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-cobalt">
           <Sparkles size={13} aria-hidden="true" />
           <span>FASHIONSTORE // LABS</span>
@@ -24,7 +24,7 @@ function ComingSoonPage({
 
         <Link
           to="/"
-          className="fs-tactile mt-8 inline-flex h-11 items-center gap-2 rounded-pill bg-surface-dark px-6 text-sm font-bold text-white hover:bg-primary-hover"
+          className="fs-tactile mt-8 inline-flex h-11 items-center gap-2 rounded-pill bg-[#C94D14] px-6 text-sm font-bold text-white shadow-glow-flame hover:bg-[#A63D0D]"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           <span>Trở về trang chủ</span>

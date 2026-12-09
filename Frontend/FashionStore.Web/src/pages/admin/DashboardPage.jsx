@@ -84,7 +84,7 @@ function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* OBSIDIAN BENTO HERO BANNER */}
-      <section className="bento-dark fs-studio-grid-dark flex flex-col justify-between gap-6 p-6 sm:p-8 lg:flex-row lg:items-center">
+      <section className="bento-dark flex flex-col justify-between gap-6 p-6 sm:p-8 lg:flex-row lg:items-center">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-pill bg-[#C94D14] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
             <Box size={12} aria-hidden="true" />
