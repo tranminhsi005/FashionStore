@@ -22,7 +22,7 @@ export default function PageMotion({ children }) {
   return (
     <div
       key={location.pathname}
-      className={isInitialPageLoad ? undefined : "fs-fade-in"}
+      className={isInitialPageLoad ? undefined : "fs-page-enter"}
     >
       {content}
     </div>

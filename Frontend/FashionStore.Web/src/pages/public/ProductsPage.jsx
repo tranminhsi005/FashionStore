@@ -44,7 +44,7 @@ export default function ProductsPage() {
   const [taiLai, setTaiLai] = useState(0);
 
   const [moBoLocMobile, setMoBoLocMobile] = useState(false);
-  const [cheDoHienThi, setCheDoHienThi] = useState("3d");
+  const [cheDoHienThi, setCheDoHienThi] = useState("grid");
   const [tuKhoaNhap, setTuKhoaNhap] = useState("");
 
   const [boLoc, setBoLoc] = useState({
@@ -452,11 +452,10 @@ export default function ProductsPage() {
                 type="button"
                 aria-pressed={boLoc.danhMucId === ""}
                 onClick={() => capNhatBoLoc("danhMucId", "")}
-                className={`fs-tactile rounded-pill px-3.5 py-1.5 text-xs font-semibold ${
-                  boLoc.danhMucId === ""
+                className={`fs-tactile rounded-pill px-3.5 py-1.5 text-xs font-semibold ${boLoc.danhMucId === ""
                     ? "bg-[#162A45] font-bold text-white shadow-subtle"
                     : "border border-line-strong bg-surface text-ink-secondary hover:border-[#162A45] hover:text-[#162A45]"
-                }`}
+                  }`}
               >
                 Tất cả
               </button>
@@ -470,11 +469,10 @@ export default function ProductsPage() {
                     onClick={() =>
                       capNhatBoLoc("danhMucId", active ? "" : dm.id)
                     }
-                    className={`fs-tactile rounded-pill px-3.5 py-1.5 text-xs font-semibold ${
-                      active
-                        ? "bg-[#162A45] font-bold text-white shadow-subtle"
-                        : "border border-line-strong bg-surface text-ink-secondary hover:border-[#162A45] hover:text-[#162A45]"
-                    }`}
+                    className={`fs-tactile rounded-pill px-3.5 py-1.5 text-xs font-semibold ${active
+                      ? "bg-[#162A45] font-bold text-white shadow-subtle"
+                      : "border border-line-strong bg-surface text-ink-secondary hover:border-[#162A45] hover:text-[#162A45]"
+                      }`}
                   >
                     {dm.ten}
                   </button>
@@ -543,11 +541,10 @@ export default function ProductsPage() {
                   type="button"
                   aria-pressed={chiCo3D}
                   onClick={toggleChiCo3D}
-                  className={`fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border px-3.5 text-xs font-bold ${
-                    chiCo3D
-                      ? "border-[#C94D14] bg-[#C94D14] text-white shadow-subtle"
-                      : "border-line-strong bg-surface text-ink-secondary hover:border-[#C94D14] hover:text-[#C94D14]"
-                  }`}
+                  className={`fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border px-3.5 text-xs font-bold ${chiCo3D
+                    ? "border-[#C94D14] bg-[#C94D14] text-white shadow-subtle"
+                    : "border-line-strong bg-surface text-ink-secondary hover:border-[#C94D14] hover:text-[#C94D14]"
+                    }`}
                 >
                   <Box size={13} aria-hidden="true" />
                   <span>Chỉ có 3D</span>
@@ -561,29 +558,27 @@ export default function ProductsPage() {
                 >
                   <button
                     type="button"
-                    aria-pressed={cheDoHienThi === "3d"}
-                    onClick={() => setCheDoHienThi("3d")}
-                    className={`fs-tactile inline-flex h-7.5 items-center gap-1.5 rounded-pill px-3 text-xs font-bold ${
-                      cheDoHienThi === "3d"
-                        ? "bg-[#162A45] text-white shadow-subtle"
-                        : "text-ink-secondary hover:text-[#162A45]"
-                    }`}
-                  >
-                    <Box size={13} aria-hidden="true" />
-                    <span>Lướt ngang</span>
-                  </button>
-                  <button
-                    type="button"
                     aria-pressed={cheDoHienThi === "grid"}
                     onClick={() => setCheDoHienThi("grid")}
-                    className={`fs-tactile inline-flex h-7.5 items-center gap-1.5 rounded-pill px-3 text-xs font-bold ${
-                      cheDoHienThi === "grid"
-                        ? "bg-[#162A45] text-white shadow-subtle"
-                        : "text-ink-secondary hover:text-[#162A45]"
-                    }`}
+                    className={`fs-tactile inline-flex h-7.5 items-center gap-1.5 rounded-pill px-3 text-xs font-bold ${cheDoHienThi === "grid"
+                      ? "bg-[#162A45] text-white shadow-subtle"
+                      : "text-ink-secondary hover:text-[#162A45]"
+                      }`}
                   >
                     <LayoutGrid size={13} aria-hidden="true" />
                     <span>Lưới</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={cheDoHienThi === "3d"}
+                    onClick={() => setCheDoHienThi("3d")}
+                    className={`fs-tactile inline-flex h-7.5 items-center gap-1.5 rounded-pill px-3 text-xs font-bold ${cheDoHienThi === "3d"
+                      ? "bg-[#162A45] text-white shadow-subtle"
+                      : "text-ink-secondary hover:text-[#162A45]"
+                      }`}
+                  >
+                    <Box size={13} aria-hidden="true" />
+                    <span>Lướt ngang</span>
                   </button>
                 </div>
 

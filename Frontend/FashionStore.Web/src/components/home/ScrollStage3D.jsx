@@ -6,39 +6,39 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 const KEYFRAMES = [
   {
     p: 0.0,
-    orb: [0, -1.95, -2.9, 1.25],
-    garment: [0, -0.95, 0.25, 0.92, 0.25],
-    rings: [0, -0.88, -0.8, 0.9],
+    orb: [0, -1.85, -2.9, 1.2],
+    garment: [0, -0.92, 0.25, 0.92, 0.25],
+    orbit: [0, -0.78, 0.0, 1.0],
   },
   {
     p: 0.24,
-    orb: [2.6, 1.8, -4.5, 0.9],
-    garment: [2.55, 0.1, -1.25, 0.92, 1.7],
-    rings: [2.4, 0.1, -1.6, 0.85],
+    orb: [2.5, 1.6, -4.5, 0.85],
+    garment: [2.5, 0.05, -1.25, 0.9, 1.7],
+    orbit: [2.35, 0.05, -1.3, 0.9],
   },
   {
     p: 0.46,
-    orb: [-2.8, 1.4, -4.8, 0.85],
-    garment: [-2.65, -0.2, -1.5, 0.88, 3.3],
-    rings: [0, -0.4, -2.4, 1.25],
+    orb: [-2.7, 1.3, -4.8, 0.8],
+    garment: [-2.6, -0.2, -1.5, 0.88, 3.3],
+    orbit: [0, -0.2, -2.1, 1.12],
   },
   {
     p: 0.65,
-    orb: [0, -0.45, -2.6, 0.95],
-    garment: [0, -0.42, 0.9, 1.05, 5.1],
-    rings: [0, -0.4, 0.2, 0.96],
+    orb: [0, -0.45, -2.6, 0.92],
+    garment: [0, -0.42, 0.85, 1.02, 5.1],
+    orbit: [0, -0.35, 0.3, 1.02],
   },
   {
     p: 0.82,
-    orb: [-2.2, -0.4, -3.8, 0.95],
-    garment: [-2.35, 0.05, -0.7, 0.96, 6.6],
-    rings: [-2.2, 0.05, -1.2, 0.9],
+    orb: [-2.2, -0.4, -3.8, 0.9],
+    garment: [-2.3, 0.05, -0.7, 0.94, 6.6],
+    orbit: [-2.15, 0.05, -0.95, 0.92],
   },
   {
     p: 1.0,
-    orb: [0, 0.15, -2.6, 1.35],
-    garment: [0, 0.05, -0.2, 1.05, 8.2],
-    rings: [0, 0.1, -0.9, 1.15],
+    orb: [0, 0.1, -2.6, 1.25],
+    garment: [0, 0.05, -0.2, 1.02, 8.2],
+    orbit: [0, 0.08, -0.5, 1.12],
   },
 ];
 
@@ -57,6 +57,9 @@ const TEXTURE_KEYS = [
 function disposeObjectTree(root) {
   if (!root) return;
   root.traverse((obj) => {
+    if (obj.userData?.onDispose) {
+      obj.userData.onDispose();
+    }
     if (obj.geometry) {
       obj.geometry.dispose();
     }
@@ -78,6 +81,123 @@ function disposeObjectTree(root) {
   });
 }
 
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function paintCardCanvas(ctx, w, h, card, index, loadedImg) {
+  ctx.clearRect(0, 0, w, h);
+
+  // Outer ivory studio frame with subtle border
+  drawRoundedRectPath(ctx, 4, 4, w - 8, h - 8, 22);
+  ctx.fillStyle = "#FDFEF7";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = index % 2 === 0 ? "rgba(22, 42, 69, 0.28)" : "rgba(201, 77, 20, 0.35)";
+  ctx.stroke();
+
+  const imgX = 14;
+  const imgY = 14;
+  const imgW = w - 28;
+  const imgH = h - 78;
+
+  ctx.save();
+  drawRoundedRectPath(ctx, imgX, imgY, imgW, imgH, 16);
+  ctx.clip();
+
+  if (loadedImg && loadedImg.naturalWidth > 0) {
+    const scale = Math.max(imgW / loadedImg.naturalWidth, imgH / loadedImg.naturalHeight);
+    const drawW = loadedImg.naturalWidth * scale;
+    const drawH = loadedImg.naturalHeight * scale;
+    const dx = imgX + (imgW - drawW) / 2;
+    const dy = imgY + (imgH - drawH) / 2;
+    ctx.drawImage(loadedImg, dx, dy, drawW, drawH);
+  } else {
+    // Crisp Navy / Orange studio miniature card when no 2D image exists
+    const isNavy = index % 2 === 0;
+    ctx.fillStyle = isNavy ? "#162A45" : "#EEEFCF";
+    ctx.fillRect(imgX, imgY, imgW, imgH);
+
+    // Inner studio frame accent
+    drawRoundedRectPath(ctx, imgX + imgW / 2 - 42, imgY + imgH / 2 - 42, 84, 84, 18);
+    ctx.fillStyle = isNavy ? "rgba(246, 247, 223, 0.1)" : "#162A45";
+    ctx.fill();
+
+    ctx.fillStyle = "#F47C2C";
+    ctx.font = "700 34px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(index + 1).padStart(2, "0"), imgX + imgW / 2, imgY + imgH / 2 + 2);
+
+    // Subtle orange tag pill top-right
+    drawRoundedRectPath(ctx, imgX + imgW - 58, imgY + 12, 46, 22, 11);
+    ctx.fillStyle = "#C94D14";
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "700 11px monospace";
+    ctx.fillText("SS26", imgX + imgW - 35, imgY + 23);
+  }
+  ctx.restore();
+
+  // Bottom typography caption strip
+  const title = (card?.title || `Thiết kế ${index + 1}`).slice(0, 22);
+  const category = (card?.category || "FashionStore").slice(0, 20).toUpperCase();
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "#C94D14";
+  ctx.font = "700 11px monospace";
+  ctx.fillText(category, 16, h - 52);
+
+  ctx.fillStyle = "#0A0A0A";
+  ctx.font = "700 16px system-ui, sans-serif";
+  ctx.fillText(title, 16, h - 34);
+}
+
+function createProductCardTexture(card, index) {
+  const w = 256;
+  const h = 330;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+
+  const texState = { disposed: false };
+
+  if (ctx) {
+    paintCardCanvas(ctx, w, h, card, index, null);
+    texture.needsUpdate = true;
+
+    if (card?.imageUrl) {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        if (texState.disposed) return;
+        paintCardCanvas(ctx, w, h, card, index, img);
+        texture.needsUpdate = true;
+      };
+      img.src = card.imageUrl;
+    }
+  }
+
+  return {
+    texture,
+    disposeGuard: () => {
+      texState.disposed = true;
+    },
+  };
+}
+
 function sampleTrack(keyframes, progress, key, outArr) {
   const clamped = THREE.MathUtils.clamp(progress, 0, 1);
   let i = 0;
@@ -88,7 +208,7 @@ function sampleTrack(keyframes, progress, key, outArr) {
   const b = keyframes[i + 1] || a;
   const span = b.p - a.p;
   const rawT = span > 0 ? (clamped - a.p) / span : 0;
-  const t = rawT * rawT * (3 - 2 * rawT); // smoothstep
+  const t = rawT * rawT * (3 - 2 * rawT);
   const va = a[key];
   const vb = b[key];
   for (let k = 0; k < va.length; k += 1) {
@@ -100,6 +220,7 @@ export default function ScrollStage3D({
   scrollProgressRef,
   dragRotationRef,
   modelUrl,
+  productCards = [],
   paused = false,
   onModelReady,
 }) {
@@ -126,7 +247,7 @@ export default function ScrollStage3D({
     }
   }, [paused]);
 
-  // Initialize Three.js WebGL stage once
+  // Initialize Three.js WebGL stage once with viewport-locked sizing & neutral lighting
   useEffect(() => {
     const container = hostRef.current;
     if (!container) return undefined;
@@ -143,17 +264,19 @@ export default function ScrollStage3D({
       return undefined;
     }
 
+    const initW = window.innerWidth;
+    const initH = Math.max(window.innerHeight, 1);
+
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.setSize(initW, initH, true);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.0;
     renderer.setClearColor(0x000000, 0);
 
     const canvas = renderer.domElement;
     canvas.dataset.stage = "scroll-3d";
     canvas.style.display = "block";
-    canvas.style.width = "100%";
-    canvas.style.height = "100%";
     container.appendChild(canvas);
 
     const scene = new THREE.Scene();
@@ -161,31 +284,26 @@ export default function ScrollStage3D({
     const roomEnv = new RoomEnvironment();
     const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.82;
+    scene.environmentIntensity = 0.25;
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    const camera = new THREE.PerspectiveCamera(
-      42,
-      window.innerWidth / Math.max(window.innerHeight, 1),
-      0.1,
-      60,
-    );
+    const camera = new THREE.PerspectiveCamera(42, initW / initH, 0.1, 60);
     camera.position.set(0, 0.15, 6.2);
 
-    // Lighting matching 60% Ivory / 30% Deep Navy / 10% Warm Orange
-    const hemiLight = new THREE.HemisphereLight(0xf6f7df, 0x162a45, 0.9);
-    scene.add(hemiLight);
+    // Pure white neutral lighting so uploaded .glb models keep faithful true colors
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+    scene.add(ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfdfef7, 2.2);
-    keyLight.position.set(4, 6, 5);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.75);
+    keyLight.position.set(3, 5, 5);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xf47c2c, 1.4);
-    rimLight.position.set(-4.5, 2.5, -3);
-    scene.add(rimLight);
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.25);
+    fillLight.position.set(-3, 2, -2);
+    scene.add(fillLight);
 
-    // 1. Luminous Editorial Orb (Video 1 Sun Orb in Warm Orange -> Ivory)
+    // Subtle Editorial Warm-Orange -> Ivory Sun Orb behind centerpiece
     const orbUniforms = {
       uTime: { value: 0 },
       uTopColor: { value: new THREE.Color(0xf47c2c) },
@@ -225,83 +343,27 @@ export default function ScrollStage3D({
           float h = clamp(vUvPos.y + sin(uTime * 0.45 + vUvPos.x * 3.1415) * 0.03, 0.0, 1.0);
           vec3 grad = mix(uBotColor, uMidColor, smoothstep(0.08, 0.62, h));
           grad = mix(grad, uTopColor, smoothstep(0.55, 0.96, h));
-          vec3 col = mix(grad, uTopColor, fresnel * 0.48);
-          float alpha = mix(0.28, 0.92, smoothstep(0.06, 0.72, h)) + fresnel * 0.14;
-          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.94));
+          vec3 col = mix(grad, uTopColor, fresnel * 0.42);
+          float alpha = mix(0.22, 0.78, smoothstep(0.06, 0.72, h)) + fresnel * 0.12;
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.85));
         }
       `,
     });
     const orbMesh = new THREE.Mesh(orbGeometry, orbMaterial);
     scene.add(orbMesh);
 
-    // 2. Sculptural Architectural Halo Rings (Navy + Warm Orange)
-    const ringGroup = new THREE.Group();
-    const outerRingGeo = new THREE.TorusGeometry(1.72, 0.022, 16, 96);
-    const outerRingMat = new THREE.MeshStandardMaterial({
-      color: 0x162a45,
-      metalness: 0.55,
-      roughness: 0.25,
-    });
-    const outerRingMesh = new THREE.Mesh(outerRingGeo, outerRingMat);
-    outerRingMesh.rotation.set(0.35, 0.2, 0);
+    // Group holding small orbiting product image cards (replaces particles & rings)
+    const orbitCardsGroup = new THREE.Group();
+    scene.add(orbitCardsGroup);
 
-    const innerRingGeo = new THREE.TorusGeometry(1.42, 0.016, 16, 84);
-    const innerRingMat = new THREE.MeshStandardMaterial({
-      color: 0xc94d14,
-      metalness: 0.45,
-      roughness: 0.3,
-    });
-    const innerRingMesh = new THREE.Mesh(innerRingGeo, innerRingMat);
-    innerRingMesh.rotation.set(-0.55, 0.4, 0.25);
-
-    ringGroup.add(outerRingMesh, innerRingMesh);
-    scene.add(ringGroup);
-
-    // 3. Instanced Studio Depth Facets (1 draw call, zero green)
-    const FACET_COUNT = 44;
-    const facetGeo = new THREE.OctahedronGeometry(0.055, 0);
-    const facetMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.42,
-      metalness: 0.25,
-    });
-    const facetMesh = new THREE.InstancedMesh(facetGeo, facetMat, FACET_COUNT);
-    const dummy = new THREE.Object3D();
-    const palette = [
-      new THREE.Color(0x162a45),
-      new THREE.Color(0xc94d14),
-      new THREE.Color(0xf47c2c),
-      new THREE.Color(0x262626),
-    ];
-
-    for (let i = 0; i < FACET_COUNT; i += 1) {
-      const angle = (i / FACET_COUNT) * Math.PI * 2;
-      const radius = 3.1 + (i % 5) * 0.85;
-      dummy.position.set(
-        Math.cos(angle * 1.7) * radius,
-        ((i % 9) - 4) * 0.72,
-        -1.2 - (i % 6) * 0.95,
-      );
-      dummy.rotation.set(i * 0.4, i * 0.7, i * 0.2);
-      const s = 0.55 + (i % 4) * 0.28;
-      dummy.scale.setScalar(s);
-      dummy.updateMatrix();
-      facetMesh.setMatrixAt(i, dummy.matrix);
-      facetMesh.setColorAt(i, palette[i % palette.length]);
-    }
-    facetMesh.instanceMatrix.needsUpdate = true;
-    if (facetMesh.instanceColor) facetMesh.instanceColor.needsUpdate = true;
-    facetMesh.matrixAutoUpdate = true;
-    scene.add(facetMesh);
-
-    // 4. Garment Centerpiece Group (holds normalized async .glb)
+    // Garment Centerpiece Group (holds normalized async .glb)
     const garmentGroup = new THREE.Group();
     scene.add(garmentGroup);
 
     // Pre-allocated scratch arrays & state (zero per-frame allocations)
     const orbSample = [0, 0, 0, 1];
     const garmentSample = [0, 0, 0, 1, 0];
-    const ringSample = [0, 0, 0, 1];
+    const orbitSample = [0, 0, 0, 1];
     const pointerTarget = { x: 0, y: 0 };
     const pointerSmooth = { x: 0, y: 0 };
     const animState = {
@@ -320,8 +382,8 @@ export default function ScrollStage3D({
       if (reducedMotion) return;
       const nx = (event.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
       const ny = (event.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
-      pointerTarget.x = nx * 0.32;
-      pointerTarget.y = -ny * 0.2;
+      pointerTarget.x = nx * 0.3;
+      pointerTarget.y = -ny * 0.18;
     }
 
     function handleResize() {
@@ -330,7 +392,7 @@ export default function ScrollStage3D({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(w, h);
+      renderer.setSize(w, h, true);
     }
 
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
@@ -365,46 +427,55 @@ export default function ScrollStage3D({
       const p = animState.smoothProgress;
       sampleTrack(KEYFRAMES, p, "orb", orbSample);
       sampleTrack(KEYFRAMES, p, "garment", garmentSample);
-      sampleTrack(KEYFRAMES, p, "rings", ringSample);
+      sampleTrack(KEYFRAMES, p, "orbit", orbitSample);
 
       // Update Orb
       orbMesh.position.set(
-        orbSample[0] + pointerSmooth.x * 0.45,
-        orbSample[1] + pointerSmooth.y * 0.35 + (reducedMotion ? 0 : Math.sin(elapsed * 0.7) * 0.06),
+        orbSample[0] + pointerSmooth.x * 0.4,
+        orbSample[1] +
+          pointerSmooth.y * 0.3 +
+          (reducedMotion ? 0 : Math.sin(elapsed * 0.7) * 0.05),
         orbSample[2],
       );
       orbMesh.scale.setScalar(orbSample[3]);
 
-      // Update Halo Rings
-      ringGroup.position.set(
-        ringSample[0] + pointerSmooth.x * 0.65,
-        ringSample[1] + pointerSmooth.y * 0.5,
-        ringSample[2],
+      // Update Orbiting Product Image Cards
+      orbitCardsGroup.position.set(
+        orbitSample[0] + pointerSmooth.x * 0.6,
+        orbitSample[1] + pointerSmooth.y * 0.45,
+        orbitSample[2],
       );
-      ringGroup.scale.setScalar(ringSample[3]);
-      if (!reducedMotion) {
-        outerRingMesh.rotation.z = elapsed * 0.16 + p * 2.1;
-        innerRingMesh.rotation.x = -0.55 - elapsed * 0.22 + p * 1.4;
-      }
+      orbitCardsGroup.scale.setScalar(orbitSample[3]);
 
-      // Gentle drift of depth facets
-      if (!reducedMotion) {
-        facetMesh.rotation.y = elapsed * 0.045 + p * 0.7;
-        facetMesh.position.x = pointerSmooth.x * 0.9;
-        facetMesh.position.y = pointerSmooth.y * 0.6;
+      const orbitSpin = reducedMotion ? p * Math.PI * 1.4 : elapsed * 0.22 + p * Math.PI * 1.4;
+      const cards = orbitCardsGroup.children;
+      for (let i = 0; i < cards.length; i += 1) {
+        const card = cards[i];
+        const { baseAngle, radius, baseY, phase } = card.userData;
+        const theta = baseAngle + orbitSpin;
+        const bob = reducedMotion ? 0 : Math.sin(elapsed * 0.9 + phase) * 0.1;
+        card.position.set(
+          Math.cos(theta) * radius,
+          baseY + bob,
+          Math.sin(theta) * radius * 0.78,
+        );
+        card.lookAt(camera.position);
       }
 
       // Update Garment Centerpiece
       if (animState.hasModel) {
-        animState.modelRevealScale += (1 - animState.modelRevealScale) * Math.min(1, dt * 7);
+        animState.modelRevealScale +=
+          (1 - animState.modelRevealScale) * Math.min(1, dt * 7);
       } else {
         animState.modelRevealScale = 0.01;
       }
 
       const finalGarmentScale = garmentSample[3] * animState.modelRevealScale;
       garmentGroup.position.set(
-        garmentSample[0] + pointerSmooth.x * 0.55,
-        garmentSample[1] + pointerSmooth.y * 0.35 + (reducedMotion ? 0 : Math.sin(elapsed * 1.1) * 0.045),
+        garmentSample[0] + pointerSmooth.x * 0.5,
+        garmentSample[1] +
+          pointerSmooth.y * 0.3 +
+          (reducedMotion ? 0 : Math.sin(elapsed * 1.1) * 0.04),
         garmentSample[2],
       );
       garmentGroup.scale.setScalar(finalGarmentScale);
@@ -422,6 +493,7 @@ export default function ScrollStage3D({
       scene,
       camera,
       garmentGroup,
+      orbitCardsGroup,
       animState,
       renderFrame,
     };
@@ -438,14 +510,9 @@ export default function ScrollStage3D({
       window.removeEventListener("resize", handleResize);
 
       disposeObjectTree(garmentGroup);
+      disposeObjectTree(orbitCardsGroup);
       orbGeometry.dispose();
       orbMaterial.dispose();
-      outerRingGeo.dispose();
-      outerRingMat.dispose();
-      innerRingGeo.dispose();
-      innerRingMat.dispose();
-      facetGeo.dispose();
-      facetMat.dispose();
       envTarget.dispose();
 
       renderer.dispose();
@@ -455,6 +522,43 @@ export default function ScrollStage3D({
       }
     };
   }, []);
+
+  // Populate small orbiting product photo cards around the 3D centerpiece
+  useEffect(() => {
+    const api = stageApiRef.current;
+    if (!api) return;
+
+    while (api.orbitCardsGroup.children.length > 0) {
+      const child = api.orbitCardsGroup.children[0];
+      api.orbitCardsGroup.remove(child);
+      disposeObjectTree(child);
+    }
+
+    const totalSlots = 8;
+    const sourceCards = productCards.length > 0 ? productCards : [null];
+    const cardGeo = new THREE.PlaneGeometry(0.42, 0.54);
+
+    for (let i = 0; i < totalSlots; i += 1) {
+      const cardData = sourceCards[i % sourceCards.length];
+      const { texture, disposeGuard } = createProductCardTexture(cardData, i);
+      const mat = new THREE.MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        side: THREE.DoubleSide,
+      });
+
+      const mesh = new THREE.Mesh(i === 0 ? cardGeo : cardGeo.clone(), mat);
+      const angle = (i / totalSlots) * Math.PI * 2;
+      mesh.userData = {
+        baseAngle: angle,
+        radius: 2.65 + (i % 2) * 0.35,
+        baseY: Math.sin(angle * 2) * 0.48,
+        phase: i * 0.9,
+        onDispose: disposeGuard,
+      };
+      api.orbitCardsGroup.add(mesh);
+    }
+  }, [productCards]);
 
   // Swap .glb model cleanly without recreating WebGL context
   useEffect(() => {
@@ -517,7 +621,7 @@ export default function ScrollStage3D({
   if (webglFailed) {
     return (
       <div
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+        className="pointer-events-none fixed top-0 left-0 z-0 h-screen w-screen overflow-hidden"
         aria-hidden="true"
       >
         <div
@@ -534,7 +638,7 @@ export default function ScrollStage3D({
   return (
     <div
       ref={hostRef}
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      className="pointer-events-none fixed top-0 left-0 z-0 h-screen w-screen overflow-hidden"
       aria-hidden="true"
     />
   );

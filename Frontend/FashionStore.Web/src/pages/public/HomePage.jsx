@@ -123,6 +123,17 @@ export default function HomePage() {
     return SHOWCASE_FALLBACK_ITEMS;
   }, [apiItems, resolvedUrls]);
 
+  const stageProductCards = useMemo(
+    () =>
+      showcaseItems.map((item) => ({
+        id: item.id,
+        title: item.ten,
+        category: item.tenDanhMuc,
+        imageUrl: layAnh2DChinh(item),
+      })),
+    [showcaseItems],
+  );
+
   // Resolve .glb URL if an API 3D item omitted inline duongDanMoHinh3D
   useEffect(() => {
     const targets = apiItems
@@ -280,6 +291,7 @@ export default function HomePage() {
         scrollProgressRef={scrollProgressRef}
         dragRotationRef={dragRotationRef}
         modelUrl={activeStageModel?.url}
+        productCards={stageProductCards}
         paused={Boolean(inspect3DProduct)}
       />
 
@@ -610,7 +622,7 @@ export default function HomePage() {
         isOpen={Boolean(inspect3DProduct)}
         onClose={() => setInspect3DProduct(null)}
         title={inspect3DProduct?.ten || "Trình xem 3D sản phẩm"}
-        description="Kéo để xoay 360°, cuộn để thu phóng và chuyển đổi ánh sáng Studio."
+        description="Kéo để xoay 360° và cuộn để thu phóng mô hình."
         size="large"
       >
         {inspect3DProduct && (
