@@ -19,13 +19,13 @@ const STUDIO_PRESETS = {
     label: "Studio",
     backdrop:
       "radial-gradient(circle at 50% 35%, #fcfcf2 0%, #f4f4e6 100%)",
-    exposure: 1.22,
+    exposure: 1.55,
     ambientColor: 0xffffff,
-    ambientIntensity: 1.2,
+    ambientIntensity: 1.8,
     keyColor: 0xffffff,
-    keyIntensity: 1.05,
+    keyIntensity: 1.6,
     fillColor: 0xffffff,
-    fillIntensity: 0.48,
+    fillIntensity: 0.78,
     shadowOpacity: 0.16,
     dark: false,
   },
@@ -34,13 +34,13 @@ const STUDIO_PRESETS = {
     label: "Obsidian",
     backdrop:
       "radial-gradient(circle at 50% 36%, #1f3654 0%, #162a45 58%, #0f2036 100%)",
-    exposure: 1.24,
+    exposure: 1.58,
     ambientColor: 0xf4f7fb,
-    ambientIntensity: 1.05,
+    ambientIntensity: 1.6,
     keyColor: 0xffffff,
-    keyIntensity: 1.25,
+    keyIntensity: 1.85,
     fillColor: 0xdbeafe,
-    fillIntensity: 0.62,
+    fillIntensity: 0.95,
     shadowOpacity: 0.28,
     dark: true,
   },
@@ -49,13 +49,13 @@ const STUDIO_PRESETS = {
     label: "Warm",
     backdrop:
       "radial-gradient(circle at 50% 35%, #fcfcf2 0%, #f4f4e6 58%, #eae4cb 100%)",
-    exposure: 1.22,
+    exposure: 1.55,
     ambientColor: 0xfffaf2,
-    ambientIntensity: 1.15,
+    ambientIntensity: 1.72,
     keyColor: 0xfff0db,
-    keyIntensity: 1.1,
+    keyIntensity: 1.65,
     fillColor: 0xffe8cc,
-    fillIntensity: 0.5,
+    fillIntensity: 0.8,
     shadowOpacity: 0.18,
     dark: false,
   },
@@ -295,7 +295,7 @@ export default function ProductModelViewer({
       const roomEnv = new RoomEnvironment();
       envRenderTarget = pmremGenerator.fromScene(roomEnv, 0.04);
       scene.environment = envRenderTarget.texture;
-      scene.environmentIntensity = 0.55;
+      scene.environmentIntensity = 0.95;
       roomEnv.dispose();
 
       const camera = new THREE.PerspectiveCamera(
