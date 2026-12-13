@@ -1,8 +1,12 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import {
+  createRadialFloorTexture,
+  createStudioEnvironment,
+  tuneStudioGarmentMaterials,
+} from "../../utils/studioLighting3D";
 import {
   AlertTriangle,
   Maximize2,
@@ -19,14 +23,15 @@ const STUDIO_PRESETS = {
     label: "Studio",
     backdrop:
       "radial-gradient(circle at 50% 35%, #FAFAF8 0%, #F4F3EF 100%)",
-    exposure: 1.08,
-    ambientColor: 0xffffff,
-    ambientIntensity: 1.04,
+    exposure: 1.05,
+    hemiIntensity: 0.55,
     keyColor: 0xffffff,
-    keyIntensity: 0.92,
-    fillColor: 0xffffff,
-    fillIntensity: 0.43,
-    shadowOpacity: 0.16,
+    keyIntensity: 2.4,
+    rimColor: 0xff5b1a,
+    rimIntensity: 2.6,
+    fillColor: 0x6f8fe8,
+    fillIntensity: 0.9,
+    shadowOpacity: 0.24,
     dark: false,
   },
   cyber: {
@@ -34,14 +39,15 @@ const STUDIO_PRESETS = {
     label: "Obsidian",
     backdrop:
       "radial-gradient(circle at 50% 36%, #102552 0%, #0A1A3C 58%, #060F26 100%)",
-    exposure: 1.1,
-    ambientColor: 0xf4f7fb,
-    ambientIntensity: 0.92,
+    exposure: 1.12,
+    hemiIntensity: 0.5,
     keyColor: 0xffffff,
-    keyIntensity: 1.08,
-    fillColor: 0xdbeafe,
-    fillIntensity: 0.54,
-    shadowOpacity: 0.28,
+    keyIntensity: 2.5,
+    rimColor: 0xff5b1a,
+    rimIntensity: 3.0,
+    fillColor: 0x6f8fe8,
+    fillIntensity: 1.15,
+    shadowOpacity: 0.34,
     dark: true,
   },
   warm: {
@@ -49,14 +55,15 @@ const STUDIO_PRESETS = {
     label: "Warm",
     backdrop:
       "radial-gradient(circle at 50% 35%, #FAFAF8 0%, #F4F3EF 58%, #EAE9E3 100%)",
-    exposure: 1.08,
-    ambientColor: 0xfffaf2,
-    ambientIntensity: 0.99,
-    keyColor: 0xfff0db,
-    keyIntensity: 0.95,
-    fillColor: 0xffe8cc,
-    fillIntensity: 0.45,
-    shadowOpacity: 0.18,
+    exposure: 1.05,
+    hemiIntensity: 0.58,
+    keyColor: 0xfff3e0,
+    keyIntensity: 2.35,
+    rimColor: 0xff5b1a,
+    rimIntensity: 2.8,
+    fillColor: 0xffd1a8,
+    fillIntensity: 0.85,
+    shadowOpacity: 0.24,
     dark: false,
   },
 };
@@ -72,36 +79,6 @@ const TEXTURE_KEYS = [
   "bumpMap",
   "lightMap",
 ];
-
-function taoContactShadowTexture() {
-  const size = 256;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-
-  if (ctx) {
-    const center = size / 2;
-    const gradient = ctx.createRadialGradient(
-      center,
-      center,
-      size * 0.04,
-      center,
-      center,
-      center,
-    );
-    gradient.addColorStop(0, "rgba(15, 17, 21, 0.44)");
-    gradient.addColorStop(0.45, "rgba(15, 17, 21, 0.18)");
-    gradient.addColorStop(1, "rgba(15, 17, 21, 0)");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, size, size);
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-  return texture;
-}
 
 function donDepObject3D(root) {
   if (!root) return;
@@ -197,14 +174,15 @@ export default function ProductModelViewer({
 
     const p = STUDIO_PRESETS[presetKey] || STUDIO_PRESETS.studio;
     rig.renderer.toneMappingExposure = p.exposure;
-    rig.ambientLight.color.setHex(p.ambientColor);
-    rig.ambientLight.intensity = p.ambientIntensity;
+    rig.hemiLight.intensity = p.hemiIntensity;
     rig.keyLight.color.setHex(p.keyColor);
     rig.keyLight.intensity = p.keyIntensity;
+    rig.rimLight.color.setHex(p.rimColor);
+    rig.rimLight.intensity = p.rimIntensity;
     rig.fillLight.color.setHex(p.fillColor);
     rig.fillLight.intensity = p.fillIntensity;
     rig.shadowMaterial.opacity = p.shadowOpacity;
-    rig.contactMaterial.opacity = Math.min(1, p.shadowOpacity * 1.45);
+    rig.contactMaterial.opacity = Math.min(1, p.shadowOpacity * 2.2);
   }, [presetKey]);
 
   useEffect(() => {
@@ -253,14 +231,18 @@ export default function ProductModelViewer({
     let resizeObserver = null;
     let renderer = null;
     let controls = null;
-    let pmremGenerator = null;
     let envRenderTarget = null;
     let modelRoot = null;
     let contactTexture = null;
+    let glowTexture = null;
     let shadowFloorGeo = null;
     let shadowFloorMat = null;
     let contactGeo = null;
     let contactMat = null;
+    let glowGeo = null;
+    let glowMat = null;
+    let ringGeo = null;
+    let ringMat = null;
 
     try {
       const initialWidth = Math.max(mount.clientWidth || 320, 1);
@@ -276,7 +258,7 @@ export default function ProductModelViewer({
       const activePreset =
         STUDIO_PRESETS[presetRef.current] || STUDIO_PRESETS.studio;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.NeutralToneMapping;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = activePreset.exposure;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -290,13 +272,9 @@ export default function ProductModelViewer({
 
       const scene = new THREE.Scene();
 
-      pmremGenerator = new THREE.PMREMGenerator(renderer);
-      pmremGenerator.compileEquirectangularShader();
-      const roomEnv = new RoomEnvironment();
-      envRenderTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+      envRenderTarget = createStudioEnvironment(renderer);
       scene.environment = envRenderTarget.texture;
-      scene.environmentIntensity = 0.5;
-      roomEnv.dispose();
+      scene.environmentIntensity = 1;
 
       const camera = new THREE.PerspectiveCamera(
         36,
@@ -306,39 +284,47 @@ export default function ProductModelViewer({
       );
       camera.position.set(0.85, 1.35, 3.1);
 
-      // Restrained lighting presets (preserves true .glb material colors)
-      const ambientLight = new THREE.AmbientLight(
-        activePreset.ambientColor,
-        activePreset.ambientIntensity,
+      // Exact Fashion Store (2).html Studio Rig: white key + orange rim + cobalt fill + hemisphere
+      const hemiLight = new THREE.HemisphereLight(
+        0xffffff,
+        0xb9c4dd,
+        activePreset.hemiIntensity,
       );
-      scene.add(ambientLight);
+      scene.add(hemiLight);
 
       const keyLight = new THREE.DirectionalLight(
         activePreset.keyColor,
         activePreset.keyIntensity,
       );
-      keyLight.position.set(2.4, 4.2, 2.8);
+      keyLight.position.set(3, 5.5, 4.5);
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
-      keyLight.shadow.camera.left = -2.2;
-      keyLight.shadow.camera.right = 2.2;
-      keyLight.shadow.camera.top = 2.2;
+      keyLight.shadow.mapSize.set(2048, 2048);
+      keyLight.shadow.camera.left = -2.5;
+      keyLight.shadow.camera.right = 2.5;
+      keyLight.shadow.camera.top = 2.8;
       keyLight.shadow.camera.bottom = -2.2;
       keyLight.shadow.camera.near = 0.5;
-      keyLight.shadow.camera.far = 12;
-      keyLight.shadow.bias = -0.0005;
+      keyLight.shadow.camera.far = 16;
+      keyLight.shadow.bias = -0.0004;
       keyLight.shadow.normalBias = 0.02;
-      keyLight.shadow.radius = 4;
+      keyLight.shadow.radius = 5;
       scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(
+        activePreset.rimColor,
+        activePreset.rimIntensity,
+      );
+      rimLight.position.set(-4, 3, -4);
+      scene.add(rimLight);
 
       const fillLight = new THREE.DirectionalLight(
         activePreset.fillColor,
         activePreset.fillIntensity,
       );
-      fillLight.position.set(-2.8, 2.4, -2.6);
+      fillLight.position.set(4.5, 1.5, -3);
       scene.add(fillLight);
 
-      shadowFloorGeo = new THREE.PlaneGeometry(8, 8);
+      shadowFloorGeo = new THREE.PlaneGeometry(12, 12);
       shadowFloorMat = new THREE.ShadowMaterial({
         opacity: activePreset.shadowOpacity,
       });
@@ -348,19 +334,46 @@ export default function ProductModelViewer({
       shadowFloor.receiveShadow = true;
       scene.add(shadowFloor);
 
-      contactTexture = taoContactShadowTexture();
+      glowTexture = createRadialFloorTexture("rgba(255,91,26,0.34)");
+      glowGeo = new THREE.PlaneGeometry(1, 1);
+      glowMat = new THREE.MeshBasicMaterial({
+        map: glowTexture,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.6,
+      });
+      const glowMesh = new THREE.Mesh(glowGeo, glowMat);
+      glowMesh.rotation.x = -Math.PI / 2;
+      glowMesh.position.y = 0.001;
+      glowMesh.visible = false;
+      scene.add(glowMesh);
+
+      contactTexture = createRadialFloorTexture("rgba(10,26,60,0.38)");
       contactGeo = new THREE.PlaneGeometry(1, 1);
       contactMat = new THREE.MeshBasicMaterial({
         map: contactTexture,
         transparent: true,
         depthWrite: false,
-        opacity: Math.min(1, activePreset.shadowOpacity * 1.45),
+        opacity: Math.min(1, activePreset.shadowOpacity * 2.2),
       });
       const contactMesh = new THREE.Mesh(contactGeo, contactMat);
       contactMesh.rotation.x = -Math.PI / 2;
       contactMesh.position.y = 0.002;
       contactMesh.visible = false;
       scene.add(contactMesh);
+
+      ringGeo = new THREE.RingGeometry(0.96, 1.0, 72);
+      ringMat = new THREE.MeshBasicMaterial({
+        color: 0xff5b1a,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.72,
+      });
+      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+      ringMesh.rotation.x = -Math.PI / 2;
+      ringMesh.position.y = 0.003;
+      ringMesh.visible = false;
+      scene.add(ringMesh);
 
       controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
@@ -398,8 +411,9 @@ export default function ProductModelViewer({
         scene,
         camera,
         controls,
-        ambientLight,
+        hemiLight,
         keyLight,
+        rimLight,
         fillLight,
         shadowMaterial: shadowFloorMat,
         contactMaterial: contactMat,
@@ -443,37 +457,22 @@ export default function ProductModelViewer({
           modelRoot.position.y -= scaledBox.min.y;
           modelRoot.updateMatrixWorld(true);
 
-          modelRoot.traverse((node) => {
-            if (!node.isMesh) return;
-            node.castShadow = true;
-            node.receiveShadow = true;
-
-            const mats = Array.isArray(node.material)
-              ? node.material
-              : [node.material];
-
-            for (const mat of mats) {
-              if (!mat) continue;
-              for (const mapKey of [
-                "map",
-                "normalMap",
-                "roughnessMap",
-                "metalnessMap",
-              ]) {
-                if (mat[mapKey]) {
-                  mat[mapKey].anisotropy = maxAniso;
-                  mat[mapKey].needsUpdate = true;
-                }
-              }
-            }
-          });
+          tuneStudioGarmentMaterials(modelRoot, maxAniso);
 
           scene.add(modelRoot);
 
           const footprintX = Math.max(finalSize.x * 1.35, 0.95);
           const footprintZ = Math.max(finalSize.z * 1.45, 0.95);
+          const ringRadius = Math.max(footprintX, footprintZ) * 0.56;
+
+          glowMesh.scale.set(ringRadius * 3.6, ringRadius * 3.6, 1);
+          glowMesh.visible = true;
+
           contactMesh.scale.set(footprintX, footprintZ, 1);
           contactMesh.visible = true;
+
+          ringMesh.scale.set(ringRadius, ringRadius, 1);
+          ringMesh.visible = true;
 
           const camSetup = tinhViTriCameraMacDinh(finalSize, 36, camera.aspect);
           camera.position.copy(camSetup.position);
@@ -568,8 +567,12 @@ export default function ProductModelViewer({
       if (contactGeo) contactGeo.dispose();
       if (contactMat) contactMat.dispose();
       if (contactTexture) contactTexture.dispose();
+      if (glowGeo) glowGeo.dispose();
+      if (glowMat) glowMat.dispose();
+      if (glowTexture) glowTexture.dispose();
+      if (ringGeo) ringGeo.dispose();
+      if (ringMat) ringMat.dispose();
       if (envRenderTarget) envRenderTarget.dispose();
-      if (pmremGenerator) pmremGenerator.dispose();
       if (renderer) {
         renderer.dispose();
         if (renderer.domElement.parentNode === mount) {

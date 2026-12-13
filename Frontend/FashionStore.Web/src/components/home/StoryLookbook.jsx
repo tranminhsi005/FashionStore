@@ -382,7 +382,7 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
               <button
                 type="button"
                 data-magnetic="true"
-                onClick={() => onQuickAdd(current.product || current)}
+                onClick={(e) => onQuickAdd(current.product || current, e.currentTarget)}
                 className="rounded-pill bg-[#FF5B1A] px-4.5 py-2.5 text-sm font-bold text-white transition-transform hover:-translate-y-0.5"
               >
                 Thêm vào giỏ

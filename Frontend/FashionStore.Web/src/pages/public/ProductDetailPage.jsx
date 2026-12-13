@@ -270,7 +270,7 @@ export default function ProductDetailPage() {
             <Skeleton variant="text" className="!h-4 w-56" />
           </div>
           <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-12">
-            <div className="aspect-[4/5] w-full animate-pulse rounded-bento border border-line bg-surface-subtle" />
+            <div className="aspect-square w-full animate-pulse rounded-[24px] border border-line bg-surface-subtle" />
             <div className="bento-card min-h-[580px] space-y-5 p-6 sm:p-8">
               <Skeleton variant="text" className="!h-3 w-28" />
               <Skeleton variant="title" className="!h-9 w-4/5" />
@@ -414,7 +414,7 @@ export default function ProductDetailPage() {
               )}
 
               {dangXem3D ? (
-                <div className="fs-arch fs-arch-ring relative aspect-[4/5] overflow-hidden bg-surface-muted shadow-bento">
+                <div className="relative aspect-square overflow-hidden rounded-[24px] border border-line bg-surface-muted shadow-bento">
                   <ChunkErrorBoundary compact>
                     <Suspense
                       fallback={
@@ -440,18 +440,18 @@ export default function ProductDetailPage() {
                   </ChunkErrorBoundary>
                 </div>
               ) : (
-                <Tilt3DCard maxTilt={4} glare={false} className="fs-arch">
-                  <div className="fs-arch fs-arch-ring relative aspect-[4/5] overflow-hidden bg-surface-muted shadow-bento">
+                <Tilt3DCard maxTilt={4} glare={false} className="rounded-[24px]">
+                  <div className="relative aspect-square overflow-hidden rounded-[24px] border border-line bg-white shadow-bento">
                     {anhChinhHienThi ? (
                       <img
                         src={anhChinhHienThi}
                         alt={sanPhamHienThi.ten}
                         width={800}
-                        height={1000}
+                        height={800}
                         loading="eager"
                         decoding="sync"
                         fetchPriority="high"
-                        className="h-full w-full object-cover"
+                        className="h-full w-full bg-white object-contain p-2"
                       />
                     ) : (
                       <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">

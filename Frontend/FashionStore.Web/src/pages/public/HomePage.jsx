@@ -12,6 +12,7 @@ import {
   layDanhSachSanPham,
 } from "../../services/productService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
+import { triggerFlyToCart } from "../../utils/flyToCart";
 import { layAnh2DChinh, tachMediaSanPham } from "../../utils/mediaType";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -52,14 +53,9 @@ function HomePage() {
   const heroFooterRef = useRef(null);
   const marqueeRef = useRef(null);
   const marqueeInnerRef = useRef(null);
+  const shopHeaderRef = useRef(null);
   const shopHeadingRef = useRef(null);
   const shopGridRef = useRef(null);
-  const offerRef = useRef(null);
-  const offerHeadingRef = useRef(null);
-  const offerCardRef = useRef(null);
-  const blob1Ref = useRef(null);
-  const blob2Ref = useRef(null);
-  const perksRef = useRef(null);
 
   const [sanPhams, setSanPhams] = useState([]);
   const [sanPhams3D, setSanPhams3D] = useState([]);
@@ -68,8 +64,6 @@ function HomePage() {
   const [modalProduct, setModalProduct] = useState(null);
   const [toastMsg, setToastMsg] = useState("");
   const [addedIds, setAddedIds] = useState(() => ({}));
-  const [offerEmail, setOfferEmail] = useState("");
-  const [claimedCode, setClaimedCode] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -154,18 +148,13 @@ function HomePage() {
     return "";
   }, [sanPhams]);
 
-  // Core GSAP + ScrollTrigger Choreography (matching Fashion Store (2).html)
+  // Core GSAP + ScrollTrigger Choreography (Hero + Marquee)
   useEffect(() => {
     const rm =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (rm) {
-      if (offerHeadingRef.current) {
-        offerHeadingRef.current.textContent = "-30%";
-      }
-      return undefined;
-    }
+    if (rm) return undefined;
 
     const ctx = gsap.context(() => {
       // Hero Intro: split char flip + arch reveal + footer row slide-up
@@ -249,75 +238,6 @@ function HomePage() {
         gsap.ticker.add(tickerFn);
       }
 
-      // Offer -30% Counter + Scrub Scale/RotX + Counter Blobs + Perks Pop
-      if (offerHeadingRef.current && offerRef.current) {
-        const counter = { v: 0 };
-        offerHeadingRef.current.textContent = "-0%";
-
-        ScrollTrigger.create({
-          trigger: offerRef.current,
-          start: "top 60%",
-          once: true,
-          onEnter: () => {
-            gsap.to(counter, {
-              v: 30,
-              duration: 1.8,
-              ease: "power3.out",
-              onUpdate: () => {
-                if (offerHeadingRef.current) {
-                  offerHeadingRef.current.textContent = `-${Math.round(counter.v)}%`;
-                }
-              },
-            });
-          },
-        });
-
-        gsap.fromTo(
-          offerHeadingRef.current,
-          { scale: 0.65, rotationX: 35, transformPerspective: 900 },
-          {
-            scale: 1,
-            rotationX: 0,
-            ease: "none",
-            scrollTrigger: {
-              trigger: offerRef.current,
-              start: "top bottom",
-              end: "top 15%",
-              scrub: true,
-            },
-          },
-        );
-      }
-
-      if (blob1Ref.current && offerRef.current) {
-        gsap.to(blob1Ref.current, {
-          y: -180,
-          x: 80,
-          ease: "none",
-          scrollTrigger: { trigger: offerRef.current, scrub: true },
-        });
-      }
-      if (blob2Ref.current && offerRef.current) {
-        gsap.to(blob2Ref.current, {
-          y: 160,
-          x: -80,
-          ease: "none",
-          scrollTrigger: { trigger: offerRef.current, scrub: true },
-        });
-      }
-
-      if (perksRef.current) {
-        gsap.from(perksRef.current.children, {
-          scale: 0.6,
-          opacity: 0,
-          y: 30,
-          stagger: 0.12,
-          duration: 0.8,
-          ease: "back.out(2)",
-          scrollTrigger: { trigger: perksRef.current, start: "top 92%", once: true },
-        });
-      }
-
       return () => {
         if (tickerFn) gsap.ticker.remove(tickerFn);
       };
@@ -357,7 +277,7 @@ function HomePage() {
     };
   }, []);
 
-  // Shop Heading Split-Char & Staggered Grid 3D Flip Entrance
+  // Lower-Section (#shop) First + Last Reversible Scrubbed Animations (silky, zero stutter)
   useEffect(() => {
     if (dangTai) return undefined;
     const rm =
@@ -366,50 +286,74 @@ function HomePage() {
     if (rm) return undefined;
 
     const ctx = gsap.context(() => {
-      if (shopHeadingRef.current) {
-        const chars = shopHeadingRef.current.querySelectorAll(".ch");
-        if (chars.length > 0) {
-          gsap.from(chars, {
-            yPercent: 110,
-            rotationX: -80,
-            opacity: 0,
-            transformOrigin: "50% 100%",
-            transformPerspective: 800,
-            stagger: 0.05,
-            duration: 1.1,
-            ease: "expo.out",
-            scrollTrigger: {
-              trigger: shopHeadingRef.current,
-              start: "top 88%",
-              once: true,
-            },
+      if (shopHeaderRef.current) {
+        const headerTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: shopHeaderRef.current,
+            start: "top 94%",
+            end: "bottom 2%",
+            scrub: 0.35,
+          },
+        });
+        headerTl
+          .fromTo(
+            shopHeaderRef.current,
+            { y: 48, opacity: 0.15 },
+            { y: 0, opacity: 1, duration: 0.18, ease: "power2.out" },
+          )
+          .to(shopHeaderRef.current, { y: 0, opacity: 1, duration: 0.62 })
+          .to(shopHeaderRef.current, {
+            y: -24,
+            opacity: 0.3,
+            duration: 0.2,
+            ease: "power2.in",
           });
-        }
       }
 
       if (shopGridRef.current) {
         const cards = shopGridRef.current.querySelectorAll(".fs-shop-card");
-        if (cards.length > 0) {
-          gsap.from(cards, {
-            y: 90,
-            rotationX: 40,
-            opacity: 0,
-            transformPerspective: 900,
-            transformOrigin: "50% 100%",
-            stagger: 0.12,
-            duration: 1.1,
-            ease: "expo.out",
+        cards.forEach((card, idx) => {
+          const delayShift = idx * 0.02;
+          const cardTl = gsap.timeline({
             scrollTrigger: {
               trigger: shopGridRef.current,
-              start: "top 82%",
-              once: true,
+              start: "top 95%",
+              end: "bottom -25%",
+              scrub: 0.35,
             },
           });
-        }
+
+          cardTl
+            .fromTo(
+              card,
+              { y: 64, scale: 0.95, opacity: 0 },
+              {
+                y: 0,
+                scale: 1,
+                opacity: 1,
+                duration: 0.16,
+                ease: "power2.out",
+              },
+              delayShift,
+            )
+            .to(card, { y: 0, scale: 1, opacity: 1, duration: 0.66 - delayShift })
+            .to(card, {
+              y: -30,
+              scale: 0.97,
+              opacity: 0.35,
+              duration: 0.18,
+              ease: "power2.in",
+            });
+        });
       }
     }, pageRef);
 
-    return () => ctx.revert();
+    const raf = requestAnimationFrame(() => ScrollTrigger.refresh());
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ctx.revert();
+    };
   }, [dangTai, collectionItems.length]);
 
   function handleTiltMove(e, maxDeg) {
@@ -434,9 +378,14 @@ function HomePage() {
     });
   }
 
-  function handleQuickAdd(item) {
+  function handleQuickAdd(item, sourceEl = null) {
     if (!item) return;
     if (item.isFallback || !item.slug) {
+      triggerFlyToCart({
+        imageUrl: layAnh2DChinh(item),
+        sourceEl,
+        label: item.ten,
+      });
       setAddedIds((prev) => ({ ...prev, [item.id || item.ten]: true }));
       setToastMsg(`Đã thêm ${item.ten} vào giỏ`);
       return;
@@ -444,19 +393,9 @@ function HomePage() {
     setModalProduct(item);
   }
 
-  function handleClaimOffer() {
-    const v = offerEmail.trim();
-    if (!/^\S+@\S+\.\S+$/.test(v)) {
-      setToastMsg("Email chưa đúng. Kiểm tra lại và thử lần nữa.");
-      return;
-    }
-    setClaimedCode("FS30NEW");
-    setToastMsg(`Mã giảm 30% (FS30NEW) đã gửi đến ${v}`);
-  }
-
   return (
     <div ref={pageRef} className="bg-[#FAFAF8] text-[#0A1A3C]">
-      {/* 1. HERO (Exact Fashion Store (2).html bottom-anchored layout) */}
+      {/* 1. HERO */}
       <header
         ref={heroRef}
         className="flex min-h-svh flex-col justify-end overflow-x-clip px-[4vw] pt-[92px] pb-[3.8vw]"
@@ -546,16 +485,19 @@ function HomePage() {
         </div>
       </div>
 
-      {/* 4. 3D INTERACTIVE RUNWAY STUDIO (Real .glb products + exact camera choreography) */}
+      {/* 4. 3D INTERACTIVE RUNWAY STUDIO */}
       <StudioRunway3D
         products={sanPhams3D}
         isLoadingProducts={dangTai3D}
-        onQuickAdd={(item) => handleQuickAdd(item)}
+        onQuickAdd={handleQuickAdd}
       />
 
-      {/* 5. BỘ SƯU TẬP (#shop) */}
-      <section id="shop" className="bg-[#FAFAF8] px-[4vw] pt-[4vw] pb-[9vw]">
-        <div className="mb-[5vw] flex flex-wrap items-end justify-between gap-5">
+      {/* 5. BỘ SƯU TẬP (#shop) with Smooth First/Last Scrubbed Motion */}
+      <section id="shop" className="bg-[#FAFAF8] px-[4vw] pt-[5vw] pb-[9vw]">
+        <div
+          ref={shopHeaderRef}
+          className="mb-[5vw] flex flex-wrap items-end justify-between gap-5 will-change-transform"
+        >
           <h2
             ref={shopHeadingRef}
             className="font-display mb-[3vw] uppercase leading-[0.9] text-[#0A1A3C]"
@@ -611,7 +553,7 @@ function HomePage() {
               return (
                 <article
                   key={item.id || idx}
-                  className={`fs-shop-card group ${
+                  className={`fs-shop-card group will-change-transform ${
                     idx % 2 === 1 ? "md:mt-10" : ""
                   }`}
                 >
@@ -656,7 +598,7 @@ function HomePage() {
                     <button
                       type="button"
                       data-magnetic="true"
-                      onClick={() => handleQuickAdd(item)}
+                      onClick={(e) => handleQuickAdd(item, e.currentTarget)}
                       className={`rounded-pill px-4.5 py-2.5 text-sm font-medium text-white transition-colors ${
                         isAdded
                           ? "bg-[#FF5B1A]"
@@ -671,90 +613,6 @@ function HomePage() {
             })}
           </div>
         )}
-      </section>
-
-      {/* 6. OFFER DARK MODE + GLASS (Left -30% + Right overlapping card) */}
-      <section
-        id="offer"
-        ref={offerRef}
-        className="relative grid min-h-svh content-center overflow-hidden bg-[#060F26] px-[4vw] py-[9vw] text-white"
-      >
-        <div
-          ref={blob1Ref}
-          aria-hidden="true"
-          className="pointer-events-none absolute top-[6vw] -left-[8vw] aspect-square w-[48vw] rounded-full bg-[#FF5B1A] opacity-50 blur-[90px]"
-        />
-        <div
-          ref={blob2Ref}
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-[12vw] -bottom-[6vw] aspect-square w-[56vw] rounded-full bg-[#2E54B8] opacity-60 blur-[90px]"
-        />
-
-        <h2
-          ref={offerHeadingRef}
-          className="font-display relative leading-[0.8] text-[#FF5B1A] select-none"
-          style={{
-            fontSize: "clamp(5.6rem, min(38vw, 44svh), 44vw)",
-            textShadow: "0 0 60px rgba(255, 91, 26, 0.4)",
-          }}
-        >
-          -30%
-        </h2>
-
-        <div
-          ref={offerCardRef}
-          onPointerMove={(e) => handleTiltMove(e, 10)}
-          onPointerLeave={handleTiltLeave}
-          className="relative -mt-[8vw] ml-auto w-[min(100%,460px)] rounded-[22px] border border-white/38 bg-white/16 p-7 backdrop-blur-[18px] backdrop-saturate-150 sm:-mt-[10vw]"
-        >
-          <h3 className="font-display mb-2 text-[32px] leading-[1.1] tracking-[0.02em] uppercase">
-            Giảm 30% đơn đầu tiên
-          </h3>
-          <p className="mb-4.5 text-[15px] opacity-85">
-            Nhập email để nhận mã. Mã có hiệu lực 7 ngày.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <label htmlFor="offer-email" className="sr-only">
-              Email
-            </label>
-            <input
-              id="offer-email"
-              type="email"
-              value={offerEmail}
-              onChange={(e) => setOfferEmail(e.target.value)}
-              placeholder="email@cuaban.com"
-              className="min-w-0 flex-[1_1_180px] rounded-pill border border-white/40 bg-white/10 px-4.5 py-3.5 text-white placeholder:text-white/65 focus:border-[#FF5B1A] focus:outline-none"
-            />
-            <button
-              type="button"
-              data-magnetic="true"
-              onClick={handleClaimOffer}
-              className="fs-pill-cta rounded-pill bg-[#FF5B1A] px-[26px] py-[14px] font-bold text-white"
-            >
-              Nhận mã
-            </button>
-          </div>
-          {claimedCode && (
-            <p className="mt-3 font-mono text-xs font-bold tracking-wider text-[#FF5B1A]">
-              MÃ ƯU ĐÃI: {claimedCode} · HIỆU LỰC 7 NGÀY
-            </p>
-          )}
-        </div>
-
-        <div ref={perksRef} className="relative mt-7 flex flex-wrap gap-3">
-          {[
-            "Miễn phí ship từ 500.000₫",
-            "Đổi trả trong 30 ngày",
-            "Thanh toán khi nhận hàng",
-          ].map((perk) => (
-            <span
-              key={perk}
-              className="rounded-pill border border-white/38 bg-white/16 px-4.5 py-2.5 text-sm backdrop-blur-[18px] backdrop-saturate-150"
-            >
-              {perk}
-            </span>
-          ))}
-        </div>
       </section>
 
       <AddToCartModal

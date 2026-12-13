@@ -2,9 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { SHOWCASE_FALLBACK_ITEMS } from "../../data/showcaseCatalog";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
+import {
+  createRadialFloorTexture,
+  createStudioEnvironment,
+  tuneStudioGarmentMaterials,
+} from "../../utils/studioLighting3D";
 
 const TEXTURE_KEYS = [
   "map",
@@ -47,23 +51,6 @@ function disposeObjectTree(root) {
       }
     }
   });
-}
-
-function makeRadialTexture(colorZero) {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
-  const g = c.getContext("2d");
-  if (g) {
-    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-    r.addColorStop(0, colorZero);
-    r.addColorStop(1, "rgba(0,0,0,0)");
-    g.fillStyle = r;
-    g.fillRect(0, 0, 256, 256);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
 }
 
 function getBackdropKeyword(item, idx) {
@@ -202,8 +189,8 @@ export default function StudioRunway3D({
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.setClearColor(0xffffff, 0);
@@ -223,18 +210,14 @@ export default function StudioRunway3D({
 
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
 
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    const envTarget = pmrem.fromScene(roomEnv, 0.04);
+    const envTarget = createStudioEnvironment(renderer);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.5;
-    roomEnv.dispose();
-    pmrem.dispose();
+    scene.environmentIntensity = 1;
 
     const rig = new THREE.Group();
     scene.add(rig);
 
-    const key = new THREE.DirectionalLight(0xffffff, 1.35);
+    const key = new THREE.DirectionalLight(0xffffff, 2.4);
     key.position.set(3, 5.5, 4.5);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -249,14 +232,14 @@ export default function StudioRunway3D({
     key.shadow.normalBias = 0.02;
     key.shadow.radius = 5;
 
-    const rim = new THREE.DirectionalLight(0xff5b1a, 0.55);
+    const rim = new THREE.DirectionalLight(0xff5b1a, 2.6);
     rim.position.set(-4, 3, -4);
 
-    const fill = new THREE.DirectionalLight(0xffffff, 0.48);
+    const fill = new THREE.DirectionalLight(0x6f8fe8, 0.9);
     fill.position.set(4.5, 1.5, -3);
 
     rig.add(key, key.target, rim, rim.target, fill, fill.target);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c4dd, 0.68));
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c4dd, 0.55));
 
     const floorGeo = new THREE.PlaneGeometry(60, 60);
     const floorMat = new THREE.ShadowMaterial({ opacity: 0.24 });
@@ -265,8 +248,8 @@ export default function StudioRunway3D({
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const tGlow = makeRadialTexture("rgba(255,91,26,0.34)");
-    const tBlob = makeRadialTexture("rgba(10,26,60,0.38)");
+    const tGlow = createRadialFloorTexture("rgba(255,91,26,0.34)");
+    const tBlob = createRadialFloorTexture("rgba(10,26,60,0.38)");
 
     const modelsGroup = new THREE.Group();
     scene.add(modelsGroup);
@@ -408,7 +391,7 @@ export default function StudioRunway3D({
           animState.rafId = requestAnimationFrame(loop);
         }
       },
-      { rootMargin: "100% 0px" },
+      { rootMargin: "15% 0px" },
     );
     observer.observe(sec);
 
@@ -490,17 +473,7 @@ export default function StudioRunway3D({
             const sz = bx.getSize(new THREE.Vector3());
             const ct = bx.getCenter(new THREE.Vector3());
             o.position.set(-ct.x, -bx.min.y, -ct.z);
-            o.traverse((n) => {
-              if (!n.isMesh) return;
-              n.castShadow = true;
-              const mats = Array.isArray(n.material) ? n.material : [n.material];
-              for (const m of mats) {
-                if (!m) continue;
-                m.side = THREE.DoubleSide;
-                if (m.map) m.map.anisotropy = 8;
-                m.needsUpdate = true;
-              }
-            });
+            tuneStudioGarmentMaterials(o, 8);
 
             const gp = new THREE.Group();
             gp.add(o);
@@ -691,7 +664,7 @@ export default function StudioRunway3D({
                 <button
                   type="button"
                   data-magnetic="true"
-                  onClick={() => onQuickAdd(currentItem)}
+                  onClick={(e) => onQuickAdd(currentItem, e.currentTarget)}
                   className="rounded-pill bg-[#FF5B1A] px-4.5 py-2.5 text-sm font-bold text-white transition-transform hover:-translate-y-0.5"
                 >
                   Thêm vào giỏ

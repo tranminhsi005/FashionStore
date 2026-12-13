@@ -108,9 +108,10 @@ function Header() {
 
           <Link
             to="/gio-hang"
+            data-cart-target="true"
             aria-label={`Giỏ hàng, ${tongSoLuong} sản phẩm`}
             title="Giỏ hàng"
-            className="fs-tactile inline-flex h-9 items-center justify-center gap-2 rounded-pill bg-[#0A1A3C] px-3.5 text-xs font-semibold text-[#FAFAF8] shadow-subtle hover:bg-[#FF5B1A]"
+            className="fs-tactile relative inline-flex h-9 items-center justify-center gap-2 rounded-pill bg-[#0A1A3C] px-3.5 text-xs font-semibold text-[#FAFAF8] shadow-subtle hover:bg-[#FF5B1A]"
           >
             <ShoppingBag size={14} strokeWidth={2} aria-hidden="true" />
             <span className="hidden sm:inline">Giỏ</span>

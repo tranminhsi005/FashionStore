@@ -4,7 +4,6 @@ const navigationItems = [
   { label: "Phối đồ", to: "/#story", hashId: "story", isAnchor: true },
   { label: "Thử đồ 3D", to: "/#studio", hashId: "studio", isAnchor: true },
   { label: "Bộ sưu tập", to: "/san-pham" },
-  { label: "Ưu đãi", to: "/#offer", hashId: "offer", isAnchor: true },
 ];
 
 function Navigation({ mobile = false, onNavigate }) {

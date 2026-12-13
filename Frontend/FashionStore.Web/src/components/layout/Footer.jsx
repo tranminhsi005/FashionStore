@@ -11,10 +11,12 @@ function Footer() {
   const location = useLocation();
   const footerRef = useRef(null);
   const wordmarkRef = useRef(null);
+  const metaRef = useRef(null);
 
   useEffect(() => {
     const wordmark = wordmarkRef.current;
     const footer = footerRef.current;
+    const meta = metaRef.current;
     if (!wordmark || !footer) return undefined;
 
     const rm =
@@ -27,20 +29,30 @@ function Footer() {
     }
 
     const ctx = gsap.context(() => {
-      gsap.fromTo(
-        wordmark,
-        { backgroundSize: "0% 100%" },
-        {
-          backgroundSize: "100% 100%",
-          ease: "none",
-          scrollTrigger: {
-            trigger: footer,
-            start: "top 85%",
-            end: "bottom bottom",
-            scrub: true,
-          },
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: footer,
+          start: "top 96%",
+          end: "bottom bottom",
+          scrub: 0.35,
         },
+      });
+
+      tl.fromTo(
+        wordmark,
+        { y: 36, opacity: 0.25, backgroundSize: "0% 100%" },
+        { y: 0, opacity: 1, backgroundSize: "100% 100%", ease: "none" },
+        0,
       );
+
+      if (meta) {
+        tl.fromTo(
+          meta,
+          { y: 22, opacity: 0 },
+          { y: 0, opacity: 1, ease: "none" },
+          0.15,
+        );
+      }
     }, footerRef);
 
     return () => ctx.revert();
@@ -49,17 +61,20 @@ function Footer() {
   return (
     <footer
       ref={footerRef}
-      className="relative z-20 bg-[#FAFAF8] px-[4vw] pt-[6vw] pb-[4vw] text-[#0A1A3C]"
+      className="relative z-20 overflow-hidden bg-[#FAFAF8] px-[4vw] pt-[6vw] pb-[4vw] text-[#0A1A3C]"
     >
       <div
         ref={wordmarkRef}
-        className="fs-footer-wordmark font-display uppercase leading-[0.95] whitespace-nowrap select-none"
+        className="fs-footer-wordmark font-display uppercase leading-[0.95] whitespace-nowrap will-change-transform select-none"
         style={{ fontSize: "15.4vw" }}
       >
         Fashion Store
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 text-sm opacity-80">
+      <div
+        ref={metaRef}
+        className="mt-5 flex flex-wrap items-center justify-between gap-4 text-sm opacity-80 will-change-transform"
+      >
         <span>Hotline 1900 0000</span>
         <div className="flex flex-wrap items-center gap-5">
           <Link to="/san-pham" className="hover:text-[#FF5B1A]">

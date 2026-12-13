@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ImageOff, Minus, Plus, ShoppingBag } from "lucide-react";
 import Modal from "../common/Modal";
@@ -13,6 +13,7 @@ import { layGioHang, themVaoGioHang } from "../../services/cartService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layThongBaoLoi } from "../../utils/apiError";
 import { layAnh2DChinh } from "../../utils/mediaType";
+import { triggerFlyToCart } from "../../utils/flyToCart";
 
 function tinhBienTheMacDinh(sanPham, preferKichCoId, preferMauSacId) {
   const bienThes = sanPham?.bienThes || [];
@@ -57,6 +58,7 @@ function AddToCartModalBody({
   const location = useLocation();
   const { daDangNhap, coVaiTro } = useAuth();
   const { gioHang, capNhatGioHang } = useCart();
+  const thumbRef = useRef(null);
 
   const [sanPham, setSanPham] = useState(sanPhamData || null);
   const [dangTai, setDangTai] = useState(!sanPhamData);
@@ -250,8 +252,14 @@ function AddToCartModalBody({
     setThongBaoTam("");
 
     try {
+      const sourceRect = thumbRef.current?.getBoundingClientRect() || null;
       const gioHangMoi = await themVaoGioHang(bienTheDangChon.id, soLuongGui);
       capNhatGioHang(gioHangMoi);
+      triggerFlyToCart({
+        imageUrl: anhChinh,
+        sourceRect,
+        label: sanPham?.ten,
+      });
       onSuccess?.(gioHangMoi);
       onClose();
     } catch (error) {
@@ -306,7 +314,10 @@ function AddToCartModalBody({
       ) : (
         <>
           <div className="flex gap-4 rounded-2xl border border-line bg-surface-muted/70 p-3.5">
-            <div className="h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-line bg-surface">
+            <div
+              ref={thumbRef}
+              className="h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-line bg-surface"
+            >
               {anhChinh ? (
                 <img
                   src={anhChinh}
