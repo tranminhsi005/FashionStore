@@ -12,6 +12,8 @@ function MainLayout() {
   const location = useLocation();
   const navigationType = useNavigationType();
   const isFirstRenderRef = useRef(true);
+  const progressBarRef = useRef(null);
+  const isHomePage = location.pathname === "/";
 
   useEffect(() => {
     if ("scrollRestoration" in window.history) {
@@ -35,6 +37,15 @@ function MainLayout() {
       resizeObserver: null,
     };
 
+    const updateProgressBar = () => {
+      const bar = progressBarRef.current;
+      if (!bar) return;
+      const docEl = document.documentElement;
+      const maxScroll = docEl.scrollHeight - window.innerHeight;
+      const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100)) : 0;
+      bar.style.width = `${pct}%`;
+    };
+
     const stopRestoring = () => {
       if (!restoreState.active) return;
       restoreState.active = false;
@@ -53,11 +64,14 @@ function MainLayout() {
     };
 
     const handleScroll = () => {
+      updateProgressBar();
       if (restoreState.active) return;
       saveScrollPosition(locationKey, routeKey, window.scrollY);
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", updateProgressBar, { passive: true });
+    updateProgressBar();
 
     const cancelOnUserInput = () => {
       stopRestoring();
@@ -77,6 +91,7 @@ function MainLayout() {
         const applyTargetScroll = () => {
           if (!restoreState.active) return;
           window.scrollTo({ top: targetY, left: 0, behavior: "instant" });
+          updateProgressBar();
         };
 
         applyTargetScroll();
@@ -123,12 +138,14 @@ function MainLayout() {
       isFirstRenderRef.current = false;
     } else if (window.scrollY > 0) {
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      updateProgressBar();
     }
 
     return () => {
       const leavingY = window.scrollY;
       stopRestoring();
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", updateProgressBar);
       window.removeEventListener("wheel", cancelOnUserInput);
       window.removeEventListener("touchstart", cancelOnUserInput);
       window.removeEventListener("pointerdown", cancelOnUserInput);
@@ -139,8 +156,9 @@ function MainLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
+      <div ref={progressBarRef} className="fs-progress-bar" aria-hidden="true" />
       <Header />
-      <main className="flex-1">
+      <main className={isHomePage ? "flex-1" : "flex-1 pt-20 sm:pt-22"}>
         <PageMotion />
       </main>
       <Footer />

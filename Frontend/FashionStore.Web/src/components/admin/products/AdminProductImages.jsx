@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from "react";
+﻿import { Suspense, useEffect, useState } from "react";
 import {
   Box,
   ImagePlus,
@@ -600,7 +600,7 @@ export default function AdminProductImages({ sanPhamId }) {
                       </span>
                     ) : (
                       anh.laAnhChinh && (
-                        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-pill bg-[#C94D14] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-subtle">
+                        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-pill bg-[#FF5B1A] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-subtle">
                           <Star size={11} fill="currentColor" aria-hidden="true" />
                           ẢNH CHÍNH
                         </span>

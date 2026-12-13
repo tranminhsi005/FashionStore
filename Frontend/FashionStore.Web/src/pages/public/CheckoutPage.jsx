@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   MapPin,
@@ -522,7 +522,7 @@ export default function CheckoutPage() {
                           : "Cần cập nhật số lượng"}
                       </span>
                     )}
-                    <p className="mt-1.5 font-mono text-sm font-bold text-[#C94D14] tabular-nums">
+                    <p className="mt-1.5 font-mono text-sm font-bold text-[#FF5B1A] tabular-nums">
                       {dinhDangTienVietNam(item.thanhTien)}
                     </p>
                   </div>

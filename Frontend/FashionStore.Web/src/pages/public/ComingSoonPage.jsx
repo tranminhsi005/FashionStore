@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
 import { ArrowLeft, Sparkles } from "lucide-react";
 
 function ComingSoonPage({
@@ -24,7 +24,7 @@ function ComingSoonPage({
 
         <Link
           to="/"
-          className="fs-tactile mt-8 inline-flex h-11 items-center gap-2 rounded-pill bg-[#C94D14] px-6 text-sm font-bold text-white shadow-glow-flame hover:bg-[#A63D0D]"
+          className="fs-tactile mt-8 inline-flex h-11 items-center gap-2 rounded-pill bg-[#FF5B1A] px-6 text-sm font-bold text-white shadow-glow-flame hover:bg-[#E0480C]"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           <span>Trở về trang chủ</span>

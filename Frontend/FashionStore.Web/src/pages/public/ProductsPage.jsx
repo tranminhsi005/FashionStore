@@ -525,8 +525,8 @@ export default function ProductsPage() {
                 aria-pressed={boLoc.danhMucId === ""}
                 onClick={() => capNhatBoLoc("danhMucId", "")}
                 className={`fs-tactile rounded-pill px-3.5 py-1.5 text-xs font-semibold ${boLoc.danhMucId === ""
-                    ? "bg-[#162A45] font-bold text-white shadow-subtle"
-                    : "border border-line-strong bg-surface text-ink-secondary hover:border-[#162A45] hover:text-[#162A45]"
+                    ? "bg-[#0A1A3C] font-bold text-[#FAFAF8] shadow-subtle"
+                    : "border border-line-strong bg-white/80 text-ink-secondary hover:border-[#0A1A3C] hover:text-[#0A1A3C]"
                   }`}
               >
                 Tất cả
@@ -542,8 +542,8 @@ export default function ProductsPage() {
                       capNhatBoLoc("danhMucId", active ? "" : dm.id)
                     }
                     className={`fs-tactile rounded-pill px-3.5 py-1.5 text-xs font-semibold ${active
-                      ? "bg-[#162A45] font-bold text-white shadow-subtle"
-                      : "border border-line-strong bg-surface text-ink-secondary hover:border-[#162A45] hover:text-[#162A45]"
+                      ? "bg-[#0A1A3C] font-bold text-[#FAFAF8] shadow-subtle"
+                      : "border border-line-strong bg-white/80 text-ink-secondary hover:border-[#0A1A3C] hover:text-[#0A1A3C]"
                       }`}
                   >
                     {dm.ten}
@@ -586,7 +586,7 @@ export default function ProductsPage() {
           {/* PRODUCT LIST */}
           <section aria-label="Danh sách sản phẩm">
             {/* TOOLBAR */}
-            <div className="bento-card mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+            <div className="fs-glass mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card px-4 py-3.5 sm:px-5">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
@@ -596,7 +596,7 @@ export default function ProductsPage() {
                   <SlidersHorizontal size={14} aria-hidden="true" />
                   <span>Bộ lọc</span>
                   {soBoLocDangBat > 0 && (
-                    <span className="rounded-pill bg-[#C94D14] px-1.5 py-0.5 font-mono text-[10px] text-white">
+                    <span className="rounded-pill bg-[#FF5B1A] px-1.5 py-0.5 font-mono text-[10px] text-white">
                       {soBoLocDangBat}
                     </span>
                   )}
@@ -614,8 +614,8 @@ export default function ProductsPage() {
                   aria-pressed={chiCo3D}
                   onClick={toggleChiCo3D}
                   className={`fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border px-3.5 text-xs font-bold ${chiCo3D
-                    ? "border-[#C94D14] bg-[#C94D14] text-white shadow-subtle"
-                    : "border-line-strong bg-surface text-ink-secondary hover:border-[#C94D14] hover:text-[#C94D14]"
+                    ? "border-[#FF5B1A] bg-[#FF5B1A] text-[#FAFAF8] shadow-subtle"
+                    : "border-line-strong bg-white/85 text-ink-secondary hover:border-[#FF5B1A] hover:text-[#FF5B1A]"
                     }`}
                 >
                   <Box size={13} aria-hidden="true" />
@@ -633,8 +633,8 @@ export default function ProductsPage() {
                     aria-pressed={cheDoHienThi === "grid"}
                     onClick={() => setCheDoHienThi("grid")}
                     className={`fs-tactile inline-flex h-7.5 items-center gap-1.5 rounded-pill px-3 text-xs font-bold ${cheDoHienThi === "grid"
-                      ? "bg-[#162A45] text-white shadow-subtle"
-                      : "text-ink-secondary hover:text-[#162A45]"
+                      ? "bg-[#0A1A3C] text-[#FAFAF8] shadow-subtle"
+                      : "text-ink-secondary hover:text-[#0A1A3C]"
                       }`}
                   >
                     <LayoutGrid size={13} aria-hidden="true" />
@@ -645,8 +645,8 @@ export default function ProductsPage() {
                     aria-pressed={cheDoHienThi === "3d"}
                     onClick={() => setCheDoHienThi("3d")}
                     className={`fs-tactile inline-flex h-7.5 items-center gap-1.5 rounded-pill px-3 text-xs font-bold ${cheDoHienThi === "3d"
-                      ? "bg-[#162A45] text-white shadow-subtle"
-                      : "text-ink-secondary hover:text-[#162A45]"
+                      ? "bg-[#0A1A3C] text-[#FAFAF8] shadow-subtle"
+                      : "text-ink-secondary hover:text-[#0A1A3C]"
                       }`}
                   >
                     <Box size={13} aria-hidden="true" />

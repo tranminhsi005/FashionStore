@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -292,7 +292,7 @@ export default function CartPage() {
             action={
               <Link
                 to="/san-pham"
-                className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-[#C94D14] px-6 text-sm font-bold text-white shadow-glow-flame hover:bg-[#A63D0D]"
+                className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-[#FF5B1A] px-6 text-sm font-bold text-white shadow-glow-flame hover:bg-[#E0480C]"
               >
                 <span>Khám phá sản phẩm</span>
                 <ArrowRight size={15} aria-hidden="true" />
@@ -478,7 +478,7 @@ export default function CartPage() {
 
                       {/* SUBTOTAL */}
                       <div className="hidden text-right sm:block">
-                        <p className="font-mono text-sm font-bold text-[#C94D14] tabular-nums">
+                        <p className="font-mono text-sm font-bold text-[#FF5B1A] tabular-nums">
                           {dinhDangTienVietNam(item.thanhTien)}
                         </p>
                         {item.giaNiemYet && item.giaNiemYet > item.giaBan && (

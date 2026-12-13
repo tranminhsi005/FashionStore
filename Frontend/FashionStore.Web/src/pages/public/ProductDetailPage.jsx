@@ -262,7 +262,7 @@ export default function ProductDetailPage() {
             <button
               type="button"
               onClick={xuLyQuayLai}
-              className="fs-tactile inline-flex h-9 items-center gap-2 rounded-pill border border-[#162A45]/25 bg-[#FCFCF2] px-4 text-xs font-bold text-[#162A45] shadow-subtle hover:border-[#C94D14] hover:bg-[#C94D14] hover:text-white"
+              className="fs-tactile inline-flex h-9 items-center gap-2 rounded-pill border border-[#0A1A3C]/22 bg-white px-4 text-xs font-bold text-[#0A1A3C] shadow-subtle hover:border-[#FF5B1A] hover:bg-[#FF5B1A] hover:text-[#FAFAF8]"
             >
               <ArrowLeft size={14} aria-hidden="true" />
               <span>Quay lại</span>
@@ -305,14 +305,14 @@ export default function ProductDetailPage() {
             <button
               type="button"
               onClick={xuLyQuayLai}
-              className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill border border-[#162A45]/25 bg-[#FCFCF2] px-6 text-sm font-bold text-[#162A45] shadow-subtle hover:border-[#C94D14] hover:bg-[#C94D14] hover:text-white"
+              className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill border border-[#0A1A3C]/22 bg-white px-6 text-sm font-bold text-[#0A1A3C] shadow-subtle hover:border-[#FF5B1A] hover:bg-[#FF5B1A] hover:text-[#FAFAF8]"
             >
               <ArrowLeft size={15} aria-hidden="true" />
               <span>Quay lại</span>
             </button>
             <Link
               to="/san-pham"
-              className="fs-tactile inline-flex h-11 items-center rounded-pill bg-[#C94D14] px-6 text-sm font-bold text-white hover:bg-[#A63D0D]"
+              className="fs-tactile inline-flex h-11 items-center rounded-pill bg-[#FF5B1A] px-6 text-sm font-bold text-[#FAFAF8] hover:bg-[#E0480C]"
             >
               Quay lại cửa hàng
             </Link>
@@ -350,7 +350,7 @@ export default function ProductDetailPage() {
             type="button"
             onClick={xuLyQuayLai}
             aria-label="Quay lại trang trước"
-            className="fs-tactile inline-flex h-9.5 items-center gap-2 rounded-pill border border-[#162A45]/25 bg-[#FCFCF2] px-4 text-xs font-bold text-[#162A45] shadow-subtle hover:border-[#C94D14] hover:bg-[#C94D14] hover:text-white"
+            className="fs-tactile inline-flex h-9.5 items-center gap-2 rounded-pill border border-[#0A1A3C]/22 bg-white px-4 text-xs font-bold text-[#0A1A3C] shadow-subtle hover:border-[#FF5B1A] hover:bg-[#FF5B1A] hover:text-[#FAFAF8]"
           >
             <ArrowLeft size={14} aria-hidden="true" />
             <span>Quay lại</span>
@@ -381,7 +381,7 @@ export default function ProductDetailPage() {
                 <div
                   role="group"
                   aria-label="Chế độ xem sản phẩm"
-                  className="absolute top-4 right-4 z-20 inline-flex items-center gap-1 rounded-pill border border-line bg-[#FCFCF2]/72 p-1 shadow-subtle backdrop-blur-md"
+                  className="fs-glass absolute top-4 right-4 z-20 inline-flex items-center gap-1 rounded-pill p-1"
                 >
                   <button
                     type="button"
@@ -414,7 +414,7 @@ export default function ProductDetailPage() {
               )}
 
               {dangXem3D ? (
-                <div className="relative aspect-[4/5] overflow-hidden rounded-bento border border-line bg-surface-muted shadow-bento">
+                <div className="fs-arch fs-arch-ring relative aspect-[4/5] overflow-hidden bg-surface-muted shadow-bento">
                   <ChunkErrorBoundary compact>
                     <Suspense
                       fallback={
@@ -440,8 +440,8 @@ export default function ProductDetailPage() {
                   </ChunkErrorBoundary>
                 </div>
               ) : (
-                <Tilt3DCard maxTilt={4} glare={false} className="rounded-bento">
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-bento border border-line bg-surface-muted shadow-bento">
+                <Tilt3DCard maxTilt={4} glare={false} className="fs-arch">
+                  <div className="fs-arch fs-arch-ring relative aspect-[4/5] overflow-hidden bg-surface-muted shadow-bento">
                     {anhChinhHienThi ? (
                       <img
                         src={anhChinhHienThi}
@@ -558,7 +558,7 @@ export default function ProductDetailPage() {
                   <StatusBadge label="Có 3D" tone="cobalt" showDot={false} />
                 )}
                 {sanPhamHienThi.noiBat && (
-                  <span className="inline-flex items-center gap-1 rounded-pill bg-[#C94D14] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
+                  <span className="inline-flex items-center gap-1 rounded-pill bg-[#FF5B1A] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
                     <Sparkles size={10} aria-hidden="true" />
                     HOT DROP
                   </span>
@@ -582,7 +582,7 @@ export default function ProductDetailPage() {
             {/* PRICE */}
             <div className="mt-5 flex flex-wrap items-baseline justify-between gap-3 border-y border-line py-5">
               <div className="flex flex-wrap items-baseline gap-3">
-                <p className="font-mono text-2xl font-bold text-[#C94D14] tabular-nums sm:text-3xl">
+                <p className="font-mono text-2xl font-bold text-[#FF5B1A] tabular-nums sm:text-3xl">
                   {hienThiGia}
                 </p>
                 {bienTheDangChon?.giaNiemYet &&

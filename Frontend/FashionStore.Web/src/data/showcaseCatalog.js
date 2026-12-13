@@ -1,4 +1,4 @@
-const GLB_URLS = {
+﻿const GLB_URLS = {
   setNau: new URL("../assets/glb/set-nau.glb", import.meta.url).href,
   giayPuma: new URL("../assets/glb/giay-puma.glb", import.meta.url).href,
   aoTayDai: new URL(
@@ -50,8 +50,8 @@ export const SHOWCASE_FALLBACK_ITEMS = [
     conHang: true,
     noiBat: true,
     isFallback: true,
-    hangerColor: "#162A45",
-    accentTone: "#C94D14",
+    hangerColor: "#0A1A3C",
+    accentTone: "#FF5B1A",
     sizes: ["S", "M", "L", "XL"],
     lookTag: "LOOK 01 // ARCHITECTURAL",
     lookPieces: [
@@ -74,8 +74,8 @@ export const SHOWCASE_FALLBACK_ITEMS = [
     conHang: true,
     noiBat: true,
     isFallback: true,
-    hangerColor: "#C94D14",
-    accentTone: "#162A45",
+    hangerColor: "#FF5B1A",
+    accentTone: "#0A1A3C",
     sizes: ["39", "40", "41", "42"],
     lookTag: "LOOK 02 // STREET MOTION",
     lookPieces: [
@@ -99,7 +99,7 @@ export const SHOWCASE_FALLBACK_ITEMS = [
     noiBat: false,
     isFallback: true,
     hangerColor: "#262626",
-    accentTone: "#F47C2C",
+    accentTone: "#FF5B1A",
     sizes: ["S", "M", "L", "XL"],
     lookTag: "LOOK 03 // LAYERED PREP",
     lookPieces: [
@@ -122,8 +122,8 @@ export const SHOWCASE_FALLBACK_ITEMS = [
     conHang: true,
     noiBat: true,
     isFallback: true,
-    hangerColor: "#162A45",
-    accentTone: "#C94D14",
+    hangerColor: "#0A1A3C",
+    accentTone: "#FF5B1A",
     sizes: ["S", "M", "L"],
     lookTag: "LOOK 04 // CONTRAST DRAPE",
     lookPieces: [
@@ -146,8 +146,8 @@ export const SHOWCASE_FALLBACK_ITEMS = [
     conHang: true,
     noiBat: false,
     isFallback: true,
-    hangerColor: "#0F2036",
-    accentTone: "#F47C2C",
+    hangerColor: "#060F26",
+    accentTone: "#FF5B1A",
     sizes: ["S", "M", "L", "XL"],
     lookTag: "LOOK 05 // DAILY CORE",
     lookPieces: [
@@ -170,8 +170,8 @@ export const SHOWCASE_FALLBACK_ITEMS = [
     conHang: true,
     noiBat: false,
     isFallback: true,
-    hangerColor: "#A63D0D",
-    accentTone: "#162A45",
+    hangerColor: "#E0480C",
+    accentTone: "#0A1A3C",
     sizes: ["36", "37", "38", "39"],
     lookTag: "LOOK 06 // SCULPTURAL FINISH",
     lookPieces: [

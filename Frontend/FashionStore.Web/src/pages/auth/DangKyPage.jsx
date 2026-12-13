@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -171,7 +171,7 @@ export default function DangKyPage() {
             <div className="bento-dark relative flex h-full flex-col justify-between overflow-hidden p-9">
               <div
                 aria-hidden="true"
-                className="fs-spin-slow-reverse pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full border border-dashed border-[#F47C2C]/30"
+                className="fs-spin-slow-reverse pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full border border-dashed border-[#FF5B1A]/30"
               />
               <div>
                 <Link
@@ -183,14 +183,14 @@ export default function DangKyPage() {
                 </Link>
 
                 <div className="mt-10">
-                  <span className="inline-flex items-center gap-1.5 rounded-pill bg-[#C94D14] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
+                  <span className="inline-flex items-center gap-1.5 rounded-pill bg-[#FF5B1A] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
                     <Box size={12} aria-hidden="true" />
                     <span>GMAIL VERIFIED PASS</span>
                   </span>
                   <h2 className="mt-5 font-display text-4xl font-bold leading-[1.08] tracking-tight text-white">
                     Gia nhập cộng đồng
                     <br />
-                    <span className="text-[#F47C2C]">FashionStore.</span>
+                    <span className="text-[#FF5B1A]">FashionStore.</span>
                   </h2>
                   <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/75">
                     Xác thực Gmail qua mã OTP giúp bảo vệ tài khoản và đảm bảo
@@ -199,9 +199,9 @@ export default function DangKyPage() {
                 </div>
               </div>
 
-              <div className="relative z-10 flex items-center justify-between border-t border-[#F6F7DF]/20 pt-5 font-mono text-xs text-[#F6F7DF]/75">
+              <div className="relative z-10 flex items-center justify-between border-t border-[#FAFAF8]/20 pt-5 font-mono text-xs text-[#FAFAF8]/75">
                 <span>NEW MEMBER PASS</span>
-                <span className="inline-flex items-center gap-1 text-[#F47C2C]">
+                <span className="inline-flex items-center gap-1 text-[#FF5B1A]">
                   <Sparkles size={12} aria-hidden="true" />
                   OTP PROTECTED
                 </span>
@@ -220,13 +220,13 @@ export default function DangKyPage() {
             >
               <span
                 aria-hidden="true"
-                className="relative grid h-9 w-9 place-items-center rounded-full bg-[#162A45] font-display text-sm font-bold text-[#F6F7DF]"
+                className="relative grid h-9 w-9 place-items-center rounded-full bg-[#0A1A3C] font-display text-sm font-bold text-[#FAFAF8]"
               >
                 FS
-                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#FDFEF7] bg-[#C94D14]" />
+                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#FAFAF8] bg-[#FF5B1A]" />
               </span>
               <span className="font-display text-lg font-bold tracking-tight text-ink-strong">
-                FASHION<span className="text-[#C94D14]">STORE</span>
+                FASHION<span className="text-[#FF5B1A]">STORE</span>
               </span>
             </Link>
 
@@ -243,7 +243,7 @@ export default function DangKyPage() {
               <p className="eyebrow">
                 {buoc === "form" ? "BƯỚC 1 / 2 · THÔNG TIN" : "BƯỚC 2 / 2 · XÁC THỰC OTP"}
               </p>
-              <span className="rounded-pill bg-[#162A45]/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#162A45]">
+              <span className="rounded-pill bg-[#0A1A3C]/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0A1A3C]">
                 Gmail OTP
               </span>
             </div>
@@ -386,9 +386,9 @@ export default function DangKyPage() {
             </form>
           ) : (
             <form onSubmit={xuLyXacNhanVaDangKy} className="mt-5 space-y-5">
-              <div className="rounded-xl border border-[#162A45]/15 bg-[#FCFCF2] p-4 text-xs text-ink-secondary">
+              <div className="rounded-xl border border-[#0A1A3C]/15 bg-[#FAFAF8] p-4 text-xs text-ink-secondary">
                 <p className="font-semibold text-ink">
-                  Gmail nhận mã: <span className="font-mono text-[#C94D14]">{email}</span>
+                  Gmail nhận mã: <span className="font-mono text-[#FF5B1A]">{email}</span>
                 </p>
                 <p className="mt-1 text-muted">
                   Mã OTP gồm 6 chữ số có hiệu lực trong 5 phút. Kiểm tra cả thư mục Spam / Quảng cáo nếu chưa thấy trong Hộp thư đến.
@@ -417,7 +417,7 @@ export default function DangKyPage() {
                   }
                   placeholder="000000"
                   required
-                  className="field-control text-center font-mono text-2xl font-bold tracking-[0.45em] text-[#162A45]"
+                  className="field-control text-center font-mono text-2xl font-bold tracking-[0.45em] text-[#0A1A3C]"
                 />
               </div>
 
@@ -429,7 +429,7 @@ export default function DangKyPage() {
                     setLoi("");
                     setThongBao("");
                   }}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#162A45] hover:text-[#C94D14]"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#0A1A3C] hover:text-[#FF5B1A]"
                 >
                   <ArrowLeft size={14} aria-hidden="true" />
                   <span>Sửa thông tin đăng ký</span>
@@ -439,7 +439,7 @@ export default function DangKyPage() {
                   type="button"
                   onClick={xuLyGuiLaiOtp}
                   disabled={demNguocGiay > 0 || dangGuiLaiOtp}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#C94D14] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#FF5B1A] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RefreshCw
                     size={13}

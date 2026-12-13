@@ -7,7 +7,7 @@
       name="description"
       content="FashionStore — Thời trang đương đại, phom dáng chuẩn mực, chất liệu tuyển chọn và trải nghiệm mua sắm trực quan."
     />
-    <meta name="theme-color" content="#FCFCF2" />
+    <meta name="theme-color" content="#FAFAF8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -17,7 +17,7 @@
 
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
       media="print"
       onload="this.media='all'"
       fetchpriority="low"
@@ -25,7 +25,7 @@
     <noscript>
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
       />
     </noscript>
 
@@ -131,41 +131,38 @@
   <body>
     <div id="root">
       <div class="flex min-h-screen flex-col bg-paper text-ink">
-        <header class="sticky top-0 z-50">
-          <div class="container-shell pt-3 pb-2">
-            <div class="fs-glass-pill flex h-16 items-center justify-between gap-4 rounded-pill px-4 sm:px-6">
-              <a href="/" title="FashionStore - Trang chủ" class="inline-flex items-center gap-2.5 whitespace-nowrap">
-                <span aria-hidden="true" class="grid h-9 w-9 place-items-center rounded-full bg-[#162A45] font-display text-base font-bold text-[#FCFCF2]">FS</span>
-                <span class="font-display text-lg font-bold tracking-tight text-ink-strong sm:text-xl">FASHION<span class="text-[#C94D14]">STORE</span></span>
+        <header class="fixed top-3.5 left-1/2 z-50 w-[min(94vw,860px)] -translate-x-1/2">
+          <div class="fs-glass-pill flex h-14 items-center justify-between gap-4 rounded-pill px-5">
+            <a href="/" title="FashionStore - Trang chủ" class="inline-flex items-center gap-2 whitespace-nowrap font-display text-lg uppercase tracking-wider text-[#0A1A3C]">
+              FASHION STORE
+            </a>
+            <nav aria-label="Điều hướng chính" class="hidden md:flex items-center gap-6 text-[13px] font-medium text-[#0A1A3C]">
+              <a href="/#story">Phối đồ</a>
+              <a href="/#studio">Thử đồ 3D</a>
+              <a href="/san-pham">Bộ sưu tập</a>
+              <a href="/#offer">Ưu đãi</a>
+            </nav>
+            <div class="flex items-center gap-2">
+              <a href="/san-pham" class="inline-flex items-center gap-2 rounded-pill bg-[#0A1A3C] px-4 py-2 text-[13px] font-semibold text-[#FAFAF8]">
+                <span>Khám phá</span>
               </a>
-              <nav aria-label="Điều hướng chính" class="hidden md:flex items-center gap-1.5">
-                <a href="/" class="rounded-pill bg-[#162A45] px-4 py-1.5 text-sm font-semibold text-white">Trang chủ</a>
-                <a href="/san-pham" class="rounded-pill px-4 py-1.5 text-sm font-medium text-ink-secondary">Sản phẩm</a>
-                <a href="/#about" class="rounded-pill px-4 py-1.5 text-sm font-medium text-ink-secondary">Về thương hiệu</a>
-              </nav>
-              <div class="flex items-center gap-1.5">
-                <a href="/san-pham" class="inline-flex h-10 items-center rounded-pill bg-[#C94D14] px-4 text-xs font-semibold text-white">Khám phá ngay</a>
-              </div>
             </div>
           </div>
         </header>
         <main class="flex-1">
           <div class="bg-paper text-ink">
-            <section class="flex min-h-[calc(100vh-88px)] flex-col items-center justify-center overflow-x-clip py-12 text-center">
+            <section class="relative flex min-h-svh flex-col items-center justify-center overflow-x-clip px-6 pt-20 pb-12 text-center">
               <div class="container-shell flex flex-col items-center">
-                <p class="eyebrow">SS26 · BỘ SƯU TẬP ĐƯƠNG ĐẠI</p>
-                <h1 class="editorial-title mt-5 max-w-4xl">
-                  Định hình phong cách<br /><span class="text-[#C94D14]">cùng góc nhìn đa chiều.</span>
+                <p class="text-[11px] font-bold uppercase tracking-[0.26em] text-[#FF5B1A]">SS26 · BỘ SƯU TẬP ĐƯƠNG ĐẠI</p>
+                <h1 class="font-display mt-4 uppercase leading-[0.88] text-[clamp(3.6rem,11vw,9.5rem)] text-[#0A1A3C]">
+                  Fashion<br />Store
                 </h1>
-                <p class="mt-5 max-w-xl text-base leading-relaxed text-muted">
-                  Tủ đồ hiện đại với thiết kế chuẩn phom, chất liệu tuyển chọn và trải nghiệm 3D trực quan theo từng chuyển động cuộn trang.
+                <p class="mt-6 max-w-md text-sm leading-relaxed text-[#0A1A3C]/70">
+                  Lấy cảm hứng từ kiến trúc vòm cổ điển, chất liệu tuyển chọn và trải nghiệm 3D trực quan theo từng bước cuộn.
                 </p>
                 <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
-                  <a href="/san-pham" class="inline-flex h-12 items-center gap-2.5 rounded-pill bg-[#C94D14] px-7 text-sm font-semibold text-white">
-                    <span>Khám phá sản phẩm</span>
-                  </a>
-                  <a href="/#about" class="inline-flex h-12 items-center gap-2 rounded-pill border border-[#162A45]/35 bg-[#FCFCF2]/68 px-6 text-sm font-semibold text-[#162A45]">
-                    <span>Xem không gian 3D</span>
+                  <a href="/san-pham" class="fs-pill-cta inline-flex items-center gap-2 rounded-pill bg-[#FF5B1A] px-7 py-3.5 text-sm font-semibold text-[#FAFAF8]">
+                    <span>Xem Bộ Sưu Tập</span>
                   </a>
                 </div>
               </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -18,7 +18,7 @@ const STUDIO_PRESETS = {
     key: "studio",
     label: "Studio",
     backdrop:
-      "radial-gradient(circle at 50% 35%, #fcfcf2 0%, #f4f4e6 100%)",
+      "radial-gradient(circle at 50% 35%, #FAFAF8 0%, #F4F3EF 100%)",
     exposure: 1.08,
     ambientColor: 0xffffff,
     ambientIntensity: 1.04,
@@ -33,7 +33,7 @@ const STUDIO_PRESETS = {
     key: "cyber",
     label: "Obsidian",
     backdrop:
-      "radial-gradient(circle at 50% 36%, #1f3654 0%, #162a45 58%, #0f2036 100%)",
+      "radial-gradient(circle at 50% 36%, #102552 0%, #0A1A3C 58%, #060F26 100%)",
     exposure: 1.1,
     ambientColor: 0xf4f7fb,
     ambientIntensity: 0.92,
@@ -48,7 +48,7 @@ const STUDIO_PRESETS = {
     key: "warm",
     label: "Warm",
     backdrop:
-      "radial-gradient(circle at 50% 35%, #fcfcf2 0%, #f4f4e6 58%, #eae4cb 100%)",
+      "radial-gradient(circle at 50% 35%, #FAFAF8 0%, #F4F3EF 58%, #EAE9E3 100%)",
     exposure: 1.08,
     ambientColor: 0xfffaf2,
     ambientIntensity: 0.99,
@@ -599,8 +599,8 @@ export default function ProductModelViewer({
 
   const activePreset = STUDIO_PRESETS[presetKey] || STUDIO_PRESETS.studio;
   const controlBarClass = activePreset.dark
-    ? "border-white/20 bg-[#162A45]/68 text-[#FCFCF2]"
-    : "border-line bg-[#FCFCF2]/70 text-ink shadow-subtle";
+    ? "border-white/20 bg-[#0A1A3C]/68 text-[#FAFAF8]"
+    : "border-line bg-[#FAFAF8]/70 text-ink shadow-subtle";
 
   return (
     <div
@@ -618,8 +618,8 @@ export default function ProductModelViewer({
         <div
           className={`pointer-events-none absolute left-3.5 top-3.5 rounded-pill border px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider backdrop-blur-sm transition-opacity ${
             activePreset.dark
-              ? "border-white/20 bg-[#0F2036]/68 text-[#F47C2C]"
-              : "border-line bg-[#FCFCF2]/68 text-ink shadow-subtle"
+              ? "border-white/20 bg-[#060F26]/68 text-[#FF5B1A]"
+              : "border-line bg-[#FAFAF8]/68 text-ink shadow-subtle"
           }`}
         >
           KÉO XOAY 360°{allowWheelZoom || isFullscreen ? " · CUỘN ZOOM" : ""}
@@ -640,14 +640,14 @@ export default function ProductModelViewer({
           <div
             className={`relative z-10 flex flex-col items-center rounded-card border px-6 py-5 backdrop-blur-md ${
               activePreset.dark
-                ? "border-white/20 bg-[#162A45]/76 text-white"
-                : "border-line bg-[#FCFCF2]/74 text-ink shadow-card"
+                ? "border-white/20 bg-[#0A1A3C]/76 text-white"
+                : "border-line bg-[#FAFAF8]/74 text-ink shadow-card"
             }`}
           >
             <div
               className={`h-8 w-8 animate-spin rounded-full border-2 ${
                 activePreset.dark
-                  ? "border-white/20 border-t-[#F47C2C]"
+                  ? "border-white/20 border-t-[#FF5B1A]"
                   : "border-line-strong border-t-cobalt"
               }`}
             />
@@ -658,7 +658,7 @@ export default function ProductModelViewer({
               <div className="mt-2.5 h-1.5 w-32 overflow-hidden rounded-full bg-black/15">
                 <div
                   className={`h-full transition-[width] duration-200 ${
-                    activePreset.dark ? "bg-[#F47C2C]" : "bg-cobalt"
+                    activePreset.dark ? "bg-[#FF5B1A]" : "bg-cobalt"
                   }`}
                   style={{ width: `${tienDo}%` }}
                 />
@@ -670,7 +670,7 @@ export default function ProductModelViewer({
 
       {/* Error Overlay */}
       {trangThai === "error" && (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#FCFCF2]/80 p-6 text-center text-ink backdrop-blur-sm">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#FAFAF8]/80 p-6 text-center text-ink backdrop-blur-sm">
           <AlertTriangle size={28} className="text-danger" aria-hidden="true" />
           <p className="mt-3 font-display text-base font-bold text-ink-strong">
             Không thể hiển thị mô hình 3D
@@ -680,7 +680,7 @@ export default function ProductModelViewer({
             <button
               type="button"
               onClick={() => setLanThuLai((v) => v + 1)}
-              className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-[#162A45] px-4 text-xs font-semibold text-white hover:bg-[#0E1C30]"
+              className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-[#0A1A3C] px-4 text-xs font-semibold text-white hover:bg-[#060F26]"
             >
               <RefreshCcw size={13} aria-hidden="true" />
               Thử lại
@@ -689,7 +689,7 @@ export default function ProductModelViewer({
               <button
                 type="button"
                 onClick={onFallback2D}
-                className="fs-tactile inline-flex h-9 items-center rounded-pill border border-line-strong bg-surface px-4 text-xs font-semibold text-ink hover:border-[#162A45] hover:text-[#162A45]"
+                className="fs-tactile inline-flex h-9 items-center rounded-pill border border-line-strong bg-surface px-4 text-xs font-semibold text-ink hover:border-[#0A1A3C] hover:text-[#0A1A3C]"
               >
                 Xem ảnh 2D
               </button>
@@ -721,8 +721,8 @@ export default function ProductModelViewer({
                     className={`fs-tactile rounded-pill px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${
                       active
                         ? activePreset.dark
-                          ? "bg-[#C94D14] text-white"
-                          : "bg-[#162A45] text-white"
+                          ? "bg-[#FF5B1A] text-white"
+                          : "bg-[#0A1A3C] text-white"
                         : "opacity-75 hover:opacity-100"
                     }`}
                   >

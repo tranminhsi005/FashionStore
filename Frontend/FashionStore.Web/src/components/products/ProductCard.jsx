@@ -72,16 +72,16 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
 
   return (
     <>
-      <Tilt3DCard maxTilt={6} className="rounded-card">
+      <Tilt3DCard maxTilt={5} className="rounded-bento">
         <article
           style={{ transformStyle: "preserve-3d" }}
-          className="surface-card group flex h-full flex-col overflow-hidden transition-all duration-300 hover:border-[#162A45]/35 hover:shadow-elevated"
+          className="group flex h-full flex-col rounded-bento border border-[#0A1A3C]/10 bg-white/85 p-3 shadow-card backdrop-blur-sm transition-all duration-300 hover:border-[#FF5B1A]/35 hover:shadow-elevated"
         >
           <Link
             ref={imageBoxRef}
             to={`/san-pham/${sanPham.slug}`}
             state={linkState}
-            className="relative block aspect-[3/4] overflow-hidden bg-surface-muted"
+            className="fs-arch relative block aspect-[3/4] overflow-hidden bg-[#ECEBE4]"
           >
             {sanPham.duongDanAnhChinh ? (
               choPhepTaiAnh ? (
@@ -102,14 +102,14 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
                 <div className="h-full w-full bg-surface-muted" aria-hidden="true" />
               )
             ) : sanPham.coMoHinh3D ? (
-              <div className="flex h-full flex-col items-center justify-center gap-2 bg-[#162A45] px-4 text-center text-[#F6F7DF]">
-                <div className="grid h-13 w-13 place-items-center rounded-2xl border border-[#F6F7DF]/20 bg-[#0F2036] text-[#F47C2C]">
+              <div className="flex h-full flex-col items-center justify-center gap-2 bg-[#060F26] px-4 text-center text-[#FAFAF8]">
+                <div className="grid h-13 w-13 place-items-center rounded-2xl border border-white/15 bg-[#0A1A3C] text-[#FF5B1A]">
                   <Box size={22} aria-hidden="true" />
                 </div>
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F47C2C]">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FF5B1A]">
                   Mô hình 3D
                 </span>
-                <span className="text-[11px] text-[#F6F7DF]/80">Bấm để xoay 360°</span>
+                <span className="text-[11px] text-[#FAFAF8]/80">Bấm để xoay 360°</span>
               </div>
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
@@ -120,35 +120,34 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
               </div>
             )}
 
-            <div className="absolute top-3 left-3 flex flex-col gap-1.5">
+            <div className="absolute top-4 left-1/2 z-10 flex w-[70%] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5">
               {sanPham.noiBat && (
-                <span className="rounded-pill bg-[#C94D14] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-subtle">
+                <span className="rounded-pill bg-[#FF5B1A] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#FAFAF8] shadow-subtle">
                   HOT DROP
                 </span>
               )}
+              {sanPham.coMoHinh3D && (
+                <span className="fs-glass inline-flex items-center gap-1 rounded-pill px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0A1A3C]">
+                  <Box size={11} className="text-[#FF5B1A]" aria-hidden="true" />
+                  3D
+                </span>
+              )}
               {!sanPham.conHang && (
-                <span className="rounded-pill border border-line bg-[#FCFCF2]/72 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted backdrop-blur-sm">
+                <span className="rounded-pill border border-line bg-[#FAFAF8]/90 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted backdrop-blur-sm">
                   HẾT HÀNG
                 </span>
               )}
             </div>
 
-            {sanPham.coMoHinh3D && (
-              <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-pill bg-[#162A45] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-subtle">
-                <Box size={11} aria-hidden="true" />
-                3D
-              </span>
-            )}
-
-            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-1.5 rounded-pill bg-[#162A45]/80 py-2 text-xs font-semibold text-white opacity-0 shadow-subtle backdrop-blur-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
-              <span>{sanPham.coMoHinh3D ? "Xem chi tiết" : "Xem chi tiết"}</span>
+            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-1.5 rounded-pill bg-[#0A1A3C]/85 py-2 text-xs font-semibold text-[#FAFAF8] opacity-0 shadow-subtle backdrop-blur-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+              <span>Xem chi tiết</span>
               <ArrowUpRight size={14} aria-hidden="true" />
             </div>
           </Link>
 
           <div
             style={{ transform: "translateZ(12px)" }}
-            className="flex flex-1 flex-col p-4"
+            className="flex flex-1 flex-col px-2 pt-3.5 pb-1.5"
           >
             <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
               <span className="truncate">
@@ -166,13 +165,13 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
               state={linkState}
               className="mt-1.5 block"
             >
-              <h3 className="line-clamp-2 min-h-[2.6rem] font-display text-[15px] font-bold leading-[1.3] text-ink-strong transition-colors group-hover:text-accent">
+              <h3 className="line-clamp-2 min-h-[2.6rem] font-display text-lg font-normal uppercase leading-[1.15] text-[#0A1A3C] transition-colors group-hover:text-[#FF5B1A]">
                 {sanPham.ten}
               </h3>
             </Link>
 
-            <div className="mt-auto flex items-baseline justify-between gap-2 pt-3">
-              <p className="font-mono text-sm font-bold text-[#C94D14] tabular-nums">
+            <div className="mt-auto flex items-baseline justify-between gap-2 pt-2.5">
+              <p className="font-mono text-sm font-bold text-[#FF5B1A] tabular-nums">
                 {hienThiGia}
               </p>
               <span
@@ -188,7 +187,7 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
               type="button"
               disabled={!sanPham.conHang}
               onClick={() => setMoModalThemGio(true)}
-              className="fs-tactile mt-3 inline-flex h-9.5 w-full items-center justify-center gap-1.5 rounded-pill border border-[#C94D14] bg-[#C94D14] px-3 text-xs font-bold text-white shadow-subtle hover:border-[#A63D0D] hover:bg-[#A63D0D] disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-muted disabled:text-muted disabled:opacity-55"
+              className="fs-tactile mt-3 inline-flex h-9.5 w-full items-center justify-center gap-1.5 rounded-pill border border-[#0A1A3C] bg-[#0A1A3C] px-3 text-xs font-bold text-[#FAFAF8] shadow-subtle hover:border-[#FF5B1A] hover:bg-[#FF5B1A] disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-muted disabled:text-muted disabled:opacity-55"
             >
               {daThemNhanh ? (
                 <>

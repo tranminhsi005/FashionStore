@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+﻿import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
@@ -90,7 +90,7 @@ function Modal({
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="fs-tactile inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-muted text-muted hover:bg-surface-subtle hover:text-[#162A45]"
+            className="fs-tactile inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-muted text-muted hover:bg-surface-subtle hover:text-[#0A1A3C]"
           >
             <X size={18} aria-hidden="true" />
           </button>

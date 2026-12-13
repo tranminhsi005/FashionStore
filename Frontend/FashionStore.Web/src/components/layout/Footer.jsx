@@ -1,123 +1,133 @@
-import { Link } from "react-router-dom";
-import { ArrowUpRight, ArrowUp, Sparkles } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { ArrowUp } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 
 function Footer() {
   const { daDangNhap } = useAuth();
+  const location = useLocation();
+  const footerRef = useRef(null);
+  const wordmarkRef = useRef(null);
+
+  useEffect(() => {
+    const wordmark = wordmarkRef.current;
+    const footer = footerRef.current;
+    if (!wordmark || !footer) return undefined;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced) {
+      wordmark.style.backgroundSize = "100% 100%";
+      return undefined;
+    }
+
+    const updateWordmarkFill = () => {
+      const rect = footer.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      const start = vh * 0.92;
+      const end = vh * 0.42;
+      const progress = Math.min(1, Math.max(0, (start - rect.top) / (start - end)));
+      wordmark.style.backgroundSize = `${Math.round(progress * 100)}% 100%`;
+    };
+
+    updateWordmarkFill();
+    window.addEventListener("scroll", updateWordmarkFill, { passive: true });
+    window.addEventListener("resize", updateWordmarkFill, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", updateWordmarkFill);
+      window.removeEventListener("resize", updateWordmarkFill);
+    };
+  }, [location.pathname]);
 
   function veDauTrang() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
-    <footer className="relative z-20 mt-0 border-t border-surface-dark-border bg-[#162A45] text-[#F6F7DF]">
-      <div className="container-shell py-14 md:py-20">
-        {/* Bold Bento statement */}
-        <div className="bento-dark grid gap-8 !bg-[#0F2036] p-7 sm:p-10 lg:grid-cols-[1.25fr_0.75fr] lg:items-end">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-pill bg-[#C94D14] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-white">
-              <Sparkles size={13} aria-hidden="true" />
-              <span>FashionStore // SS26</span>
-            </span>
-            <h2 className="mt-4 font-display text-3xl font-bold leading-[1.06] tracking-tight text-white sm:text-5xl">
-              Phong cách hiện đại.
-              <br />
-              <span className="text-[#F47C2C]">Trực quan</span> trong từng chi tiết.
-            </h2>
-          </div>
+    <footer
+      ref={footerRef}
+      className="relative z-20 border-t border-[#0A1A3C]/10 bg-[#FAFAF8] px-6 pt-16 pb-10 text-[#0A1A3C] sm:pt-20 sm:pb-12"
+    >
+      <div className="mx-auto max-w-[1160px]">
+        {/* Giant out-filled Anton brand wordmark matching reference */}
+        <h2
+          ref={wordmarkRef}
+          className="fs-footer-wordmark font-display text-center uppercase leading-[0.86] tracking-[0.02em] select-none"
+          style={{ fontSize: "clamp(3.1rem, 11.5vw, 11.2rem)" }}
+        >
+          FASHION STORE
+        </h2>
 
-          <div className="flex flex-col items-start lg:items-end lg:text-right">
-            <p className="max-w-sm text-sm leading-relaxed text-[#F6F7DF]/80">
-              Tủ đồ đương đại với phom dáng chuẩn mực, chất liệu tuyển chọn kỹ
-              lưỡng và trải nghiệm mua sắm sống động trên mọi thiết bị.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link
-                to="/san-pham"
-                className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-[#C94D14] px-5 text-sm font-bold text-white shadow-subtle hover:bg-[#A63D0D]"
-              >
-                <span>Khám phá sản phẩm</span>
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </Link>
-              <Link
-                to="/#about"
-                className="fs-tactile inline-flex h-11 items-center gap-1.5 rounded-pill border border-[#F6F7DF]/30 bg-white/8 px-4 text-xs font-semibold text-[#F6F7DF] hover:border-[#F6F7DF]/60 hover:bg-white/14"
-              >
-                <span>Về thương hiệu</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Links grid */}
-        <div className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Clean multi-column links */}
+        <div className="mt-14 grid gap-8 border-t border-[#0A1A3C]/10 pt-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <Link to="/" className="inline-flex items-center gap-2.5">
-              <span className="relative grid h-9 w-9 place-items-center rounded-full bg-[#F6F7DF] font-display text-sm font-bold text-[#162A45]">
-                FS
-                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#162A45] bg-[#C94D14]" />
-              </span>
-              <span className="font-display text-xl font-bold tracking-tight text-white">
-                FASHION<span className="text-[#F47C2C]">STORE</span>
-              </span>
+            <Link to="/" className="font-display text-lg uppercase tracking-wider text-[#0A1A3C]">
+              FASHION <span className="text-[#FF5B1A]">STORE</span>
             </Link>
-            <p className="mt-4 text-sm leading-relaxed text-[#F6F7DF]/75">
-              Thời trang đương đại dành cho những người đề cao phom dáng, chất
-              liệu và bản sắc cá nhân.
+            <p className="mt-3 text-sm leading-relaxed text-[#0A1A3C]/65">
+              Thời trang đương đại lấy cảm hứng từ kiến trúc vòm, phom dáng chuẩn mực và trải nghiệm thử đồ 3D trực quan.
             </p>
-            <div className="mt-4 inline-flex items-center gap-2 rounded-pill border border-[#F6F7DF]/25 bg-black/15 px-3 py-1 font-mono text-[11px] text-[#F6F7DF]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#F47C2C]" aria-hidden="true" />
-              <span>NEW COLLECTION · 2026</span>
+            <div className="mt-4 inline-flex items-center gap-2 rounded-pill border border-[#0A1A3C]/12 bg-white px-3 py-1 font-mono text-[11px] font-semibold text-[#0A1A3C]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FF5B1A]" aria-hidden="true" />
+              <span>SS26 ATELIER · VIETNAM</span>
             </div>
           </div>
 
           <div>
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#F6F7DF]/65">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#0A1A3C]/50">
               Khám phá
             </p>
-            <ul className="mt-4 space-y-2.5 text-sm font-medium text-[#F6F7DF]/90">
+            <ul className="mt-4 space-y-2.5 text-sm font-medium text-[#0A1A3C]/80">
               <li>
-                <Link to="/" className="transition-colors hover:text-[#F47C2C]">
-                  Trang chủ
+                <Link to="/#story" className="transition-colors hover:text-[#FF5B1A]">
+                  Phối đồ theo dịp
                 </Link>
               </li>
               <li>
-                <Link to="/san-pham" className="transition-colors hover:text-[#F47C2C]">
+                <Link to="/#studio" className="transition-colors hover:text-[#FF5B1A]">
+                  Phòng thử đồ 3D
+                </Link>
+              </li>
+              <li>
+                <Link to="/san-pham" className="transition-colors hover:text-[#FF5B1A]">
                   Tất cả sản phẩm
                 </Link>
               </li>
               <li>
-                <Link to="/#about" className="transition-colors hover:text-[#F47C2C]">
-                  Về thương hiệu
+                <Link to="/#offer" className="transition-colors hover:text-[#FF5B1A]">
+                  Ưu đãi mùa hè -30%
                 </Link>
               </li>
             </ul>
           </div>
 
           <div>
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#F6F7DF]/65">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#0A1A3C]/50">
               Thành viên
             </p>
-            <ul className="mt-4 space-y-2.5 text-sm font-medium text-[#F6F7DF]/90">
+            <ul className="mt-4 space-y-2.5 text-sm font-medium text-[#0A1A3C]/80">
               {daDangNhap ? (
                 <>
                   <li>
-                    <Link to="/tai-khoan" className="transition-colors hover:text-[#F47C2C]">
+                    <Link to="/tai-khoan" className="transition-colors hover:text-[#FF5B1A]">
                       Hồ sơ cá nhân
                     </Link>
                   </li>
                   <li>
-                    <Link to="/don-hang" className="transition-colors hover:text-[#F47C2C]">
+                    <Link to="/don-hang" className="transition-colors hover:text-[#FF5B1A]">
                       Theo dõi đơn hàng
                     </Link>
                   </li>
                   <li>
-                    <Link to="/dia-chi" className="transition-colors hover:text-[#F47C2C]">
+                    <Link to="/dia-chi" className="transition-colors hover:text-[#FF5B1A]">
                       Sổ địa chỉ nhận hàng
                     </Link>
                   </li>
                   <li>
-                    <Link to="/gio-hang" className="transition-colors hover:text-[#F47C2C]">
+                    <Link to="/gio-hang" className="transition-colors hover:text-[#FF5B1A]">
                       Giỏ hàng của tôi
                     </Link>
                   </li>
@@ -125,17 +135,17 @@ function Footer() {
               ) : (
                 <>
                   <li>
-                    <Link to="/dang-nhap" className="transition-colors hover:text-[#F47C2C]">
+                    <Link to="/dang-nhap" className="transition-colors hover:text-[#FF5B1A]">
                       Đăng nhập
                     </Link>
                   </li>
                   <li>
-                    <Link to="/dang-ky" className="transition-colors hover:text-[#F47C2C]">
-                      Đăng ký thành viên mới
+                    <Link to="/dang-ky" className="transition-colors hover:text-[#FF5B1A]">
+                      Đăng ký tài khoản Gmail
                     </Link>
                   </li>
                   <li>
-                    <Link to="/gio-hang" className="transition-colors hover:text-[#F47C2C]">
+                    <Link to="/gio-hang" className="transition-colors hover:text-[#FF5B1A]">
                       Giỏ hàng
                     </Link>
                   </li>
@@ -145,17 +155,16 @@ function Footer() {
           </div>
 
           <div>
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#F6F7DF]/65">
-              Điều hướng nhanh
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#0A1A3C]/50">
+              Chăm sóc & Atelier
             </p>
-            <p className="mt-4 text-xs leading-relaxed text-[#F6F7DF]/75">
-              Hỗ trợ xem chi tiết sản phẩm trực quan, chọn kích cỡ nhanh chóng
-              và đặt hàng tiện lợi trên mọi thiết bị.
+            <p className="mt-4 text-xs leading-relaxed text-[#0A1A3C]/65">
+              Miễn phí giao hàng đơn từ 799K · Đổi size linh hoạt trong 30 ngày · Xác nhận đơn hàng tự động qua email.
             </p>
             <button
               type="button"
               onClick={veDauTrang}
-              className="fs-tactile mt-4 inline-flex items-center gap-2 rounded-pill border border-[#F6F7DF]/30 bg-white/8 px-4 py-2 text-xs font-semibold text-[#F6F7DF] hover:border-[#F47C2C] hover:bg-[#C94D14] hover:text-white"
+              className="fs-tactile mt-4 inline-flex items-center gap-2 rounded-pill border border-[#0A1A3C]/18 bg-white px-4 py-2 text-xs font-semibold text-[#0A1A3C] hover:border-[#FF5B1A] hover:bg-[#FF5B1A] hover:text-[#FAFAF8]"
             >
               <span>Cuộn lên đầu trang</span>
               <ArrowUp size={14} aria-hidden="true" />
@@ -163,10 +172,11 @@ function Footer() {
           </div>
         </div>
 
-        {/* Bottom bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F6F7DF]/20 pt-6 font-mono text-xs text-[#F6F7DF]/70">
-          <span>© 2026 FASHIONSTORE. ALL RIGHTS RESERVED.</span>
-          <span>CONTEMPORARY FASHION · VIETNAM</span>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#0A1A3C]/10 pt-6 text-xs text-[#0A1A3C]/55">
+          <span>© 2026 FashionStore Vietnam</span>
+          <span className="font-medium tracking-wide">
+            Lụa · Linen · Taffeta · 3D Atelier
+          </span>
         </div>
       </div>
     </footer>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ExternalLink, ShieldCheck, LogOut, UserRound } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
@@ -20,9 +20,9 @@ function AdminHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b border-line bg-[#FCFCF2]/82 px-4 py-2.5 backdrop-blur-md md:px-7">
+    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b border-line bg-[#FAFAF8]/82 px-4 py-2.5 backdrop-blur-md md:px-7">
       <div className="min-w-0">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#C94D14]">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF5B1A]">
           FASHIONSTORE // ADMIN WORKSPACE
         </p>
         <p className="truncate font-display text-sm font-bold text-ink-strong">
@@ -31,13 +31,13 @@ function AdminHeader() {
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-        <div className="hidden items-center gap-1.5 rounded-pill border border-[#C94D14]/25 bg-[#C94D14]/12 px-3 py-1 font-mono text-[11px] font-bold text-[#C94D14] lg:flex">
+        <div className="hidden items-center gap-1.5 rounded-pill border border-[#FF5B1A]/25 bg-[#FF5B1A]/12 px-3 py-1 font-mono text-[11px] font-bold text-[#FF5B1A] lg:flex">
           <ShieldCheck size={13} aria-hidden="true" />
           <span>ADMIN</span>
         </div>
 
         <div className="hidden items-center gap-2 rounded-pill border border-line bg-surface-muted px-2.5 py-1 sm:flex">
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-[#162A45] text-[#F47C2C]">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-[#0A1A3C] text-[#FF5B1A]">
             <UserRound size={14} aria-hidden="true" />
           </span>
           <div className="max-w-[150px] pr-1">
@@ -52,7 +52,7 @@ function AdminHeader() {
 
         <Link
           to="/"
-          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-[#C94D14] px-3.5 text-xs font-bold text-white shadow-subtle hover:bg-[#A63D0D]"
+          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-[#FF5B1A] px-3.5 text-xs font-bold text-white shadow-subtle hover:bg-[#E0480C]"
         >
           <span className="hidden sm:inline">Xem cửa hàng</span>
           <ExternalLink size={13} aria-hidden="true" />

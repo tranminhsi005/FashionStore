@@ -1,4 +1,4 @@
-import {
+﻿import {
   Package,
   ClipboardList,
   Truck,
@@ -49,7 +49,7 @@ const primaryModules = [
     icon: Warehouse,
     href: "/admin-preview/ton-kho",
     tag: "INVENTORY",
-    badgeClass: "bg-[#C94D14] text-white",
+    badgeClass: "bg-[#FF5B1A] text-white",
   },
 ];
 
@@ -86,7 +86,7 @@ function DashboardPage() {
       {/* OBSIDIAN BENTO HERO BANNER */}
       <section className="bento-dark flex flex-col justify-between gap-6 p-6 sm:p-8 lg:flex-row lg:items-center">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-pill bg-[#C94D14] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-pill bg-[#FF5B1A] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
             <Box size={12} aria-hidden="true" />
             <span>CREATOR CONSOLE // SS26</span>
           </span>
@@ -102,7 +102,7 @@ function DashboardPage() {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             to="/admin-preview/san-pham/them"
-            className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-[#C94D14] px-5 text-xs font-bold text-white hover:bg-[#A63D0D]"
+            className="fs-tactile inline-flex h-11 items-center gap-2 rounded-pill bg-[#FF5B1A] px-5 text-xs font-bold text-white hover:bg-[#E0480C]"
           >
             <Plus size={16} aria-hidden="true" />
             <span>Thêm sản phẩm mới</span>

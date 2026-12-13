@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Box, Eye, EyeOff, Sparkles } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
@@ -46,7 +46,7 @@ export default function DangNhapPage() {
             <div className="bento-dark relative flex h-full flex-col justify-between overflow-hidden p-9">
               <div
                 aria-hidden="true"
-                className="fs-spin-slow pointer-events-none absolute -right-20 -bottom-20 h-80 w-80 rounded-full border border-dashed border-[#F47C2C]/30"
+                className="fs-spin-slow pointer-events-none absolute -right-20 -bottom-20 h-80 w-80 rounded-full border border-dashed border-[#FF5B1A]/30"
               />
               <div>
                 <Link
@@ -58,14 +58,14 @@ export default function DangNhapPage() {
                 </Link>
 
                 <div className="mt-10">
-                  <span className="inline-flex items-center gap-1.5 rounded-pill bg-[#C94D14] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
+                  <span className="inline-flex items-center gap-1.5 rounded-pill bg-[#FF5B1A] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
                     <Box size={12} aria-hidden="true" />
                     <span>MEMBER ACCESS // SS26</span>
                   </span>
                   <h2 className="mt-5 font-display text-4xl font-bold leading-[1.08] tracking-tight text-white">
                     Mở khóa tủ đồ
                     <br />
-                    <span className="text-[#F47C2C]">Neo-Streetwear.</span>
+                    <span className="text-[#FF5B1A]">Neo-Streetwear.</span>
                   </h2>
                   <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">
                     Lưu giỏ hàng đa thiết bị, đặt đơn tức thì với VietQR / COD và
@@ -74,9 +74,9 @@ export default function DangNhapPage() {
                 </div>
               </div>
 
-              <div className="relative z-10 flex items-center justify-between border-t border-[#F6F7DF]/20 pt-5 font-mono text-xs text-[#F6F7DF]/75">
+              <div className="relative z-10 flex items-center justify-between border-t border-[#FAFAF8]/20 pt-5 font-mono text-xs text-[#FAFAF8]/75">
                 <span>FASHIONSTORE STUDIO</span>
-                <span className="inline-flex items-center gap-1 text-[#F47C2C]">
+                <span className="inline-flex items-center gap-1 text-[#FF5B1A]">
                   <Sparkles size={12} aria-hidden="true" />
                   360° READY
                 </span>
@@ -95,13 +95,13 @@ export default function DangNhapPage() {
             >
               <span
                 aria-hidden="true"
-                className="relative grid h-9 w-9 place-items-center rounded-full bg-[#162A45] font-display text-sm font-bold text-[#F6F7DF]"
+                className="relative grid h-9 w-9 place-items-center rounded-full bg-[#0A1A3C] font-display text-sm font-bold text-[#FAFAF8]"
               >
                 FS
-                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#FDFEF7] bg-[#C94D14]" />
+                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#FAFAF8] bg-[#FF5B1A]" />
               </span>
               <span className="font-display text-lg font-bold tracking-tight text-ink-strong">
-                FASHION<span className="text-[#C94D14]">STORE</span>
+                FASHION<span className="text-[#FF5B1A]">STORE</span>
               </span>
             </Link>
 
@@ -162,7 +162,7 @@ export default function DangNhapPage() {
                 <Link
                   to="/quen-mat-khau"
                   state={{ email: email.trim() }}
-                  className="text-xs font-semibold text-[#C94D14] underline decoration-[#C94D14]/40 underline-offset-4 transition-colors hover:text-[#162A45]"
+                  className="text-xs font-semibold text-[#FF5B1A] underline decoration-[#FF5B1A]/40 underline-offset-4 transition-colors hover:text-[#0A1A3C]"
                 >
                   Quên mật khẩu?
                 </Link>

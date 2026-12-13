@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+﻿import { Link, useNavigate } from "react-router-dom";
 import {
   Package,
   MapPin,
@@ -87,7 +87,7 @@ export default function AccountPage() {
         <section className="bento-dark p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/12 pb-6">
             <div className="flex items-center gap-4">
-              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#C94D14] font-display text-2xl font-bold text-white">
+              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#FF5B1A] font-display text-2xl font-bold text-white">
                 {chuCaiDau}
               </div>
               <div>
@@ -209,7 +209,7 @@ export default function AccountPage() {
                 className="group bento-dark flex flex-col justify-between p-6 transition-transform hover:-translate-y-0.5"
               >
                 <div>
-                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#C94D14] text-white">
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#FF5B1A] text-white">
                     <ShieldCheck size={20} aria-hidden="true" />
                   </span>
                   <h3 className="mt-4 font-display text-xl font-bold text-white">
