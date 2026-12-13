@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 let hasPlayedInSession = false;
 
@@ -32,26 +35,31 @@ export default function Preloader() {
       if (state.finished) return;
       state.finished = true;
       setVisible(false);
+      requestAnimationFrame(() => ScrollTrigger.refresh());
     };
 
-    const fallbackTimer = window.setTimeout(finish, 2300);
+    const fallbackTimer = window.setTimeout(finish, 4000);
 
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ onComplete: finish });
       tl.to(state, {
         val: 100,
-        duration: 0.72,
-        ease: "power2.out",
+        duration: 1.15,
+        ease: "power2.inOut",
         onUpdate: () => {
           if (countEl) {
-            countEl.textContent = String(Math.round(state.val)).padStart(2, "0");
+            countEl.textContent = String(Math.round(state.val));
           }
         },
-      }).to(overlay, {
-        yPercent: -100,
-        duration: 0.85,
-        ease: "expo.out",
-      });
+      }).to(
+        overlay,
+        {
+          yPercent: -100,
+          duration: 0.95,
+          ease: "expo.inOut",
+        },
+        "+=0.12",
+      );
     }, overlayRef);
 
     return () => {
@@ -66,17 +74,17 @@ export default function Preloader() {
     <div
       ref={overlayRef}
       aria-hidden="true"
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#060F26] px-6 text-[#FAFAF8] select-none"
+      className="fixed inset-0 z-[200] grid place-items-center bg-[#060F26] text-[#FF5B1A] select-none"
     >
-      <p className="font-mono text-xs font-semibold uppercase tracking-[0.28em] text-[#FAFAF8]/65">
-        FASHION STORE // SS26 ATELIER
-      </p>
       <span
         ref={countRef}
-        className="fs-offer-glow font-display mt-3 leading-[0.86] tabular-nums"
-        style={{ fontSize: "clamp(5.2rem, 22vw, 18rem)", paddingTop: "0.06em" }}
+        className="font-display leading-none tabular-nums"
+        style={{
+          fontSize: "28vw",
+          textShadow: "0 0 60px rgba(255, 91, 26, 0.5)",
+        }}
       >
-        00
+        0
       </span>
     </div>
   );

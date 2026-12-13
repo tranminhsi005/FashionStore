@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { ArrowUpRight, MoveHorizontal, ShoppingBag } from "lucide-react";
 import { SHOWCASE_FALLBACK_ITEMS } from "../../data/showcaseCatalog";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 
@@ -19,13 +18,16 @@ const TEXTURE_KEYS = [
   "lightMap",
 ];
 
-const RUNWAY_BACKDROPS = [
-  "SẮC CAM",
-  "PHOM CHUẨN",
-  "LỤA XANH",
-  "DẠ HỘI",
-  "TRÌNH DIỄN",
+// Camera pose choreography per station from Fashion Store (2).html
+const CAMERA_POSES = [
+  { h: 1.62, y: 0, f0: 1.0, f1: 1.18, d0: 4.9, d1: 3.4, a0: -0.5, a1: 0.35, c0: 0.3, c1: 0.1, r: 0.7 },
+  { h: 1.78, y: 0, f0: 0.95, f1: 0.85, d0: 5.2, d1: 4.2, a0: 0.5, a1: -0.4, c0: 0.3, c1: 0.15, r: 0.8 },
+  { h: 1.76, y: 0, f0: 0.85, f1: 1.4, d0: 5.0, d1: 3.0, a0: -0.45, a1: 0.5, c0: -0.4, c1: 0.15, r: 0.8 },
+  { h: 1.72, y: 0, f0: 0.95, f1: 0.5, d0: 5.0, d1: 3.8, a0: 0.45, a1: -0.5, c0: 0.3, c1: 0.05, r: 0.75 },
+  { h: 1.45, y: 0.22, f0: 0.95, f1: 0.95, d0: 4.1, d1: 2.9, a0: -0.35, a1: 0.4, c0: 0.25, c1: 0.1, r: 0.65 },
 ];
+
+const FALLBACK_WORDS = ["NAVY", "XÁM", "ĐÊM", "NÂU", "TRẮNG"];
 
 function disposeObjectTree(root) {
   if (!root) return;
@@ -48,57 +50,101 @@ function disposeObjectTree(root) {
   });
 }
 
-function createFloorShadowTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    const grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 64);
-    grad.addColorStop(0, "rgba(10, 26, 60, 0.34)");
-    grad.addColorStop(0.55, "rgba(10, 26, 60, 0.12)");
-    grad.addColorStop(1, "rgba(10, 26, 60, 0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 128, 128);
+function makeRadialTexture(colorZero) {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext("2d");
+  if (g) {
+    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    r.addColorStop(0, colorZero);
+    r.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, 256, 256);
   }
-  const tex = new THREE.CanvasTexture(canvas);
+  const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+function getBackdropKeyword(item, idx) {
+  const cat = (item?.tenDanhMuc || "").trim();
+  if (cat) {
+    const firstWord = cat.split(/\s+/)[0];
+    if (firstWord && firstWord.length <= 10) return firstWord.toUpperCase();
+  }
+  return FALLBACK_WORDS[idx % FALLBACK_WORDS.length];
+}
+
+function lerpNum(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function smoothStep(t) {
+  return t * t * (3 - 2 * t);
+}
+
+function samplePose(cfg, u) {
+  return {
+    x: cfg.x,
+    y: lerpNum(cfg.f0, cfg.f1, u),
+    z: cfg.z,
+    a: lerpNum(cfg.a0, cfg.a1, u),
+    d: lerpNum(cfg.d0, cfg.d1, u),
+    h: lerpNum(cfg.c0, cfg.c1, u),
+  };
+}
+
+function mixPoses(a, b, t) {
+  return {
+    x: lerpNum(a.x, b.x, t),
+    y: lerpNum(a.y, b.y, t),
+    z: lerpNum(a.z, b.z, t),
+    a: lerpNum(a.a, b.a, t),
+    d: lerpNum(a.d, b.d, t),
+    h: lerpNum(a.h, b.h, t),
+  };
 }
 
 export default function StudioRunway3D({ products = [], onQuickAdd }) {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
-  const progressRef = useRef(0);
-  const dragStateRef = useRef({
-    active: false,
-    startX: 0,
-    targetYaw: 0,
-    smoothYaw: 0,
-  });
+  const canvasRef = useRef(null);
+  const dragRef = useRef({ down: false, lx: 0, dr: 0 });
+  const pointerRef = useRef({ mx: 0, my: 0 });
+  const prevActiveRef = useRef(0);
+  const modelRefs = useRef([]);
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [loadedModels, setLoadedModels] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
 
   const runwayItems = useMemo(() => {
     const live3D = (products || []).filter(
       (item) => item?.coMoHinh3D && item?.duongDanMoHinh3D,
     );
-    const merged = [];
-    const seenSlugs = new Set();
+    const source = live3D.length > 0 ? live3D : SHOWCASE_FALLBACK_ITEMS;
+    const out = [];
+    const seen = new Set();
 
-    for (const item of [...live3D, ...SHOWCASE_FALLBACK_ITEMS]) {
+    for (const item of source) {
       if (!item?.duongDanMoHinh3D) continue;
-      if (item.slug && seenSlugs.has(item.slug)) continue;
-      if (item.slug) seenSlugs.add(item.slug);
-      merged.push({
+      if (item.slug && seen.has(item.slug)) continue;
+      if (item.slug) seen.add(item.slug);
+
+      const idx = out.length;
+      const pose = CAMERA_POSES[idx % CAMERA_POSES.length];
+      out.push({
         ...item,
-        backdropWord: RUNWAY_BACKDROPS[merged.length] || "ATELIER 3D",
+        ...pose,
+        x: idx % 2 ? 0.55 : -0.55,
+        z: -idx * 4.8,
+        backdropWord: getBackdropKeyword(item, idx),
       });
-      if (merged.length >= 5) break;
+      if (out.length >= 5) break;
     }
 
-    return merged;
+    return out;
   }, [products]);
 
   const runwayUrlsKey = useMemo(
@@ -106,52 +152,30 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
     [runwayItems],
   );
 
-  // Scroll tracking for runway corridor progress & active garment step
+  // Trigger entrance twirl when active model changes
   useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return undefined;
+    if (prevActiveRef.current === activeIndex) return;
+    prevActiveRef.current = activeIndex;
+    const rm =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const target = modelRefs.current[activeIndex];
+    if (target && !rm) {
+      target.spin = Math.PI * 1.4;
+    }
+  }, [activeIndex]);
 
-    const rafState = { id: 0 };
-    const totalStations = Math.max(1, runwayItems.length);
-
-    const handleScroll = () => {
-      rafState.id = 0;
-      const rect = section.getBoundingClientRect();
-      const scrollSpan = Math.max(1, section.offsetHeight - window.innerHeight);
-      const p = Math.min(1, Math.max(0, -rect.top / scrollSpan));
-      progressRef.current = p;
-
-      const idx = Math.min(
-        totalStations - 1,
-        Math.round(p * (totalStations - 1)),
-      );
-      setActiveIndex((prev) => (prev === idx ? prev : idx));
-    };
-
-    const schedule = () => {
-      if (!rafState.id) rafState.id = requestAnimationFrame(handleScroll);
-    };
-
-    handleScroll();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
-
-    return () => {
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      if (rafState.id) cancelAnimationFrame(rafState.id);
-    };
-  }, [runwayItems.length]);
-
-  // Three.js runway scene + lazy pause via IntersectionObserver
   useEffect(() => {
-    const container = stageRef.current;
-    const section = sectionRef.current;
-    if (!container || !section || runwayItems.length === 0) return undefined;
+    const sec = sectionRef.current;
+    const stg = stageRef.current;
+    const cv = canvasRef.current;
+    if (!sec || !stg || !cv || runwayItems.length === 0) return undefined;
 
+    const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({
+        canvas: cv,
         antialias: true,
         alpha: true,
         powerPreference: "high-performance",
@@ -161,380 +185,445 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
       return undefined;
     }
 
-    const width = container.clientWidth || window.innerWidth;
-    const height = container.clientHeight || window.innerHeight;
-
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height, true);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.setClearColor(0x000000, 0);
-
-    const canvas = renderer.domElement;
-    canvas.style.display = "block";
-    canvas.style.width = "100%";
-    canvas.style.height = "100%";
-    container.appendChild(canvas);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.setClearColor(0xffffff, 0);
 
     const scene = new THREE.Scene();
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.fog = new THREE.Fog(0xfafaf8, 5.2, 10.5);
+
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
-    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+    const envTarget = pmrem.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
     scene.environmentIntensity = 0.5;
     roomEnv.dispose();
-    pmremGenerator.dispose();
+    pmrem.dispose();
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.set(0, 0.35, 3.8);
+    // Lighting rig matching shadow depth + true-color garment presentation
+    const rig = new THREE.Group();
+    scene.add(rig);
 
-    // Calibrated pure white neutral studio rig (true garment color accuracy)
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.05);
-    scene.add(ambientLight);
+    const key = new THREE.DirectionalLight(0xffffff, 1.35);
+    key.position.set(3, 5.5, 4.5);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    const sc = key.shadow.camera;
+    sc.left = -3;
+    sc.right = 3;
+    sc.top = 4;
+    sc.bottom = -2;
+    sc.near = 0.5;
+    sc.far = 16;
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.02;
+    key.shadow.radius = 5;
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 0.96);
-    keyLight.position.set(3, 5, 5);
-    scene.add(keyLight);
+    const rim = new THREE.DirectionalLight(0xff5b1a, 0.55);
+    rim.position.set(-4, 3, -4);
 
-    const fillLight = new THREE.DirectionalLight(0xffffff, 0.45);
-    fillLight.position.set(-4, 2.5, -2);
-    scene.add(fillLight);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.48);
+    fill.position.set(4.5, 1.5, -3);
 
-    const rimLight = new THREE.DirectionalLight(0xffe7dc, 0.4);
-    rimLight.position.set(0, 3, -5);
-    scene.add(rimLight);
+    rig.add(key, key.target, rim, rim.target, fill, fill.target);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c4dd, 0.68));
 
-    // Runway corridor stations
-    const floorShadowTex = createFloorShadowTexture();
-    const ringGeo = new THREE.TorusGeometry(0.95, 0.015, 16, 64);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xff5b1a,
-      transparent: true,
-      opacity: 0.72,
-    });
-    const shadowGeo = new THREE.PlaneGeometry(2.3, 2.3);
-    const shadowMat = new THREE.MeshBasicMaterial({
-      map: floorShadowTex,
-      transparent: true,
-      depthWrite: false,
-    });
+    const floorGeo = new THREE.PlaneGeometry(60, 60);
+    const floorMat = new THREE.ShadowMaterial({ opacity: 0.24 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
 
-    const stations = runwayItems.map((item, idx) => {
-      const stationGroup = new THREE.Group();
-      const xPos = idx % 2 === 0 ? -0.45 : 0.45;
-      const zPos = -idx * 3.8;
-      stationGroup.position.set(xPos, 0, zPos);
+    const tGlow = makeRadialTexture("rgba(255,91,26,0.34)");
+    const tBlob = makeRadialTexture("rgba(10,26,60,0.38)");
 
-      const floorRing = new THREE.Mesh(ringGeo, ringMat);
-      floorRing.rotation.x = Math.PI / 2;
-      floorRing.position.y = -1.16;
-      stationGroup.add(floorRing);
+    const N = runwayItems.length;
+    const stations = new Array(N).fill(null);
+    modelRefs.current = stations;
 
-      const shadowDisc = new THREE.Mesh(shadowGeo, shadowMat);
-      shadowDisc.rotation.x = -Math.PI / 2;
-      shadowDisc.position.y = -1.17;
-      stationGroup.add(shadowDisc);
-
-      const modelPivot = new THREE.Group();
-      stationGroup.add(modelPivot);
-      scene.add(stationGroup);
-
-      return { item, xPos, zPos, stationGroup, modelPivot };
-    });
-
-    // Load bundled / live GLB files asynchronously
+    const disposableMeshes = [];
     const loader = new GLTFLoader();
-    const loadState = { cancelled: false };
+    const animState = {
+      cancelled: false,
+      loaded: false,
+      vis: false,
+      run: false,
+      doneCount: 0,
+      pS: 0,
+      curIdx: 0,
+      rafId: 0,
+    };
 
-    stations.forEach((station) => {
+    const markOneDone = () => {
+      animState.doneCount += 1;
+      if (animState.doneCount >= N) {
+        setLoadedModels(true);
+      }
+    };
+
+    const loadStationModel = (cfg, i) => {
       loader.load(
-        station.item.duongDanMoHinh3D,
+        cfg.duongDanMoHinh3D,
         (gltf) => {
-          if (loadState.cancelled) {
+          if (animState.cancelled) {
             disposeObjectTree(gltf.scene);
             return;
           }
-          const root = gltf.scene;
-          const box = new THREE.Box3().setFromObject(root);
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
+          const o = gltf.scene;
+          const bx = new THREE.Box3().setFromObject(o);
+          const sz = bx.getSize(new THREE.Vector3());
+          const ct = bx.getCenter(new THREE.Vector3());
+          o.position.set(-ct.x, -bx.min.y, -ct.z);
+          o.traverse((n) => {
+            if (!n.isMesh) return;
+            n.castShadow = true;
+            const mats = Array.isArray(n.material) ? n.material : [n.material];
+            for (const m of mats) {
+              if (!m) continue;
+              m.side = THREE.DoubleSide;
+              if (m.map) m.map.anisotropy = 8;
+              m.needsUpdate = true;
+            }
+          });
 
-          const maxDim = Math.max(size.y, size.x * 0.78, size.z * 0.78, 0.001);
-          const normScale = 2.3 / maxDim;
+          const gp = new THREE.Group();
+          gp.add(o);
+          const footprint = Math.max(sz.y, sz.x * 0.72, sz.z * 0.72, 0.001);
+          const s = cfg.h / footprint;
+          gp.scale.setScalar(s);
 
-          root.position.set(
-            -center.x * normScale,
-            -center.y * normScale + 0.04,
-            -center.z * normScale,
-          );
-          root.scale.setScalar(normScale);
-          station.modelPivot.add(root);
+          const root = new THREE.Group();
+          root.position.set(cfg.x, cfg.y, cfg.z);
+          root.add(gp);
+          scene.add(root);
+
+          const gm = new THREE.MeshBasicMaterial({
+            map: tGlow,
+            transparent: true,
+            depthWrite: false,
+            opacity: 0.5,
+          });
+          const gGeo = new THREE.PlaneGeometry(cfg.r * 3.6, cfg.r * 3.6);
+          const gl = new THREE.Mesh(gGeo, gm);
+          gl.rotation.x = -Math.PI / 2;
+          gl.position.set(cfg.x, 0.004, cfg.z);
+          scene.add(gl);
+
+          const bGeo = new THREE.PlaneGeometry(cfg.r * 2, cfg.r * 2);
+          const bmMat = new THREE.MeshBasicMaterial({
+            map: tBlob,
+            transparent: true,
+            depthWrite: false,
+            opacity: cfg.y ? 0.5 : 0.9,
+          });
+          const bm = new THREE.Mesh(bGeo, bmMat);
+          bm.rotation.x = -Math.PI / 2;
+          bm.position.set(cfg.x, 0.006, cfg.z);
+          scene.add(bm);
+
+          const rmMat = new THREE.MeshBasicMaterial({
+            color: 0xff5b1a,
+            transparent: true,
+            depthWrite: false,
+            opacity: 0.4,
+          });
+          const rGeo = new THREE.RingGeometry(cfg.r * 0.97, cfg.r, 72);
+          const rg = new THREE.Mesh(rGeo, rmMat);
+          rg.rotation.x = -Math.PI / 2;
+          rg.position.set(cfg.x, 0.008, cfg.z);
+          scene.add(rg);
+
+          disposableMeshes.push(root, gl, bm, rg);
+          stations[i] = { gp, s, gm, rm: rmMat, spin: 0, act: 0 };
+          markOneDone();
         },
         undefined,
-        () => {
-          // Skip broken model silently so runway stays smooth
-        },
+        markOneDone,
       );
-    });
-
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const timer = new THREE.Timer();
-    const animState = {
-      visible: true,
-      smoothProgress: progressRef.current,
     };
-    const lookTarget = new THREE.Vector3(0, 0.05, 0);
-    const camPosTarget = new THREE.Vector3();
 
-    const renderFrame = (timestamp) => {
-      if (!animState.visible) return;
-      timer.update(timestamp);
-      const dt = Math.min(timer.getDelta(), 0.05);
-      const elapsed = timer.getElapsed();
+    const syncSize = () => {
+      const w = stg.clientWidth || window.innerWidth;
+      const h = stg.clientHeight || window.innerHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      cam.aspect = w / h;
+      cam.updateProjectionMatrix();
+    };
+    syncSize();
+    window.addEventListener("resize", syncSize);
 
-      animState.smoothProgress +=
-        (progressRef.current - animState.smoothProgress) * Math.min(1, dt * 8);
-      dragStateRef.current.smoothYaw +=
-        (dragStateRef.current.targetYaw - dragStateRef.current.smoothYaw) *
-        Math.min(1, dt * 10);
+    const renderFrame = (t) => {
+      const r = sec.getBoundingClientRect();
+      const tg = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)));
+      animState.pS = rm ? tg : animState.pS + (tg - animState.pS) * 0.09;
 
-      const maxIdx = Math.max(1, stations.length - 1);
-      const exactIdx = animState.smoothProgress * maxIdx;
-      const i0 = Math.min(stations.length - 1, Math.floor(exactIdx));
-      const i1 = Math.min(stations.length - 1, i0 + 1);
-      const blend = exactIdx - i0;
+      const s = animState.pS * N;
+      const i = Math.min(N - 1, Math.floor(s));
+      const f = s - i;
+      const H = 0.72;
+      let P;
+      let tf = 0;
 
-      const s0 = stations[i0];
-      const s1 = stations[i1];
-      const targetX = THREE.MathUtils.lerp(s0.xPos, s1.xPos, blend);
-      const targetZ = THREE.MathUtils.lerp(s0.zPos, s1.zPos, blend);
+      if (f < H || i === N - 1) {
+        P = samplePose(runwayItems[i], Math.min(1, f / H));
+      } else {
+        tf = (f - H) / (1 - H);
+        P = mixPoses(
+          samplePose(runwayItems[i], 1),
+          samplePose(runwayItems[i + 1], 0),
+          smoothStep(tf),
+        );
+      }
 
-      camPosTarget.set(targetX * 0.5, 0.25, targetZ + 3.65);
-      camera.position.lerp(camPosTarget, Math.min(1, dt * 8));
-      lookTarget.set(targetX, 0.04, targetZ);
-      camera.lookAt(lookTarget);
+      const nextCur = f < 0.86 || i === N - 1 ? i : i + 1;
+      if (nextCur !== animState.curIdx) {
+        animState.curIdx = nextCur;
+        setActiveIndex(nextCur);
+      }
 
-      stations.forEach((station, idx) => {
-        const autoSpin = prefersReduced ? 0 : elapsed * 0.28 + idx * 0.7;
-        const isCurrent = Math.round(exactIdx) === idx;
-        station.modelPivot.rotation.y =
-          autoSpin + (isCurrent ? dragStateRef.current.smoothYaw : 0);
-        station.modelPivot.position.y = prefersReduced
-          ? 0
-          : Math.sin(elapsed * 1.4 + idx) * 0.035;
-      });
+      const asp = cam.aspect;
+      const k = 1 + Math.max(0, 1 - asp) * 0.4;
+      cam.position.set(
+        P.x + Math.sin(P.a) * P.d * k + pointerRef.current.mx * 0.35,
+        P.y + P.h + pointerRef.current.my * -0.12,
+        P.z + Math.cos(P.a) * P.d * k,
+      );
+      cam.lookAt(P.x, P.y, P.z);
+      cam.rotateZ(Math.sin(tf * Math.PI) * 0.07);
+      cam.fov = 30 + Math.sin(tf * Math.PI) * 7;
+      cam.updateProjectionMatrix();
 
-      renderer.render(scene, camera);
+      rig.position.set(P.x, 0, P.z);
+      key.target.position.set(P.x, 0, P.z);
+      rim.target.position.set(P.x, 0, P.z);
+      fill.target.position.set(P.x, 0, P.z);
+
+      if (!dragRef.current.down) {
+        dragRef.current.dr *= 0.93;
+      }
+
+      for (let j = 0; j < N; j += 1) {
+        const m = stations[j];
+        if (!m) continue;
+        const on = j === animState.curIdx ? 1 : 0;
+        m.act += (on - m.act) * 0.08;
+        m.spin *= 0.94;
+        m.gp.rotation.y =
+          m.spin +
+          (rm ? 0 : Math.sin(t * 0.0007 + j) * 0.1 * m.act) +
+          (on ? dragRef.current.dr : 0);
+        m.gp.position.y = rm ? 0 : Math.sin(t * 0.0012 + j) * 0.015 * m.act;
+        m.gp.scale.setScalar(m.s * (1 + 0.05 * m.act));
+        m.rm.opacity = 0.25 + 0.75 * m.act;
+        m.gm.opacity = 0.15 + 0.6 * m.act;
+      }
+
+      renderer.render(scene, cam);
+    };
+
+    const loop = (t) => {
+      if (!animState.vis || animState.cancelled) {
+        animState.run = false;
+        return;
+      }
+      renderFrame(t);
+      animState.rafId = requestAnimationFrame(loop);
     };
 
     const observer = new IntersectionObserver(
       (entries) => {
-        const visibleNow = entries[0]?.isIntersecting ?? true;
-        animState.visible = visibleNow;
-        if (visibleNow) {
-          renderer.setAnimationLoop(renderFrame);
-        } else {
-          renderer.setAnimationLoop(null);
+        animState.vis = Boolean(entries[0]?.isIntersecting);
+        if (animState.vis && !animState.loaded) {
+          animState.loaded = true;
+          runwayItems.forEach((cfg, idx) => {
+            window.setTimeout(() => {
+              if (!animState.cancelled) loadStationModel(cfg, idx);
+            }, idx * 120);
+          });
+        }
+        if (animState.vis && !animState.run) {
+          animState.run = true;
+          animState.rafId = requestAnimationFrame(loop);
         }
       },
-      { threshold: 0.01 },
+      { rootMargin: "100% 0px" },
     );
-    observer.observe(section);
-    renderer.setAnimationLoop(renderFrame);
-
-    const handleResize = () => {
-      const nextW = container.clientWidth || window.innerWidth;
-      const nextH = container.clientHeight || window.innerHeight;
-      if (!nextW || !nextH) return;
-      camera.aspect = nextW / nextH;
-      camera.updateProjectionMatrix();
-      renderer.setSize(nextW, nextH, true);
-    };
-
-    window.addEventListener("resize", handleResize);
+    observer.observe(sec);
 
     return () => {
-      loadState.cancelled = true;
+      animState.cancelled = true;
+      cancelAnimationFrame(animState.rafId);
       observer.disconnect();
-      window.removeEventListener("resize", handleResize);
-      renderer.setAnimationLoop(null);
-      timer.dispose();
+      window.removeEventListener("resize", syncSize);
 
-      stations.forEach((station) => disposeObjectTree(station.stationGroup));
-      ringGeo.dispose();
-      ringMat.dispose();
-      shadowGeo.dispose();
-      shadowMat.dispose();
-      floorShadowTex.dispose();
+      disposableMeshes.forEach((mesh) => disposeObjectTree(mesh));
+      floorGeo.dispose();
+      floorMat.dispose();
+      tGlow.dispose();
+      tBlob.dispose();
       envTarget.dispose();
 
       renderer.dispose();
       renderer.forceContextLoss();
-      if (canvas.parentNode === container) {
-        container.removeChild(canvas);
-      }
     };
   }, [runwayItems, runwayUrlsKey]);
 
-  function handlePointerDown(event) {
-    dragStateRef.current.active = true;
-    dragStateRef.current.startX = event.clientX;
+  function handlePointerMove(e) {
+    pointerRef.current.mx = e.clientX / window.innerWidth - 0.5;
+    pointerRef.current.my = e.clientY / window.innerHeight - 0.5;
+    if (dragRef.current.down) {
+      dragRef.current.dr += (e.clientX - dragRef.current.lx) * 0.012;
+      dragRef.current.lx = e.clientX;
+    }
   }
 
-  function handlePointerMove(event) {
-    if (!dragStateRef.current.active) return;
-    const dx = event.clientX - dragStateRef.current.startX;
-    dragStateRef.current.startX = event.clientX;
-    dragStateRef.current.targetYaw += dx * 0.011;
+  function handlePointerDown(e) {
+    dragRef.current.down = true;
+    dragRef.current.lx = e.clientX;
+    if (canvasRef.current) canvasRef.current.style.cursor = "grabbing";
   }
 
   function handlePointerUp() {
-    dragStateRef.current.active = false;
+    dragRef.current.down = false;
+    if (canvasRef.current) canvasRef.current.style.cursor = "grab";
   }
 
   function jumpToStation(index) {
-    const section = sectionRef.current;
-    if (!section) return;
-    const sectionTop = window.scrollY + section.getBoundingClientRect().top;
-    const scrollSpan = Math.max(1, section.offsetHeight - window.innerHeight);
-    const maxIdx = Math.max(1, runwayItems.length - 1);
+    const sec = sectionRef.current;
+    if (!sec) return;
+    const top = window.scrollY + sec.getBoundingClientRect().top;
+    const span = Math.max(1, sec.offsetHeight - window.innerHeight);
+    const total = Math.max(1, runwayItems.length);
     window.scrollTo({
-      top: sectionTop + scrollSpan * (index / maxIdx),
+      top: top + ((index + 0.4) / total) * span,
       behavior: "smooth",
     });
   }
 
   const currentItem = runwayItems[activeIndex] || runwayItems[0];
-  const totalCount = String(runwayItems.length).padStart(2, "0");
-  const currentNum = String(activeIndex + 1).padStart(2, "0");
+  const totalStr = String(runwayItems.length).padStart(2, "0");
+  const curStr = String(activeIndex + 1).padStart(2, "0");
 
   return (
     <section
       id="studio"
       ref={sectionRef}
-      aria-label="Phòng thử đồ 3D tương tác"
-      className="relative z-10 h-[480vh] bg-[#FAFAF8]"
+      aria-label="Thử đồ 3D"
+      className="relative z-10 h-[640vh] bg-[#FAFAF8]"
     >
       <div
-        className="sticky top-0 h-svh w-full overflow-hidden bg-[#FAFAF8]"
-        onPointerDown={handlePointerDown}
+        ref={stageRef}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
+        className="sticky top-0 h-svh overflow-hidden"
       >
-        {/* Subtle studio radial ambient backdrop */}
+        {/* Giant Outlined Backdrop Keyword */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 44%, rgba(255,91,26,0.06), transparent 58%)",
-          }}
-        />
-
-        {/* Giant Outlined Backdrop Typography */}
-        <span
-          aria-hidden="true"
-          className="fs-stroke-text font-display pointer-events-none absolute top-1/2 left-1/2 z-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap uppercase leading-[0.82] opacity-[0.06] select-none"
-          style={{ fontSize: "clamp(5.5rem, 20vw, 18rem)" }}
         >
-          {currentItem?.backdropWord || "ATELIER 3D"}
-        </span>
+          {runwayItems.map((item, idx) => {
+            const on = idx === activeIndex;
+            return (
+              <b
+                key={item.id || idx}
+                className="font-display absolute inset-0 grid place-items-center whitespace-nowrap uppercase leading-none transition-all duration-700 select-none"
+                style={{
+                  fontSize: "min(40vw, 64svh)",
+                  color: "transparent",
+                  WebkitTextStroke: "2px rgba(10, 26, 60, 0.2)",
+                  opacity: on ? 1 : 0,
+                  transform: on ? "none" : "scale(0.94)",
+                }}
+              >
+                {item.backdropWord}
+              </b>
+            );
+          })}
+        </div>
 
-        {/* 3D Canvas Container */}
-        {!webglFailed ? (
-          <div
-            ref={stageRef}
-            className="absolute inset-0 z-10 cursor-grab active:cursor-grabbing"
+        {/* 3D Canvas */}
+        {!webglFailed && (
+          <canvas
+            ref={canvasRef}
+            onPointerDown={handlePointerDown}
+            role="img"
+            aria-label="Mô hình 3D các set đồ, kéo ngang để xoay"
+            className="absolute inset-0 h-full w-full cursor-grab"
+            style={{ touchAction: "pan-y" }}
           />
-        ) : (
-          <div className="absolute inset-0 z-10 flex items-center justify-center p-6">
-            <div className="fs-glass max-w-md rounded-card p-6 text-center">
-              <p className="font-display text-2xl uppercase text-[#0A1A3C]">
-                {currentItem?.ten}
-              </p>
-              <p className="mt-2 text-sm text-[#0A1A3C]/70">
-                {currentItem?.moTaNgan}
-              </p>
-            </div>
-          </div>
         )}
 
-        {/* Top-left Drag Hint */}
-        <div className="fs-glass pointer-events-none absolute top-20 left-4 z-20 inline-flex items-center gap-2 rounded-pill px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0A1A3C] sm:top-22 sm:left-9">
-          <MoveHorizontal size={14} className="text-[#FF5B1A]" aria-hidden="true" />
-          <span>Kéo xoay 360° · Cuộn xem từng mẫu</span>
-        </div>
+        {/* Top-left Hint Pill */}
+        <p className="pointer-events-none absolute top-[92px] left-[4vw] z-10 rounded-[22px] border border-[#0A1A3C]/14 bg-white/55 px-4.5 py-2.5 text-sm text-[#0A1A3C] backdrop-blur-[18px] backdrop-saturate-150">
+          Thử đồ 3D: kéo để xoay, cuộn để đi tiếp
+        </p>
 
         {/* Top-right Counter */}
         <div
           aria-live="polite"
-          className="font-display pointer-events-none absolute top-20 right-4 z-20 text-3xl text-[#0A1A3C] tabular-nums sm:top-22 sm:right-9 sm:text-5xl"
+          className="font-display pointer-events-none absolute top-[84px] right-[4vw] z-10 leading-none text-[#0A1A3C] tabular-nums"
+          style={{ fontSize: "clamp(40px, 7vw, 96px)" }}
         >
-          {currentNum}
-          <span className="text-[#FF5B1A]">/{totalCount}</span>
+          <span>{curStr}</span>
+          <i className="text-[0.4em] not-italic text-[#FF5B1A]">/{totalStr}</i>
         </div>
 
-        {/* Bottom-left Active 3D Look Card */}
+        {/* Bottom-left Active Garment Card */}
         {currentItem && (
-          <div className="fs-glass absolute right-14 bottom-6 left-4 z-20 max-w-sm rounded-[22px] p-5 text-[#0A1A3C] sm:right-auto sm:bottom-9 sm:left-9 sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FF5B1A]">
-                {currentItem.tenDanhMuc || "3D STUDIO LOOK"}
-              </span>
-              {currentItem.giaThapNhat != null && (
-                <span className="font-mono text-xs font-bold text-[#0A1A3C] tabular-nums">
-                  {dinhDangTienVietNam(currentItem.giaThapNhat)}
-                </span>
-              )}
-            </div>
-
-            <h3 className="font-display mt-2 uppercase leading-[1.02] text-2xl text-[#0A1A3C] sm:text-[1.75rem]">
-              {currentItem.ten}
-            </h3>
-
-            <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-[#0A1A3C]/70">
+          <div
+            className="absolute left-[4vw] z-10 w-[min(340px,92vw)] rounded-[22px] border border-[#0A1A3C]/16 bg-white/55 p-5 text-[#0A1A3C] backdrop-blur-[18px] backdrop-saturate-150 transition-opacity duration-350"
+            style={{ bottom: "calc(4svh + env(safe-area-inset-bottom, 0px))" }}
+          >
+            <Link
+              to={
+                currentItem.isFallback
+                  ? "/san-pham"
+                  : `/san-pham/${currentItem.slug}`
+              }
+              className="block hover:text-[#FF5B1A]"
+            >
+              <h3 className="font-display text-[28px] leading-[1.1] tracking-[0.02em] uppercase">
+                {currentItem.ten}
+              </h3>
+            </Link>
+            <p className="mt-1.5 mb-3.5 line-clamp-2 text-sm opacity-85">
               {currentItem.moTaNgan}
             </p>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Link
-                to={
-                  currentItem.isFallback
-                    ? "/san-pham"
-                    : `/san-pham/${currentItem.slug}`
-                }
-                className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-[#0A1A3C] px-4 text-xs font-semibold text-[#FAFAF8] hover:bg-[#FF5B1A]"
-              >
-                <span>{currentItem.isFallback ? "Mở bộ sưu tập" : "Xem chi tiết 3D"}</span>
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </Link>
-
-              {!currentItem.isFallback && onQuickAdd && (
+            <div className="flex items-center justify-between gap-2.5">
+              <strong className="text-[17px] tabular-nums">
+                {currentItem.giaThapNhat != null
+                  ? dinhDangTienVietNam(currentItem.giaThapNhat)
+                  : "Liên hệ"}
+              </strong>
+              {onQuickAdd && (
                 <button
                   type="button"
+                  data-magnetic="true"
                   onClick={() => onQuickAdd(currentItem)}
-                  className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border border-[#FF5B1A]/45 bg-[#FF5B1A]/12 px-3.5 text-xs font-semibold text-[#FF5B1A] hover:bg-[#FF5B1A] hover:text-[#FAFAF8]"
+                  className="rounded-pill bg-[#FF5B1A] px-4.5 py-2.5 text-sm font-bold text-white transition-transform hover:-translate-y-0.5"
                 >
-                  <ShoppingBag size={13} aria-hidden="true" />
-                  <span>Chọn size</span>
+                  Thêm vào giỏ
                 </button>
               )}
             </div>
           </div>
         )}
 
-        {/* Right vertical jump dots */}
+        {/* Right Dots */}
         <div
-          className="absolute top-1/2 right-4 z-20 flex -translate-y-1/2 flex-col gap-2.5 sm:right-7"
+          className="absolute top-[56%] right-[3vw] z-10 flex -translate-y-1/2 flex-col gap-3"
           role="tablist"
-          aria-label="Chọn mẫu 3D trên sàn diễn"
+          aria-label="Chọn mẫu 3D"
         >
           {runwayItems.map((item, idx) => {
             const active = idx === activeIndex;
@@ -544,20 +633,29 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                aria-label={`Xem ${item.ten}`}
+                aria-label={item.ten}
                 onClick={() => jumpToStation(idx)}
-                className="rounded-full transition-all duration-300"
+                className="w-2.5 rounded-pill transition-all duration-400"
                 style={{
-                  width: active ? 10 : 7,
-                  height: active ? 24 : 7,
-                  backgroundColor: active
-                    ? "#FF5B1A"
-                    : "rgba(10, 26, 60, 0.24)",
+                  height: active ? 34 : 10,
+                  backgroundColor: active ? "#FF5B1A" : "#0A1A3C",
+                  opacity: active ? 1 : 0.3,
                 }}
               />
             );
           })}
         </div>
+
+        {/* Center Loading Pill */}
+        {!webglFailed && (
+          <div
+            className={`pointer-events-none absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-[22px] border border-[#0A1A3C]/14 bg-white/60 px-6 py-3.5 text-sm text-[#0A1A3C] backdrop-blur-[18px] backdrop-saturate-150 transition-opacity duration-500 ${
+              loadedModels ? "opacity-0" : "opacity-100"
+            }`}
+          >
+            Đang tải mô hình 3D
+          </div>
+        )}
       </div>
     </section>
   );

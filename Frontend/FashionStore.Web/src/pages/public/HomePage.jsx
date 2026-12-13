@@ -2,16 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowDown, ArrowRight, Box, Check, ShoppingBag } from "lucide-react";
 import StoryLookbook from "../../components/home/StoryLookbook";
-import Carousel360Stage from "../../components/home/Carousel360Stage";
 import StudioRunway3D from "../../components/home/StudioRunway3D";
 import AddToCartModal from "../../components/products/AddToCartModal";
 import { GlassToast } from "../../components/ui";
 import { SHOWCASE_FALLBACK_ITEMS } from "../../data/showcaseCatalog";
-import { layDanhSachSanPham } from "../../services/productService";
+import {
+  layChiTietSanPham,
+  layDanhSachSanPham,
+} from "../../services/productService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
-import { layAnh2DChinh } from "../../utils/mediaType";
+import { layAnh2DChinh, tachMediaSanPham } from "../../utils/mediaType";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -20,52 +21,109 @@ function formatCompactPrice(gia) {
   return dinhDangTienVietNam(gia);
 }
 
-function SplitChars({ text }) {
-  return text.split("").map((char, idx) => (
-    <span key={`${text}-${idx}`} className="fs-char-mask">
-      <span className="fs-char">{char === " " ? "\u00A0" : char}</span>
+function SplitTextChars({ text, className = "" }) {
+  return (
+    <span className={className} aria-label={text}>
+      <span aria-hidden="true">
+        {text.split("").map((ch, idx) =>
+          ch === " " ? (
+            <i key={`${text}-sp-${idx}`} className="inline-block w-[0.22em] not-italic">
+              {" "}
+            </i>
+          ) : (
+            <i
+              key={`${text}-ch-${idx}`}
+              className="ch inline-block not-italic will-change-transform"
+            >
+              {ch}
+            </i>
+          ),
+        )}
+      </span>
     </span>
-  ));
+  );
 }
 
 function HomePage() {
   const pageRef = useRef(null);
+  const heroRef = useRef(null);
   const heroTitleRef = useRef(null);
   const heroArchRef = useRef(null);
+  const heroFooterRef = useRef(null);
   const marqueeRef = useRef(null);
   const marqueeInnerRef = useRef(null);
+  const shopHeadingRef = useRef(null);
   const shopGridRef = useRef(null);
-  const offerSectionRef = useRef(null);
-  const offerNumRef = useRef(null);
-  const blobOrangeRef = useRef(null);
-  const blobCobaltRef = useRef(null);
+  const offerRef = useRef(null);
+  const offerHeadingRef = useRef(null);
+  const offerCardRef = useRef(null);
+  const blob1Ref = useRef(null);
+  const blob2Ref = useRef(null);
+  const perksRef = useRef(null);
 
   const [sanPhams, setSanPhams] = useState([]);
+  const [sanPhams3D, setSanPhams3D] = useState([]);
   const [dangTai, setDangTai] = useState(true);
   const [modalProduct, setModalProduct] = useState(null);
   const [toastMsg, setToastMsg] = useState("");
   const [addedIds, setAddedIds] = useState(() => ({}));
   const [offerEmail, setOfferEmail] = useState("");
-  const [offerError, setOfferError] = useState("");
   const [claimedCode, setClaimedCode] = useState("");
 
   useEffect(() => {
     let active = true;
 
-    layDanhSachSanPham({
-      trang: 1,
-      kichThuocTrang: 8,
-      sapXep: "moi_nhat",
-    })
-      .then((res) => {
+    Promise.allSettled([
+      layDanhSachSanPham({
+        trang: 1,
+        kichThuocTrang: 12,
+        sapXep: "moi-nhat",
+      }),
+      layDanhSachSanPham({
+        trang: 1,
+        kichThuocTrang: 8,
+        coMoHinh3D: true,
+        sapXep: "moi-nhat",
+      }),
+    ])
+      .then(async ([listRes, list3DRes]) => {
         if (!active) return;
-        setSanPhams(res?.items || []);
+
+        const items2D =
+          listRes.status === "fulfilled" ? listRes.value?.items || [] : [];
+        const items3DRaw =
+          list3DRes.status === "fulfilled"
+            ? list3DRes.value?.items || []
+            : items2D.filter((i) => i.coMoHinh3D);
+
+        setSanPhams(items2D);
+        setDangTai(false);
+
+        if (items3DRaw.length > 0) {
+          const top5 = items3DRaw.slice(0, 5);
+          const resolved3D = await Promise.all(
+            top5.map(async (item) => {
+              if (item.duongDanMoHinh3D) return item;
+              try {
+                const detail = await layChiTietSanPham(item.slug);
+                const { danhSachMoHinh3D } = tachMediaSanPham(
+                  detail?.anhSanPhams || [],
+                );
+                const modelUrl = danhSachMoHinh3D[0]?.duongDanAnh || "";
+                return modelUrl
+                  ? { ...item, duongDanMoHinh3D: modelUrl, coMoHinh3D: true }
+                  : item;
+              } catch {
+                return item;
+              }
+            }),
+          );
+          if (active) {
+            setSanPhams3D(resolved3D.filter((i) => Boolean(i.duongDanMoHinh3D)));
+          }
+        }
       })
       .catch(() => {
-        if (!active) return;
-        setSanPhams([]);
-      })
-      .finally(() => {
         if (active) setDangTai(false);
       });
 
@@ -76,9 +134,9 @@ function HomePage() {
 
   const collectionItems = useMemo(() => {
     if (sanPhams.length > 0) {
-      return sanPhams.slice(0, 8);
+      return sanPhams.slice(0, 4);
     }
-    return SHOWCASE_FALLBACK_ITEMS;
+    return SHOWCASE_FALLBACK_ITEMS.slice(0, 4);
   }, [sanPhams]);
 
   const heroImageUrl = useMemo(() => {
@@ -89,448 +147,437 @@ function HomePage() {
     return "";
   }, [sanPhams]);
 
-  // Master GSAP Choreography: Hero Intro + Hero Parallax + Marquee + Offer CountUp & Blobs
+  // Core GSAP + ScrollTrigger Choreography (matching Fashion Store (2).html)
   useEffect(() => {
-    const prefersReduced =
+    const rm =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (prefersReduced) {
-      if (offerNumRef.current) {
-        offerNumRef.current.textContent = "-30%";
+    if (rm) {
+      if (offerHeadingRef.current) {
+        offerHeadingRef.current.textContent = "-30%";
       }
       return undefined;
     }
 
     const ctx = gsap.context(() => {
-      // 1. Hero Split-Character Intro + Inline Arch Scale/Rotate
-      if (heroTitleRef.current) {
-        const chars = heroTitleRef.current.querySelectorAll(".fs-char");
-        gsap.fromTo(
-          chars,
-          { rotationX: -90, yPercent: 110, opacity: 0 },
-          {
-            rotationX: 0,
+      // Hero Intro: split char flip + arch reveal + footer row slide-up
+      if (heroTitleRef.current && heroArchRef.current && heroFooterRef.current) {
+        const heroChars = heroTitleRef.current.querySelectorAll(".ch");
+        gsap.set(heroChars, {
+          yPercent: 110,
+          rotationX: -90,
+          transformOrigin: "50% 100%",
+          transformPerspective: 700,
+        });
+        gsap.set(heroArchRef.current, {
+          scale: 0.6,
+          opacity: 0,
+          rotationY: 40,
+          transformPerspective: 900,
+        });
+
+        const introTl = gsap.timeline({ delay: 0.15 });
+        introTl
+          .to(heroChars, {
             yPercent: 0,
-            opacity: 1,
-            duration: 1.05,
-            stagger: 0.05,
+            rotationX: 0,
+            duration: 1.2,
+            stagger: 0.06,
             ease: "expo.out",
-            delay: 0.08,
-          },
-        );
+          })
+          .to(
+            heroArchRef.current,
+            {
+              scale: 1,
+              opacity: 1,
+              rotationY: 0,
+              duration: 1.2,
+              ease: "expo.out",
+            },
+            "<0.25",
+          )
+          .from(
+            heroFooterRef.current.children,
+            {
+              y: 40,
+              opacity: 0,
+              stagger: 0.1,
+              duration: 0.9,
+              ease: "power3.out",
+            },
+            "-=0.8",
+          );
       }
 
-      if (heroArchRef.current) {
-        gsap.fromTo(
-          heroArchRef.current,
-          { scale: 0.6, rotationY: 40, opacity: 0 },
-          {
-            scale: 1,
-            rotationY: 0,
-            opacity: 1,
-            duration: 1.15,
-            ease: "expo.out",
-            delay: 0.2,
-            transformPerspective: 1100,
-          },
-        );
-      }
-
-      // 2. Outlined Marquee Infinite Loop + Velocity Reaction
+      // Outlined Marquee + velocity timeScale + ticker damped skewX
+      let tickerFn = null;
       if (marqueeInnerRef.current && marqueeRef.current) {
-        const marqueeLoop = gsap.to(marqueeInnerRef.current, {
+        const mqTween = gsap.to(marqueeInnerRef.current, {
           xPercent: -50,
           duration: 24,
-          repeat: -1,
           ease: "none",
+          repeat: -1,
         });
+        const state = { sk: 0 };
 
         ScrollTrigger.create({
           trigger: marqueeRef.current,
           start: "top bottom",
           end: "bottom top",
-          onUpdate: (self) => {
-            const v = gsap.utils.clamp(-14, 14, self.getVelocity() / 220);
-            const boost = 1 + Math.min(3.5, Math.abs(v) * 0.24);
-            gsap.to(marqueeLoop, {
-              timeScale: v < 0 ? -boost : boost,
-              duration: 0.35,
-              overwrite: "auto",
-            });
-            gsap.to(marqueeInnerRef.current, {
-              skewX: -v,
-              duration: 0.38,
-              ease: "power2.out",
-              overwrite: "auto",
+          onUpdate: (s) => {
+            const v = s.getVelocity();
+            state.sk = Math.max(-14, Math.min(14, v / -120));
+            mqTween.timeScale(1 + v / -250);
+          },
+        });
+
+        tickerFn = () => {
+          state.sk *= 0.92;
+          mqTween.timeScale(mqTween.timeScale() + (1 - mqTween.timeScale()) * 0.08);
+          if (marqueeInnerRef.current) {
+            gsap.set(marqueeInnerRef.current, { skewX: state.sk });
+          }
+        };
+        gsap.ticker.add(tickerFn);
+      }
+
+      // Offer -30% Counter + Scrub Scale/RotX + Counter Blobs + Perks Pop
+      if (offerHeadingRef.current && offerRef.current) {
+        const counter = { v: 0 };
+        offerHeadingRef.current.textContent = "-0%";
+
+        ScrollTrigger.create({
+          trigger: offerRef.current,
+          start: "top 60%",
+          once: true,
+          onEnter: () => {
+            gsap.to(counter, {
+              v: 30,
+              duration: 1.8,
+              ease: "power3.out",
+              onUpdate: () => {
+                if (offerHeadingRef.current) {
+                  offerHeadingRef.current.textContent = `-${Math.round(counter.v)}%`;
+                }
+              },
             });
           },
         });
-      }
 
-      // 3. Offer Counter & 3D Pop + Counter-Rotating Ambient Blobs
-      if (offerNumRef.current && offerSectionRef.current) {
-        const counter = { val: 0 };
         gsap.fromTo(
-          offerNumRef.current,
-          { scale: 0.84, rotationX: 35, opacity: 0.65 },
+          offerHeadingRef.current,
+          { scale: 0.65, rotationX: 35, transformPerspective: 900 },
           {
             scale: 1,
             rotationX: 0,
-            opacity: 1,
-            duration: 1.1,
-            ease: "expo.out",
-            transformPerspective: 1000,
+            ease: "none",
             scrollTrigger: {
-              trigger: offerSectionRef.current,
-              start: "top 68%",
-              once: true,
-              onEnter: () => {
-                gsap.to(counter, {
-                  val: 30,
-                  duration: 1.2,
-                  ease: "power2.out",
-                  onUpdate: () => {
-                    if (offerNumRef.current) {
-                      offerNumRef.current.textContent = `-${Math.round(counter.val)}%`;
-                    }
-                  },
-                });
-              },
+              trigger: offerRef.current,
+              start: "top bottom",
+              end: "top 15%",
+              scrub: true,
             },
           },
         );
       }
 
-      if (blobOrangeRef.current && blobCobaltRef.current && offerSectionRef.current) {
-        gsap.to(blobOrangeRef.current, {
-          xPercent: -18,
-          yPercent: 22,
+      if (blob1Ref.current && offerRef.current) {
+        gsap.to(blob1Ref.current, {
+          y: -180,
+          x: 80,
           ease: "none",
-          scrollTrigger: {
-            trigger: offerSectionRef.current,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: 1,
-          },
-        });
-        gsap.to(blobCobaltRef.current, {
-          xPercent: 18,
-          yPercent: -22,
-          ease: "none",
-          scrollTrigger: {
-            trigger: offerSectionRef.current,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: 1,
-          },
+          scrollTrigger: { trigger: offerRef.current, scrub: true },
         });
       }
+      if (blob2Ref.current && offerRef.current) {
+        gsap.to(blob2Ref.current, {
+          y: 160,
+          x: -80,
+          ease: "none",
+          scrollTrigger: { trigger: offerRef.current, scrub: true },
+        });
+      }
+
+      if (perksRef.current) {
+        gsap.from(perksRef.current.children, {
+          scale: 0.6,
+          opacity: 0,
+          y: 30,
+          stagger: 0.12,
+          duration: 0.8,
+          ease: "back.out(2)",
+          scrollTrigger: { trigger: perksRef.current, start: "top 92%", once: true },
+        });
+      }
+
+      return () => {
+        if (tickerFn) gsap.ticker.remove(tickerFn);
+      };
     }, pageRef);
 
-    // Subtle pointer tilt on Hero Title + opposite parallax on Inline Arch
-    const heroEl = pageRef.current;
-    const onMouseMove = (event) => {
+    // Hero mouse 3D tilt + counter-parallax on arch
+    const hero = heroRef.current;
+    const onHeroMove = (e) => {
       if (window.innerWidth < 768) return;
-      const nx = event.clientX / window.innerWidth - 0.5;
-      const ny = event.clientY / window.innerHeight - 0.5;
+      const x = e.clientX / window.innerWidth - 0.5;
+      const y = e.clientY / window.innerHeight - 0.5;
       if (heroTitleRef.current) {
         gsap.to(heroTitleRef.current, {
-          rotationY: nx * 16,
-          rotationX: -ny * 14,
-          transformPerspective: 1100,
-          duration: 0.6,
-          ease: "power2.out",
+          rotationY: x * 8,
+          rotationX: -y * 6,
+          transformPerspective: 1200,
+          duration: 0.8,
         });
       }
       if (heroArchRef.current) {
         gsap.to(heroArchRef.current, {
-          x: -nx * 24,
-          y: -ny * 18,
-          rotationY: -nx * 14,
-          transformPerspective: 1100,
-          duration: 0.65,
-          ease: "power2.out",
+          x: x * -40,
+          y: y * -30,
+          duration: 0.8,
         });
       }
     };
 
-    heroEl?.addEventListener("mousemove", onMouseMove);
+    hero?.addEventListener("pointermove", onHeroMove);
 
-    const rafRefresh = requestAnimationFrame(() => {
-      ScrollTrigger.refresh();
-    });
+    const rafRefresh = requestAnimationFrame(() => ScrollTrigger.refresh());
 
     return () => {
       cancelAnimationFrame(rafRefresh);
-      heroEl?.removeEventListener("mousemove", onMouseMove);
+      hero?.removeEventListener("pointermove", onHeroMove);
       ctx.revert();
     };
   }, []);
 
-  // Collection cards ScrollTrigger 3D flip-in
+  // Shop Heading Split-Char & Staggered Grid 3D Flip Entrance
   useEffect(() => {
-    const grid = shopGridRef.current;
-    if (!grid || dangTai) return undefined;
-
-    const prefersReduced =
+    if (dangTai) return undefined;
+    const rm =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return undefined;
-
-    const cards = grid.querySelectorAll(".fs-shop-card");
-    if (cards.length === 0) return undefined;
+    if (rm) return undefined;
 
     const ctx = gsap.context(() => {
-      gsap.fromTo(
-        cards,
-        { y: 90, rotationX: 40, opacity: 0 },
-        {
-          y: 0,
-          rotationX: 0,
-          opacity: 1,
-          duration: 1.0,
-          stagger: 0.1,
-          ease: "expo.out",
-          transformPerspective: 1100,
-          scrollTrigger: {
-            trigger: grid,
-            start: "top 82%",
-            once: true,
-          },
-        },
-      );
-    }, shopGridRef);
+      if (shopHeadingRef.current) {
+        const chars = shopHeadingRef.current.querySelectorAll(".ch");
+        if (chars.length > 0) {
+          gsap.from(chars, {
+            yPercent: 110,
+            rotationX: -80,
+            opacity: 0,
+            transformOrigin: "50% 100%",
+            transformPerspective: 800,
+            stagger: 0.05,
+            duration: 1.1,
+            ease: "expo.out",
+            scrollTrigger: {
+              trigger: shopHeadingRef.current,
+              start: "top 88%",
+              once: true,
+            },
+          });
+        }
+      }
+
+      if (shopGridRef.current) {
+        const cards = shopGridRef.current.querySelectorAll(".fs-shop-card");
+        if (cards.length > 0) {
+          gsap.from(cards, {
+            y: 90,
+            rotationX: 40,
+            opacity: 0,
+            transformPerspective: 900,
+            transformOrigin: "50% 100%",
+            stagger: 0.12,
+            duration: 1.1,
+            ease: "expo.out",
+            scrollTrigger: {
+              trigger: shopGridRef.current,
+              start: "top 82%",
+              once: true,
+            },
+          });
+        }
+      }
+    }, pageRef);
 
     return () => ctx.revert();
   }, [dangTai, collectionItems.length]);
 
-  function handleScrollToSection(id) {
-    const target = document.getElementById(id);
-    if (target) {
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }
-
-  function handleCardPointerMove(event) {
+  function handleTiltMove(e, maxDeg) {
     if (window.innerWidth < 768) return;
-    const card = event.currentTarget;
-    const rect = card.getBoundingClientRect();
-    const nx = (event.clientX - rect.left) / rect.width - 0.5;
-    const ny = (event.clientY - rect.top) / rect.height - 0.5;
-    gsap.to(card, {
-      rotationY: nx * 20,
-      rotationX: -ny * 18,
-      transformPerspective: 1000,
-      duration: 0.28,
-      ease: "power2.out",
-      overwrite: "auto",
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    gsap.to(e.currentTarget, {
+      rotationY: (x - 0.5) * maxDeg,
+      rotationX: (0.5 - y) * maxDeg,
+      transformPerspective: 800,
+      duration: 0.4,
     });
   }
 
-  function handleCardPointerLeave(event) {
-    gsap.to(event.currentTarget, {
-      rotationY: 0,
+  function handleTiltLeave(e) {
+    gsap.to(e.currentTarget, {
       rotationX: 0,
-      duration: 0.72,
-      ease: "elastic.out(1, 0.45)",
-      overwrite: "auto",
+      rotationY: 0,
+      duration: 0.9,
+      ease: "elastic.out(1, 0.5)",
     });
   }
 
   function handleQuickAdd(item) {
     if (!item) return;
-    if (item.isFallback) {
-      setAddedIds((prev) => ({ ...prev, [item.id]: true }));
-      setToastMsg(`Đã ghi nhận "${item.ten}" vào danh sách yêu thích.`);
+    if (item.isFallback || !item.slug) {
+      setAddedIds((prev) => ({ ...prev, [item.id || item.ten]: true }));
+      setToastMsg(`Đã thêm ${item.ten} vào giỏ`);
       return;
     }
     setModalProduct(item);
   }
 
   function handleClaimOffer() {
-    const email = offerEmail.trim();
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailPattern.test(email)) {
-      setOfferError("Vui lòng nhập địa chỉ email hợp lệ (ví dụ: ten@gmail.com).");
+    const v = offerEmail.trim();
+    if (!/^\S+@\S+\.\S+$/.test(v)) {
+      setToastMsg("Email chưa đúng. Kiểm tra lại và thử lần nữa.");
       return;
     }
-    setOfferError("");
     setClaimedCode("FS30NEW");
-    setToastMsg("Đã kích hoạt mã ưu đãi -30%: FS30NEW (hiệu lực 7 ngày).");
+    setToastMsg(`Mã giảm 30% (FS30NEW) đã gửi đến ${v}`);
   }
 
   return (
     <div ref={pageRef} className="bg-[#FAFAF8] text-[#0A1A3C]">
-      {/* 1. MONUMENTAL OVERSIZED HERO */}
-      <section className="relative flex min-h-svh flex-col items-center justify-center overflow-x-clip px-4 pt-20 pb-10 text-center sm:px-6">
+      {/* 1. HERO (Exact Fashion Store (2).html bottom-anchored layout) */}
+      <header
+        ref={heroRef}
+        className="flex min-h-svh flex-col justify-end overflow-x-clip px-[4vw] pt-[92px] pb-[3.8vw]"
+      >
+        <h1
+          ref={heroTitleRef}
+          className="font-display uppercase tracking-[-0.01em] text-[#0A1A3C] select-none"
+          style={{
+            fontSize: "clamp(3.8rem, min(22vw, 25svh), 26vw)",
+            lineHeight: 0.86,
+          }}
+        >
+          <span className="block overflow-hidden pt-[0.05em]">
+            <SplitTextChars text="Fashion" />
+          </span>
+          <span className="flex items-end gap-[3vw] overflow-hidden pt-[0.05em]">
+            <SplitTextChars text="Store" />
+            <span
+              ref={heroArchRef}
+              className="fs-arch mb-[0.9vw] aspect-[3/4] w-[min(17vw,20svh)] max-w-[240px] min-w-[92px] shrink-0 bg-white"
+              style={{
+                boxShadow:
+                  "0 0 0 1px rgba(10,26,60,0.1), 0 0 0 8px #FAFAF8, 0 0 0 10px #FF5B1A",
+              }}
+            >
+              {heroImageUrl ? (
+                <img
+                  src={heroImageUrl}
+                  alt="Thiết kế tiêu biểu Fashion Store"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0A1A3C] to-[#2E54B8] text-[0.16em] font-semibold tracking-widest text-[#FAFAF8]">
+                  SS26
+                </span>
+              )}
+            </span>
+          </span>
+        </h1>
+
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/4 left-1/2 h-[320px] w-[320px] -translate-x-1/2 rounded-full bg-[#FF5B1A]/10 blur-[90px]"
-        />
-
-        <div className="relative z-10 flex w-full max-w-[1380px] flex-col items-center">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-[#FF5B1A]">
-            SS26 · BỘ SƯU TẬP ĐƯƠNG ĐẠI
+          ref={heroFooterRef}
+          className="mt-[24px] flex flex-wrap items-center justify-between gap-5"
+        >
+          <p className="max-w-[36ch] text-[clamp(15px,1.4vw,19px)] leading-[1.55] text-[#0A1A3C]">
+            Bốn set phối sẵn cho mùa mới. Chọn một set, mặc ra đường ngay.
           </p>
-
-          <h1
-            ref={heroTitleRef}
-            aria-label="Fashion Store"
-            className="font-display mt-2 flex flex-col items-center uppercase leading-[0.84] text-[#0A1A3C] select-none"
-            style={{
-              fontSize: "clamp(3.8rem, min(15.5vw, 22.5svh), 15rem)",
-              paddingTop: "0.08em",
+          <a
+            href="#story"
+            data-magnetic="true"
+            onClick={(e) => {
+              e.preventDefault();
+              document
+                .getElementById("story")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
+            className="fs-pill-cta inline-block rounded-pill bg-[#FF5B1A] px-[26px] py-[14px] font-bold text-white"
           >
-            <span>
-              <SplitChars text="FASHION" />
-            </span>
-            <span className="mt-1 inline-flex items-center gap-[0.12em]">
-              <span
-                ref={heroArchRef}
-                className="fs-arch fs-arch-ring inline-block h-[0.88em] w-[0.7em] shrink-0 bg-white align-middle"
-                style={{ "--arch-gap-bg": "#FAFAF8" }}
-              >
-                {heroImageUrl ? (
-                  <img
-                    src={heroImageUrl}
-                    alt="Thiết kế tiêu biểu Fashion Store"
-                    className="h-full w-full bg-white object-contain p-1"
-                  />
-                ) : (
-                  <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0A1A3C] to-[#2E54B8] text-[0.18em] font-semibold tracking-widest text-[#FAFAF8]">
-                    SS26
-                  </span>
-                )}
-              </span>
-              <span>
-                <SplitChars text="STORE" />
-              </span>
-            </span>
-          </h1>
-
-          <p className="mt-6 max-w-md text-[15px] leading-relaxed text-[#0A1A3C]/72 sm:text-base">
-            Mặc đẹp mỗi ngày — Bốn set phối sẵn cho mùa mới. Chọn một set, mặc ra đường ngay.
-          </p>
-
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              data-magnetic="true"
-              onClick={() => handleScrollToSection("story")}
-              className="fs-pill-cta inline-flex items-center gap-2 rounded-pill bg-[#FF5B1A] px-7 py-3.5 text-sm font-bold text-[#FAFAF8] hover:bg-[#E0480C]"
-            >
-              <span>Cuộn để xem</span>
-              <ArrowDown size={16} aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleScrollToSection("studio")}
-              className="fs-tactile fs-glass inline-flex items-center gap-2 rounded-pill px-6 py-3.5 text-sm font-semibold text-[#0A1A3C] hover:border-[#FF5B1A]/50 hover:text-[#FF5B1A]"
-            >
-              <Box size={16} className="text-[#FF5B1A]" aria-hidden="true" />
-              <span>Phòng thử đồ 3D</span>
-            </button>
-          </div>
+            Cuộn để xem
+          </a>
         </div>
-      </section>
+      </header>
 
-      {/* 2. SCROLLYTELLING "PHỐI ĐỒ" (520vh Sticky 4-Scene) */}
-      <StoryLookbook products={collectionItems} onQuickAdd={handleQuickAdd} />
+      {/* 2. SCROLLYTELLING "PHỐI ĐỒ" */}
+      <StoryLookbook products={sanPhams} onQuickAdd={handleQuickAdd} />
 
       {/* 3. OUTLINED VELOCITY MARQUEE */}
-      <section
+      <div
         ref={marqueeRef}
-        aria-label="Thông điệp Mặc đẹp mỗi ngày"
-        className="overflow-hidden border-y border-[#0A1A3C]/12 bg-[#FAFAF8] py-5 sm:py-7"
+        aria-hidden="true"
+        className="overflow-hidden bg-[#FAFAF8] pt-[5vw] pb-[2vw] whitespace-nowrap"
       >
         <div
           ref={marqueeInnerRef}
-          className="flex w-max items-center will-change-transform"
+          className="fs-stroke-text font-display inline-block uppercase leading-none will-change-transform"
+          style={{
+            fontSize: "15vw",
+            paddingTop: "0.06em",
+          }}
         >
-          {[0, 1].map((dup) => (
-            <div key={dup} className="flex shrink-0 items-center gap-8 pr-8">
-              {[0, 1, 2].map((rep) => (
-                <div key={`${dup}-${rep}`} className="flex items-center gap-8">
-                  <span
-                    className="fs-stroke-text font-display uppercase tracking-[0.02em] whitespace-nowrap"
-                    style={{
-                      fontSize: "clamp(3.2rem, 13vw, 15vw)",
-                      lineHeight: 0.9,
-                      paddingTop: "0.08em",
-                    }}
-                  >
-                    MẶC ĐẸP
-                  </span>
-                  <span
-                    className="text-[clamp(1.6rem,4vw,3.5rem)] text-[#FF5B1A]"
-                    aria-hidden="true"
-                  >
-                    ●
-                  </span>
-                  <span
-                    className="fs-stroke-text font-display uppercase tracking-[0.02em] whitespace-nowrap"
-                    style={{
-                      fontSize: "clamp(3.2rem, 13vw, 15vw)",
-                      lineHeight: 0.9,
-                      paddingTop: "0.08em",
-                    }}
-                  >
-                    MỖI NGÀY
-                  </span>
-                  <span
-                    className="text-[clamp(1.6rem,4vw,3.5rem)] text-[#FF5B1A]"
-                    aria-hidden="true"
-                  >
-                    ●
-                  </span>
-                </div>
-              ))}
-            </div>
+          {[0, 1, 2, 3].map((rep) => (
+            <span key={rep} className="inline-block">
+              MẶC ĐẸP <i className="not-italic text-[#FF5B1A] [-webkit-text-stroke:0]">●</i>{" "}
+              MỖI NGÀY <i className="not-italic text-[#FF5B1A] [-webkit-text-stroke:0]">●</i>{" "}
+            </span>
           ))}
         </div>
-      </section>
+      </div>
 
-      {/* 4A. PINNED 360° 3D ARCH CYLINDER */}
-      <Carousel360Stage products={collectionItems} />
-
-      {/* 4B. INTERACTIVE THREE.JS .GLB RUNWAY */}
+      {/* 4. 3D INTERACTIVE RUNWAY STUDIO (Real .glb products + exact camera choreography) */}
       <StudioRunway3D
-        products={sanPhams}
+        products={sanPhams3D}
         onQuickAdd={(item) => handleQuickAdd(item)}
       />
 
-      {/* 5. STAGGERED COLLECTION GRID (#shop) */}
-      <section
-        id="shop"
-        className="relative z-10 mx-auto max-w-[1320px] px-5 py-20 sm:px-8 sm:py-28"
-      >
-        <div className="mb-14 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      {/* 5. BỘ SƯU TẬP (#shop) */}
+      <section id="shop" className="bg-[#FAFAF8] px-[4vw] pt-[4vw] pb-[9vw]">
+        <div className="mb-[5vw] flex flex-wrap items-end justify-between gap-5">
           <h2
-            className="font-display uppercase leading-[0.88] text-[#0A1A3C]"
-            style={{
-              fontSize: "clamp(3.4rem, 13.5vw, 15vw)",
-              paddingTop: "0.08em",
-            }}
+            ref={shopHeadingRef}
+            className="font-display mb-[3vw] uppercase leading-[0.9] text-[#0A1A3C]"
+            style={{ fontSize: "clamp(3.6rem, 17vw, 17vw)", paddingTop: "0.06em" }}
           >
-            BỘ SƯU TẬP
+            <SplitTextChars text="Bộ sưu tập" />
           </h2>
-
-          <Link
-            to="/san-pham"
-            className="fs-tactile inline-flex w-fit items-center gap-2 rounded-pill border border-[#0A1A3C]/18 bg-white px-5 py-2.5 text-sm font-semibold text-[#0A1A3C] hover:border-[#FF5B1A] hover:bg-[#FF5B1A] hover:text-[#FAFAF8]"
-          >
-            <span>Tất cả sản phẩm</span>
-            <ArrowRight size={15} aria-hidden="true" />
-          </Link>
+          <div className="flex flex-col items-start gap-3">
+            <p className="max-w-[34ch] text-[15px] leading-[1.55] text-[#0A1A3C]/85">
+              Các thiết kế tuyển chọn từ cửa hàng với phom dáng chuẩn mực, chất liệu chọn lọc.
+            </p>
+            <Link
+              to="/san-pham"
+              className="rounded-pill border border-[#0A1A3C]/20 bg-white px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#0A1A3C] transition-colors hover:border-[#FF5B1A] hover:bg-[#FF5B1A] hover:text-white"
+            >
+              Xem tất cả sản phẩm →
+            </Link>
+          </div>
         </div>
 
         {dangTai && sanPhams.length === 0 ? (
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            className="grid gap-[26px]"
+            style={{
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
+            }}
+          >
             {[0, 1, 2, 3].map((slot) => (
-              <div key={slot} className={slot % 2 === 1 ? "lg:mt-10" : ""}>
+              <div key={slot} className={slot % 2 === 1 ? "md:mt-10" : ""}>
                 <div className="fs-arch fs-shimmer aspect-[3/4] w-full bg-[#ECEBE3]" />
                 <div className="mt-4 h-7 w-3/4 rounded-md bg-[#ECEBE3]" />
                 <div className="mt-2 h-4 w-full rounded-md bg-[#ECEBE3]" />
@@ -540,35 +587,38 @@ function HomePage() {
         ) : (
           <div
             ref={shopGridRef}
-            className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4"
+            className="grid gap-[26px]"
+            style={{
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
+            }}
           >
             {collectionItems.map((item, idx) => {
               const imgUrl = layAnh2DChinh(item);
               const detailLink = item.isFallback
                 ? "/san-pham"
                 : `/san-pham/${item.slug}`;
-              const isAdded = Boolean(addedIds[item.id]);
+              const isAdded = Boolean(addedIds[item.id || item.ten]);
 
               return (
                 <article
                   key={item.id || idx}
-                  onPointerMove={handleCardPointerMove}
-                  onPointerLeave={handleCardPointerLeave}
-                  className={`fs-shop-card group flex flex-col ${
-                    idx % 2 === 1 ? "lg:mt-10" : ""
+                  className={`fs-shop-card group ${
+                    idx % 2 === 1 ? "md:mt-10" : ""
                   }`}
                 >
                   <Link
                     to={detailLink}
-                    className="fs-arch fs-arch-ring relative block aspect-[3/4] w-full bg-white transition-shadow duration-300 group-hover:shadow-[0_0_0_1px_rgba(10,26,60,0.12),0_0_0_9px_#fafaf8,0_0_0_11px_#ff5b1a,0_0_32px_rgba(255,91,26,0.28)]"
-                    style={{ "--arch-gap-bg": "#FAFAF8" }}
+                    onPointerMove={(e) => handleTiltMove(e, 22)}
+                    onPointerLeave={handleTiltLeave}
+                    className="fs-arch relative block aspect-[3/4] bg-white shadow-[0_0_0_1px_rgba(10,26,60,0.1)]"
                   >
                     {imgUrl ? (
                       <img
                         src={imgUrl}
                         alt={item.ten}
-                        className="h-full w-full bg-white object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                         loading="lazy"
+                        className="h-full w-full object-contain transition-transform duration-600 group-hover:scale-105"
                       />
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#0A1A3C] to-[#1D356B] p-6 text-center text-[#FAFAF8]">
@@ -580,58 +630,33 @@ function HomePage() {
                         </p>
                       </div>
                     )}
-
-                    {item.coMoHinh3D && (
-                      <span className="fs-glass absolute top-4 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-pill px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0A1A3C]">
-                        <Box size={11} className="text-[#FF5B1A]" aria-hidden="true" />
-                        <span>3D</span>
-                      </span>
-                    )}
                   </Link>
 
-                  <div className="mt-5 flex flex-1 flex-col justify-between gap-3 px-1">
-                    <div>
-                      <Link to={detailLink}>
-                        <h3
-                          className="font-display uppercase leading-[1.04] text-[#0A1A3C] transition-colors group-hover:text-[#FF5B1A]"
-                          style={{ fontSize: "clamp(1.5rem, 2vw, 1.875rem)" }}
-                        >
-                          {item.ten}
-                        </h3>
-                      </Link>
-                      <p className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-[#0A1A3C]/68">
-                        {item.moTaNgan ||
-                          "Thiết kế chuẩn phom đương đại, chất liệu thoáng nhẹ mặc đẹp mỗi ngày."}
-                      </p>
-                    </div>
-
-                    <div className="mt-1 flex items-center justify-between gap-3">
-                      <span className="font-mono text-base font-bold text-[#FF5B1A] tabular-nums">
-                        {formatCompactPrice(item.giaThapNhat)}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => handleQuickAdd(item)}
-                        className={`fs-tactile inline-flex h-10 items-center gap-1.5 rounded-pill px-4.5 text-xs font-bold text-[#FAFAF8] ${
-                          isAdded
-                            ? "bg-[#FF5B1A]"
-                            : "bg-[#0A1A3C] hover:bg-[#FF5B1A]"
-                        }`}
-                      >
-                        {isAdded ? (
-                          <>
-                            <Check size={14} aria-hidden="true" />
-                            <span>Đã thêm</span>
-                          </>
-                        ) : (
-                          <>
-                            <ShoppingBag size={13} aria-hidden="true" />
-                            <span>Thêm vào giỏ</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
+                  <Link to={detailLink}>
+                    <h3 className="font-display mt-4 mb-1 text-[30px] leading-[1.1] tracking-[0.02em] uppercase text-[#0A1A3C] transition-colors group-hover:text-[#FF5B1A]">
+                      {item.ten}
+                    </h3>
+                  </Link>
+                  <p className="line-clamp-2 min-h-[3.1em] text-sm opacity-75">
+                    {item.moTaNgan ||
+                      "Thiết kế chuẩn phom đương đại, chất liệu thoáng nhẹ mặc đẹp mỗi ngày."}
+                  </p>
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <strong className="tabular-nums">
+                      {formatCompactPrice(item.giaThapNhat)}
+                    </strong>
+                    <button
+                      type="button"
+                      data-magnetic="true"
+                      onClick={() => handleQuickAdd(item)}
+                      className={`rounded-pill px-4.5 py-2.5 text-sm font-medium text-white transition-colors ${
+                        isAdded
+                          ? "bg-[#FF5B1A]"
+                          : "bg-[#0A1A3C] hover:bg-[#FF5B1A]"
+                      }`}
+                    >
+                      {isAdded ? "Đã thêm" : "Thêm vào giỏ"}
+                    </button>
                   </div>
                 </article>
               );
@@ -640,104 +665,87 @@ function HomePage() {
         )}
       </section>
 
-      {/* 6. DARK MODE + GLASS OFFER BANNER (#offer) */}
+      {/* 6. OFFER DARK MODE + GLASS (Left -30% + Right overlapping card) */}
       <section
         id="offer"
-        ref={offerSectionRef}
-        className="relative flex min-h-svh items-center justify-center overflow-hidden bg-[#060F26] px-5 pt-20 pb-14 text-center text-[#FAFAF8] sm:px-6"
+        ref={offerRef}
+        className="relative grid min-h-svh content-center overflow-hidden bg-[#060F26] px-[4vw] py-[9vw] text-white"
       >
         <div
-          ref={blobOrangeRef}
+          ref={blob1Ref}
           aria-hidden="true"
-          className="pointer-events-none absolute -top-[100px] -right-[80px] h-[480px] w-[480px] rounded-full bg-[#FF5B1A] opacity-30 blur-[90px]"
+          className="pointer-events-none absolute top-[6vw] -left-[8vw] aspect-square w-[48vw] rounded-full bg-[#FF5B1A] opacity-50 blur-[90px]"
         />
         <div
-          ref={blobCobaltRef}
+          ref={blob2Ref}
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-[100px] -left-[80px] h-[460px] w-[460px] rounded-full bg-[#2E54B8] opacity-35 blur-[90px]"
+          className="pointer-events-none absolute -right-[12vw] -bottom-[6vw] aspect-square w-[56vw] rounded-full bg-[#2E54B8] opacity-60 blur-[90px]"
         />
 
-        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center">
-          <div
-            ref={offerNumRef}
-            className="fs-offer-glow font-display uppercase leading-[0.82] tracking-tight select-none"
-            style={{
-              fontSize: "clamp(5.4rem, min(26vw, 31svh), 22rem)",
-              paddingTop: "0.06em",
-            }}
-          >
-            -30%
-          </div>
+        <h2
+          ref={offerHeadingRef}
+          className="font-display relative leading-[0.8] text-[#FF5B1A] select-none"
+          style={{
+            fontSize: "clamp(5.6rem, min(38vw, 44svh), 44vw)",
+            textShadow: "0 0 60px rgba(255, 91, 26, 0.4)",
+          }}
+        >
+          -30%
+        </h2>
 
-          <div className="fs-glass-dark relative z-10 -mt-5 w-full max-w-xl p-6 text-center sm:-mt-8 sm:p-8">
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-[#FF5B1A]">
-              ƯU ĐÃI ĐƠN ĐẦU TIÊN · HIỆU LỰC 7 NGÀY
-            </p>
-            <h2
-              className="font-display mt-2.5 uppercase leading-tight text-[#FAFAF8]"
-              style={{ fontSize: "clamp(1.75rem, 3.6vw, 2.4rem)" }}
+        <div
+          ref={offerCardRef}
+          onPointerMove={(e) => handleTiltMove(e, 10)}
+          onPointerLeave={handleTiltLeave}
+          className="relative -mt-[8vw] ml-auto w-[min(100%,460px)] rounded-[22px] border border-white/38 bg-white/16 p-7 backdrop-blur-[18px] backdrop-saturate-150 sm:-mt-[10vw]"
+        >
+          <h3 className="font-display mb-2 text-[32px] leading-[1.1] tracking-[0.02em] uppercase">
+            Giảm 30% đơn đầu tiên
+          </h3>
+          <p className="mb-4.5 text-[15px] opacity-85">
+            Nhập email để nhận mã. Mã có hiệu lực 7 ngày.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <label htmlFor="offer-email" className="sr-only">
+              Email
+            </label>
+            <input
+              id="offer-email"
+              type="email"
+              value={offerEmail}
+              onChange={(e) => setOfferEmail(e.target.value)}
+              placeholder="email@cuaban.com"
+              className="min-w-0 flex-[1_1_180px] rounded-pill border border-white/40 bg-white/10 px-4.5 py-3.5 text-white placeholder:text-white/65 focus:border-[#FF5B1A] focus:outline-none"
+            />
+            <button
+              type="button"
+              data-magnetic="true"
+              onClick={handleClaimOffer}
+              className="fs-pill-cta rounded-pill bg-[#FF5B1A] px-[26px] py-[14px] font-bold text-white"
             >
-              Nhận ngay ưu đãi 30% qua Email
-            </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#FAFAF8]/78">
-              Đăng ký email để nhận mã giảm giá 30% cho đơn đầu tiên, mã có hiệu lực 7 ngày trên toàn bộ bộ sưu tập.
+              Nhận mã
+            </button>
+          </div>
+          {claimedCode && (
+            <p className="mt-3 font-mono text-xs font-bold tracking-wider text-[#FF5B1A]">
+              MÃ ƯU ĐÃI: {claimedCode} · HIỆU LỰC 7 NGÀY
             </p>
+          )}
+        </div>
 
-            {/* Non-<form> inline email claim via click */}
-            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-              <label htmlFor="offer-email" className="sr-only">
-                Địa chỉ email nhận mã ưu đãi
-              </label>
-              <input
-                id="offer-email"
-                type="email"
-                value={offerEmail}
-                onChange={(e) => {
-                  setOfferEmail(e.target.value);
-                  if (offerError) setOfferError("");
-                }}
-                placeholder="Nhập email của bạn (ví dụ: ten@gmail.com)"
-                className="h-12 flex-1 rounded-pill border border-white/25 bg-[#060F26]/55 px-5 text-sm text-[#FAFAF8] placeholder:text-[#FAFAF8]/45 focus:border-[#FF5B1A] focus:outline-none"
-              />
-              <button
-                type="button"
-                data-magnetic="true"
-                onClick={handleClaimOffer}
-                className="fs-pill-cta inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-pill bg-[#FF5B1A] px-7 text-sm font-bold text-[#FAFAF8] hover:bg-[#E0480C]"
-              >
-                <span>Nhận mã</span>
-                <ArrowRight size={15} aria-hidden="true" />
-              </button>
-            </div>
-
-            {offerError && (
-              <p className="mt-2.5 text-xs font-semibold text-[#FF8A5C]">
-                {offerError}
-              </p>
-            )}
-
-            {claimedCode && (
-              <div className="mt-4 inline-flex items-center gap-2 rounded-pill border border-[#FF5B1A]/60 bg-[#FF5B1A]/18 px-4 py-1.5 font-mono text-xs font-bold text-[#FAFAF8]">
-                <span>MÃ CỦA BẠN:</span>
-                <span className="text-[#FF5B1A]">{claimedCode}</span>
-                <span className="text-[#FAFAF8]/70">· CÒN HẠN 7 NGÀY</span>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            {["Miễn phí ship", "Đổi trả 30 ngày", "Thanh toán COD"].map(
-              (perk) => (
-                <span
-                  key={perk}
-                  className="fs-glass-dark px-4 py-2 text-xs font-semibold text-[#FAFAF8]/90"
-                  style={{ borderRadius: 999 }}
-                >
-                  {perk}
-                </span>
-              ),
-            )}
-          </div>
+        <div ref={perksRef} className="relative mt-7 flex flex-wrap gap-3">
+          {[
+            "Miễn phí ship từ 500.000₫",
+            "Đổi trả trong 30 ngày",
+            "Thanh toán khi nhận hàng",
+          ].map((perk) => (
+            <span
+              key={perk}
+              className="rounded-pill border border-white/38 bg-white/16 px-4.5 py-2.5 text-sm backdrop-blur-[18px] backdrop-saturate-150"
+            >
+              {perk}
+            </span>
+          ))}
         </div>
       </section>
 
@@ -750,7 +758,9 @@ function HomePage() {
           if (modalProduct?.id) {
             setAddedIds((prev) => ({ ...prev, [modalProduct.id]: true }));
           }
-          setToastMsg("Đã thêm sản phẩm vào giỏ hàng.");
+          setToastMsg(
+            `Đã thêm ${modalProduct?.ten || "sản phẩm"} vào giỏ`,
+          );
         }}
       />
 

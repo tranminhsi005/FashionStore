@@ -2,131 +2,142 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 
 export default function CustomCursor() {
-  const dotRef = useRef(null);
-  const ringRef = useRef(null);
+  const curRef = useRef(null);
+  const badgeRef = useRef(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
-    const isFinePointer = window.matchMedia("(pointer: fine)").matches;
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const isFine = window.matchMedia("(pointer: fine)").matches;
+    if (!isFine) return undefined;
 
-    if (!isFinePointer || prefersReduced) return undefined;
+    const cur = curRef.current;
+    const badge = badgeRef.current;
+    if (!cur || !badge) return undefined;
 
-    const dot = dotRef.current;
-    const ring = ringRef.current;
-    if (!dot || !ring) return undefined;
+    const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const docEl = document.documentElement;
 
-    const moveDotX = gsap.quickTo(dot, "x", { duration: 0.08, ease: "power3.out" });
-    const moveDotY = gsap.quickTo(dot, "y", { duration: 0.08, ease: "power3.out" });
-    const moveRingX = gsap.quickTo(ring, "x", { duration: 0.24, ease: "power3.out" });
-    const moveRingY = gsap.quickTo(ring, "y", { duration: 0.24, ease: "power3.out" });
-
-    const state = {
-      shown: false,
+    const spring = {
+      tx: -100,
+      ty: -100,
+      fx: -100,
+      fy: -100,
+      vx: 0,
+      vy: 0,
+      lastTime: performance.now(),
+      rafId: 0,
       activeMagnetic: null,
     };
 
+    const setShown = (visible) => {
+      cur.classList.toggle("on", visible);
+      badge.classList.toggle("on", visible);
+      docEl.classList.toggle("hc", visible);
+    };
+
     const resetMagnetic = (el) => {
-      if (!el) return;
+      if (!el || rm) return;
       gsap.to(el, {
         x: 0,
         y: 0,
-        duration: 0.55,
-        ease: "elastic.out(1, 0.48)",
+        duration: 0.8,
+        ease: "elastic.out(1, 0.4)",
         overwrite: "auto",
       });
     };
 
-    const handleMove = (event) => {
-      if (!state.shown) {
-        state.shown = true;
-        dot.style.opacity = "1";
-        ring.style.opacity = "0.7";
-      }
+    const handlePointerMove = (e) => {
+      if (e.pointerType !== "mouse") return;
 
-      moveDotX(event.clientX);
-      moveDotY(event.clientY);
-      moveRingX(event.clientX);
-      moveRingY(event.clientY);
+      cur.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      spring.tx = e.clientX + 16;
+      spring.ty = e.clientY + 20;
+      setShown(true);
 
-      const target = event.target;
-      const interactive =
-        target instanceof Element
-          ? target.closest('a, button, [role="button"], .fs-arch, input')
-          : null;
+      if (rm) return;
 
-      gsap.to(ring, {
-        scale: interactive ? 1.8 : 1,
-        backgroundColor: interactive ? "rgba(255, 91, 26, 0.09)" : "transparent",
-        duration: 0.22,
-        ease: "power2.out",
-        overwrite: "auto",
-      });
-
+      const target = e.target;
       const magnetic =
         target instanceof Element
           ? target.closest('[data-magnetic="true"]')
           : null;
 
-      if (state.activeMagnetic && state.activeMagnetic !== magnetic) {
-        resetMagnetic(state.activeMagnetic);
+      if (spring.activeMagnetic && spring.activeMagnetic !== magnetic) {
+        resetMagnetic(spring.activeMagnetic);
       }
 
       if (magnetic) {
-        state.activeMagnetic = magnetic;
-        const rect = magnetic.getBoundingClientRect();
-        const relX = (event.clientX - (rect.left + rect.width / 2)) * 0.22;
-        const relY = (event.clientY - (rect.top + rect.height / 2)) * 0.22;
+        spring.activeMagnetic = magnetic;
+        const r = magnetic.getBoundingClientRect();
         gsap.to(magnetic, {
-          x: gsap.utils.clamp(-10, 10, relX),
-          y: gsap.utils.clamp(-8, 8, relY),
-          duration: 0.25,
-          ease: "power2.out",
+          x: (e.clientX - r.left - r.width / 2) * 0.35,
+          y: (e.clientY - r.top - r.height / 2) * 0.35,
+          duration: 0.4,
           overwrite: "auto",
         });
       } else {
-        state.activeMagnetic = null;
+        spring.activeMagnetic = null;
       }
     };
 
     const handleLeave = () => {
-      state.shown = false;
-      dot.style.opacity = "0";
-      ring.style.opacity = "0";
-      if (state.activeMagnetic) {
-        resetMagnetic(state.activeMagnetic);
-        state.activeMagnetic = null;
+      setShown(false);
+      if (spring.activeMagnetic) {
+        resetMagnetic(spring.activeMagnetic);
+        spring.activeMagnetic = null;
       }
     };
 
-    window.addEventListener("pointermove", handleMove, { passive: true });
-    document.addEventListener("mouseleave", handleLeave);
+    const tickSpring = (now) => {
+      const dt = Math.min(0.033, Math.max(0, (now - spring.lastTime) / 1000));
+      spring.lastTime = now;
+
+      if (rm) {
+        spring.fx = spring.tx;
+        spring.fy = spring.ty;
+      } else {
+        spring.vx += (-500 * (spring.fx - spring.tx) - 50 * spring.vx) * dt;
+        spring.vy += (-500 * (spring.fy - spring.ty) - 50 * spring.vy) * dt;
+        spring.fx += spring.vx * dt;
+        spring.fy += spring.vy * dt;
+      }
+
+      badge.style.transform = `translate3d(${spring.fx}px, ${spring.fy}px, 0)`;
+      spring.rafId = requestAnimationFrame(tickSpring);
+    };
+
+    spring.rafId = requestAnimationFrame(tickSpring);
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    docEl.addEventListener("mouseleave", handleLeave);
+    window.addEventListener("blur", handleLeave);
 
     return () => {
-      window.removeEventListener("pointermove", handleMove);
-      document.removeEventListener("mouseleave", handleLeave);
-      if (state.activeMagnetic) {
-        resetMagnetic(state.activeMagnetic);
+      cancelAnimationFrame(spring.rafId);
+      window.removeEventListener("pointermove", handlePointerMove);
+      docEl.removeEventListener("mouseleave", handleLeave);
+      window.removeEventListener("blur", handleLeave);
+      docEl.classList.remove("hc");
+      if (spring.activeMagnetic) {
+        resetMagnetic(spring.activeMagnetic);
       }
     };
   }, []);
 
   return (
     <>
-      <div
-        ref={dotRef}
-        aria-hidden="true"
-        className="fs-cursor-dot"
-        style={{ opacity: 0 }}
-      />
-      <div
-        ref={ringRef}
-        aria-hidden="true"
-        className="fs-cursor-ring"
-        style={{ opacity: 0 }}
-      />
+      <div ref={curRef} className="cur" aria-hidden="true">
+        <i>
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M1.8 4.4 7 36.2c.3 1.8 2.6 2.3 3.6.8l3.9-5.7c1.7-2.5 4.5-4.1 7.5-4.3l6.9-.5c1.8-.1 2.5-2.4 1.1-3.5L5 2.5c-1.4-1.1-3.5 0-3.3 1.9Z"
+            />
+          </svg>
+        </i>
+      </div>
+      <div ref={badgeRef} className="cf2" aria-hidden="true">
+        <i>Fashion Store</i>
+      </div>
     </>
   );
 }
