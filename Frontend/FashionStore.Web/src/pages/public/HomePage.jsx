@@ -64,6 +64,7 @@ function HomePage() {
   const [sanPhams, setSanPhams] = useState([]);
   const [sanPhams3D, setSanPhams3D] = useState([]);
   const [dangTai, setDangTai] = useState(true);
+  const [dangTai3D, setDangTai3D] = useState(true);
   const [modalProduct, setModalProduct] = useState(null);
   const [toastMsg, setToastMsg] = useState("");
   const [addedIds, setAddedIds] = useState(() => ({}));
@@ -120,11 +121,17 @@ function HomePage() {
           );
           if (active) {
             setSanPhams3D(resolved3D.filter((i) => Boolean(i.duongDanMoHinh3D)));
+            setDangTai3D(false);
           }
+        } else if (active) {
+          setDangTai3D(false);
         }
       })
       .catch(() => {
-        if (active) setDangTai(false);
+        if (active) {
+          setDangTai(false);
+          setDangTai3D(false);
+        }
       });
 
     return () => {
@@ -542,6 +549,7 @@ function HomePage() {
       {/* 4. 3D INTERACTIVE RUNWAY STUDIO (Real .glb products + exact camera choreography) */}
       <StudioRunway3D
         products={sanPhams3D}
+        isLoadingProducts={dangTai3D}
         onQuickAdd={(item) => handleQuickAdd(item)}
       />
 

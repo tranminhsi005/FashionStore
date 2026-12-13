@@ -18,7 +18,6 @@ const TEXTURE_KEYS = [
   "lightMap",
 ];
 
-// Camera pose choreography per station from Fashion Store (2).html
 const CAMERA_POSES = [
   { h: 1.62, y: 0, f0: 1.0, f1: 1.18, d0: 4.9, d1: 3.4, a0: -0.5, a1: 0.35, c0: 0.3, c1: 0.1, r: 0.7 },
   { h: 1.78, y: 0, f0: 0.95, f1: 0.85, d0: 5.2, d1: 4.2, a0: 0.5, a1: -0.4, c0: 0.3, c1: 0.15, r: 0.8 },
@@ -106,14 +105,18 @@ function mixPoses(a, b, t) {
   };
 }
 
-export default function StudioRunway3D({ products = [], onQuickAdd }) {
+export default function StudioRunway3D({
+  products = [],
+  isLoadingProducts = false,
+  onQuickAdd,
+}) {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
-  const canvasRef = useRef(null);
+  const canvasHostRef = useRef(null);
+  const sceneApiRef = useRef(null);
   const dragRef = useRef({ down: false, lx: 0, dr: 0 });
   const pointerRef = useRef({ mx: 0, my: 0 });
   const prevActiveRef = useRef(0);
-  const modelRefs = useRef([]);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [loadedModels, setLoadedModels] = useState(false);
@@ -123,7 +126,13 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
     const live3D = (products || []).filter(
       (item) => item?.coMoHinh3D && item?.duongDanMoHinh3D,
     );
-    const source = live3D.length > 0 ? live3D : SHOWCASE_FALLBACK_ITEMS;
+    const source =
+      live3D.length > 0
+        ? live3D
+        : isLoadingProducts
+          ? []
+          : SHOWCASE_FALLBACK_ITEMS;
+
     const out = [];
     const seen = new Set();
 
@@ -145,37 +154,43 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
     }
 
     return out;
-  }, [products]);
+  }, [products, isLoadingProducts]);
+
+  const runwayItemsRef = useRef(runwayItems);
+  useEffect(() => {
+    runwayItemsRef.current = runwayItems;
+  }, [runwayItems]);
 
   const runwayUrlsKey = useMemo(
     () => runwayItems.map((i) => i.duongDanMoHinh3D).join("|"),
     [runwayItems],
   );
 
-  // Trigger entrance twirl when active model changes
+  // Trigger gentle entrance twirl when active model changes
   useEffect(() => {
     if (prevActiveRef.current === activeIndex) return;
     prevActiveRef.current = activeIndex;
     const rm =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const target = modelRefs.current[activeIndex];
+    const api = sceneApiRef.current;
+    const target = api?.stations?.[activeIndex];
     if (target && !rm) {
       target.spin = Math.PI * 1.4;
     }
   }, [activeIndex]);
 
+  // Initialize Three.js WebGL context ONCE on mount (fixes context-loss null precision errors)
   useEffect(() => {
     const sec = sectionRef.current;
     const stg = stageRef.current;
-    const cv = canvasRef.current;
-    if (!sec || !stg || !cv || runwayItems.length === 0) return undefined;
+    const host = canvasHostRef.current;
+    if (!sec || !stg || !host) return undefined;
 
     const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        canvas: cv,
         antialias: true,
         alpha: true,
         powerPreference: "high-performance",
@@ -193,6 +208,16 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.setClearColor(0xffffff, 0);
 
+    const canvas = renderer.domElement;
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", "Mô hình 3D các set đồ, kéo ngang để xoay");
+    canvas.style.display = "block";
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    canvas.style.cursor = "grab";
+    canvas.style.touchAction = "pan-y";
+    host.appendChild(canvas);
+
     const scene = new THREE.Scene();
     scene.fog = new THREE.Fog(0xfafaf8, 5.2, 10.5);
 
@@ -206,7 +231,6 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
     roomEnv.dispose();
     pmrem.dispose();
 
-    // Lighting rig matching shadow depth + true-color garment presentation
     const rig = new THREE.Group();
     scene.add(rig);
 
@@ -244,110 +268,30 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
     const tGlow = makeRadialTexture("rgba(255,91,26,0.34)");
     const tBlob = makeRadialTexture("rgba(10,26,60,0.38)");
 
-    const N = runwayItems.length;
-    const stations = new Array(N).fill(null);
-    modelRefs.current = stations;
+    const modelsGroup = new THREE.Group();
+    scene.add(modelsGroup);
 
-    const disposableMeshes = [];
-    const loader = new GLTFLoader();
     const animState = {
       cancelled: false,
-      loaded: false,
       vis: false,
       run: false,
-      doneCount: 0,
       pS: 0,
       curIdx: 0,
       rafId: 0,
     };
 
-    const markOneDone = () => {
-      animState.doneCount += 1;
-      if (animState.doneCount >= N) {
-        setLoadedModels(true);
-      }
+    const api = {
+      renderer,
+      scene,
+      cam,
+      canvas,
+      modelsGroup,
+      tGlow,
+      tBlob,
+      stations: [],
+      animState,
     };
-
-    const loadStationModel = (cfg, i) => {
-      loader.load(
-        cfg.duongDanMoHinh3D,
-        (gltf) => {
-          if (animState.cancelled) {
-            disposeObjectTree(gltf.scene);
-            return;
-          }
-          const o = gltf.scene;
-          const bx = new THREE.Box3().setFromObject(o);
-          const sz = bx.getSize(new THREE.Vector3());
-          const ct = bx.getCenter(new THREE.Vector3());
-          o.position.set(-ct.x, -bx.min.y, -ct.z);
-          o.traverse((n) => {
-            if (!n.isMesh) return;
-            n.castShadow = true;
-            const mats = Array.isArray(n.material) ? n.material : [n.material];
-            for (const m of mats) {
-              if (!m) continue;
-              m.side = THREE.DoubleSide;
-              if (m.map) m.map.anisotropy = 8;
-              m.needsUpdate = true;
-            }
-          });
-
-          const gp = new THREE.Group();
-          gp.add(o);
-          const footprint = Math.max(sz.y, sz.x * 0.72, sz.z * 0.72, 0.001);
-          const s = cfg.h / footprint;
-          gp.scale.setScalar(s);
-
-          const root = new THREE.Group();
-          root.position.set(cfg.x, cfg.y, cfg.z);
-          root.add(gp);
-          scene.add(root);
-
-          const gm = new THREE.MeshBasicMaterial({
-            map: tGlow,
-            transparent: true,
-            depthWrite: false,
-            opacity: 0.5,
-          });
-          const gGeo = new THREE.PlaneGeometry(cfg.r * 3.6, cfg.r * 3.6);
-          const gl = new THREE.Mesh(gGeo, gm);
-          gl.rotation.x = -Math.PI / 2;
-          gl.position.set(cfg.x, 0.004, cfg.z);
-          scene.add(gl);
-
-          const bGeo = new THREE.PlaneGeometry(cfg.r * 2, cfg.r * 2);
-          const bmMat = new THREE.MeshBasicMaterial({
-            map: tBlob,
-            transparent: true,
-            depthWrite: false,
-            opacity: cfg.y ? 0.5 : 0.9,
-          });
-          const bm = new THREE.Mesh(bGeo, bmMat);
-          bm.rotation.x = -Math.PI / 2;
-          bm.position.set(cfg.x, 0.006, cfg.z);
-          scene.add(bm);
-
-          const rmMat = new THREE.MeshBasicMaterial({
-            color: 0xff5b1a,
-            transparent: true,
-            depthWrite: false,
-            opacity: 0.4,
-          });
-          const rGeo = new THREE.RingGeometry(cfg.r * 0.97, cfg.r, 72);
-          const rg = new THREE.Mesh(rGeo, rmMat);
-          rg.rotation.x = -Math.PI / 2;
-          rg.position.set(cfg.x, 0.008, cfg.z);
-          scene.add(rg);
-
-          disposableMeshes.push(root, gl, bm, rg);
-          stations[i] = { gp, s, gm, rm: rmMat, spin: 0, act: 0 };
-          markOneDone();
-        },
-        undefined,
-        markOneDone,
-      );
-    };
+    sceneApiRef.current = api;
 
     const syncSize = () => {
       const w = stg.clientWidth || window.innerWidth;
@@ -360,9 +304,26 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
     syncSize();
     window.addEventListener("resize", syncSize);
 
+    const onPointerDown = (e) => {
+      dragRef.current.down = true;
+      dragRef.current.lx = e.clientX;
+      canvas.style.cursor = "grabbing";
+    };
+    canvas.addEventListener("pointerdown", onPointerDown);
+
     const renderFrame = (t) => {
+      const items = runwayItemsRef.current;
+      const N = items.length;
+      if (N === 0) {
+        renderer.render(scene, cam);
+        return;
+      }
+
       const r = sec.getBoundingClientRect();
-      const tg = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)));
+      const tg = Math.min(
+        1,
+        Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)),
+      );
       animState.pS = rm ? tg : animState.pS + (tg - animState.pS) * 0.09;
 
       const s = animState.pS * N;
@@ -373,12 +334,12 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
       let tf = 0;
 
       if (f < H || i === N - 1) {
-        P = samplePose(runwayItems[i], Math.min(1, f / H));
+        P = samplePose(items[i], Math.min(1, f / H));
       } else {
         tf = (f - H) / (1 - H);
         P = mixPoses(
-          samplePose(runwayItems[i], 1),
-          samplePose(runwayItems[i + 1], 0),
+          samplePose(items[i], 1),
+          samplePose(items[i + 1], 0),
           smoothStep(tf),
         );
       }
@@ -410,8 +371,9 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
         dragRef.current.dr *= 0.93;
       }
 
+      const stList = api.stations;
       for (let j = 0; j < N; j += 1) {
-        const m = stations[j];
+        const m = stList[j];
         if (!m) continue;
         const on = j === animState.curIdx ? 1 : 0;
         m.act += (on - m.act) * 0.08;
@@ -441,14 +403,6 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
     const observer = new IntersectionObserver(
       (entries) => {
         animState.vis = Boolean(entries[0]?.isIntersecting);
-        if (animState.vis && !animState.loaded) {
-          animState.loaded = true;
-          runwayItems.forEach((cfg, idx) => {
-            window.setTimeout(() => {
-              if (!animState.cancelled) loadStationModel(cfg, idx);
-            }, idx * 120);
-          });
-        }
         if (animState.vis && !animState.run) {
           animState.run = true;
           animState.rafId = requestAnimationFrame(loop);
@@ -460,11 +414,13 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
 
     return () => {
       animState.cancelled = true;
+      sceneApiRef.current = null;
       cancelAnimationFrame(animState.rafId);
       observer.disconnect();
       window.removeEventListener("resize", syncSize);
+      canvas.removeEventListener("pointerdown", onPointerDown);
 
-      disposableMeshes.forEach((mesh) => disposeObjectTree(mesh));
+      disposeObjectTree(modelsGroup);
       floorGeo.dispose();
       floorMat.dispose();
       tGlow.dispose();
@@ -473,8 +429,144 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
 
       renderer.dispose();
       renderer.forceContextLoss();
+      if (canvas.parentNode === host) {
+        host.removeChild(canvas);
+      }
     };
-  }, [runwayItems, runwayUrlsKey]);
+  }, []);
+
+  // Populate / swap runway .glb models inside the persistent Three.js scene
+  useEffect(() => {
+    const api = sceneApiRef.current;
+    if (!api) return undefined;
+
+    while (api.modelsGroup.children.length > 0) {
+      const child = api.modelsGroup.children[0];
+      api.modelsGroup.remove(child);
+      disposeObjectTree(child);
+    }
+
+    if (isLoadingProducts || runwayItems.length === 0) {
+      api.stations = [];
+      Promise.resolve().then(() => setLoadedModels(false));
+      return undefined;
+    }
+
+    const loadState = { cancelled: false, done: 0 };
+    const N = runwayItems.length;
+    const stations = new Array(N).fill(null);
+    api.stations = stations;
+    Promise.resolve().then(() => {
+      if (!loadState.cancelled) {
+        setLoadedModels(false);
+        setActiveIndex((prev) => Math.min(prev, Math.max(0, N - 1)));
+      }
+    });
+
+    const loader = new GLTFLoader();
+    loader.setCrossOrigin("anonymous");
+
+    const markDone = () => {
+      if (loadState.cancelled) return;
+      loadState.done += 1;
+      if (loadState.done >= N) {
+        setLoadedModels(true);
+      }
+    };
+
+    runwayItems.forEach((cfg, idx) => {
+      window.setTimeout(() => {
+        if (loadState.cancelled || !sceneApiRef.current) return;
+
+        loader.load(
+          cfg.duongDanMoHinh3D,
+          (gltf) => {
+            if (loadState.cancelled || !sceneApiRef.current) {
+              disposeObjectTree(gltf.scene);
+              return;
+            }
+            const o = gltf.scene;
+            const bx = new THREE.Box3().setFromObject(o);
+            const sz = bx.getSize(new THREE.Vector3());
+            const ct = bx.getCenter(new THREE.Vector3());
+            o.position.set(-ct.x, -bx.min.y, -ct.z);
+            o.traverse((n) => {
+              if (!n.isMesh) return;
+              n.castShadow = true;
+              const mats = Array.isArray(n.material) ? n.material : [n.material];
+              for (const m of mats) {
+                if (!m) continue;
+                m.side = THREE.DoubleSide;
+                if (m.map) m.map.anisotropy = 8;
+                m.needsUpdate = true;
+              }
+            });
+
+            const gp = new THREE.Group();
+            gp.add(o);
+            const footprint = Math.max(sz.y, sz.x * 0.72, sz.z * 0.72, 0.001);
+            const s = cfg.h / footprint;
+            gp.scale.setScalar(s);
+
+            const root = new THREE.Group();
+            root.position.set(cfg.x, cfg.y, cfg.z);
+            root.add(gp);
+            api.modelsGroup.add(root);
+
+            const gm = new THREE.MeshBasicMaterial({
+              map: api.tGlow,
+              transparent: true,
+              depthWrite: false,
+              opacity: 0.5,
+            });
+            const gl = new THREE.Mesh(
+              new THREE.PlaneGeometry(cfg.r * 3.6, cfg.r * 3.6),
+              gm,
+            );
+            gl.rotation.x = -Math.PI / 2;
+            gl.position.set(cfg.x, 0.004, cfg.z);
+            api.modelsGroup.add(gl);
+
+            const bm = new THREE.Mesh(
+              new THREE.PlaneGeometry(cfg.r * 2, cfg.r * 2),
+              new THREE.MeshBasicMaterial({
+                map: api.tBlob,
+                transparent: true,
+                depthWrite: false,
+                opacity: cfg.y ? 0.5 : 0.9,
+              }),
+            );
+            bm.rotation.x = -Math.PI / 2;
+            bm.position.set(cfg.x, 0.006, cfg.z);
+            api.modelsGroup.add(bm);
+
+            const rmMat = new THREE.MeshBasicMaterial({
+              color: 0xff5b1a,
+              transparent: true,
+              depthWrite: false,
+              opacity: 0.4,
+            });
+            const rg = new THREE.Mesh(
+              new THREE.RingGeometry(cfg.r * 0.97, cfg.r, 72),
+              rmMat,
+            );
+            rg.rotation.x = -Math.PI / 2;
+            rg.position.set(cfg.x, 0.008, cfg.z);
+            api.modelsGroup.add(rg);
+
+            stations[idx] = { gp, s, gm, rm: rmMat, spin: 0, act: 0 };
+            markDone();
+          },
+          undefined,
+          markDone,
+        );
+      }, idx * 100);
+    });
+
+    return () => {
+      loadState.cancelled = true;
+    };
+  }, [runwayItems, runwayUrlsKey, isLoadingProducts]);
 
   function handlePointerMove(e) {
     pointerRef.current.mx = e.clientX / window.innerWidth - 0.5;
@@ -485,32 +577,29 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
     }
   }
 
-  function handlePointerDown(e) {
-    dragRef.current.down = true;
-    dragRef.current.lx = e.clientX;
-    if (canvasRef.current) canvasRef.current.style.cursor = "grabbing";
-  }
-
   function handlePointerUp() {
     dragRef.current.down = false;
-    if (canvasRef.current) canvasRef.current.style.cursor = "grab";
+    if (sceneApiRef.current?.canvas) {
+      sceneApiRef.current.canvas.style.cursor = "grab";
+    }
   }
 
   function jumpToStation(index) {
     const sec = sectionRef.current;
-    if (!sec) return;
+    if (!sec || runwayItems.length === 0) return;
     const top = window.scrollY + sec.getBoundingClientRect().top;
     const span = Math.max(1, sec.offsetHeight - window.innerHeight);
-    const total = Math.max(1, runwayItems.length);
     window.scrollTo({
-      top: top + ((index + 0.4) / total) * span,
+      top: top + ((index + 0.4) / runwayItems.length) * span,
       behavior: "smooth",
     });
   }
 
-  const currentItem = runwayItems[activeIndex] || runwayItems[0];
-  const totalStr = String(runwayItems.length).padStart(2, "0");
-  const curStr = String(activeIndex + 1).padStart(2, "0");
+  const safeIndex =
+    runwayItems.length > 0 ? Math.min(activeIndex, runwayItems.length - 1) : 0;
+  const currentItem = runwayItems[safeIndex] || null;
+  const totalStr = String(Math.max(1, runwayItems.length)).padStart(2, "0");
+  const curStr = String(safeIndex + 1).padStart(2, "0");
 
   return (
     <section
@@ -532,7 +621,7 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
           className="pointer-events-none absolute inset-0"
         >
           {runwayItems.map((item, idx) => {
-            const on = idx === activeIndex;
+            const on = idx === safeIndex;
             return (
               <b
                 key={item.id || idx}
@@ -551,16 +640,9 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
           })}
         </div>
 
-        {/* 3D Canvas */}
+        {/* Dedicated Host for Persistent Three.js Canvas */}
         {!webglFailed && (
-          <canvas
-            ref={canvasRef}
-            onPointerDown={handlePointerDown}
-            role="img"
-            aria-label="Mô hình 3D các set đồ, kéo ngang để xoay"
-            className="absolute inset-0 h-full w-full cursor-grab"
-            style={{ touchAction: "pan-y" }}
-          />
+          <div ref={canvasHostRef} className="absolute inset-0 h-full w-full" />
         )}
 
         {/* Top-left Hint Pill */}
@@ -626,7 +708,7 @@ export default function StudioRunway3D({ products = [], onQuickAdd }) {
           aria-label="Chọn mẫu 3D"
         >
           {runwayItems.map((item, idx) => {
-            const active = idx === activeIndex;
+            const active = idx === safeIndex;
             return (
               <button
                 key={item.id || idx}

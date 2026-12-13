@@ -10,7 +10,7 @@ gsap.registerPlugin(ScrollTrigger);
 const STORY_CHAPTERS = [
   {
     step: "01",
-    backdrop: "SÁNG",
+    backdrop: "GU",
     title: "Set Sáng Be",
     subtitle: "Sơ mi oversize kẻ sọc, áo hai dây, chân váy xếp ly.",
     bg: "#FAFAF8",
@@ -19,7 +19,7 @@ const STORY_CHAPTERS = [
   },
   {
     step: "02",
-    backdrop: "NGỌT",
+    backdrop: "CHẤT",
     title: "Set Ngọt Ngào",
     subtitle: "Cardigan mỏng nhẹ, áo gân ôm dáng, quần cargo ống rộng.",
     bg: "#FAFAF8",
@@ -28,7 +28,7 @@ const STORY_CHAPTERS = [
   },
   {
     step: "03",
-    backdrop: "BIỂN",
+    backdrop: "SẮC",
     title: "Set Kẻ Navy",
     subtitle: "Áo len kẻ ngang trễ vai, jeans ống rộng, túi tote.",
     bg: "#0A1A3C",
@@ -37,7 +37,7 @@ const STORY_CHAPTERS = [
   },
   {
     step: "04",
-    backdrop: "ĐÊM",
+    backdrop: "FASHION",
     title: "Set Đêm Xám",
     subtitle: "Áo gân cổ rộng màu kem, jeans đen wash ống suông.",
     bg: "#060F26",
@@ -286,8 +286,14 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
         <div
           ref={wordRef}
           aria-label={current.backdrop}
-          className="font-display pointer-events-none absolute inset-0 z-0 grid place-items-center uppercase leading-none select-none"
-          style={{ fontSize: "min(46vw, 60svh)", paddingTop: "0.06em" }}
+          className="font-display pointer-events-none absolute inset-0 z-0 grid place-items-center whitespace-nowrap uppercase leading-none select-none"
+          style={{
+            fontSize:
+              current.backdrop.length >= 6
+                ? "min(28vw, 44svh)"
+                : "min(46vw, 60svh)",
+            paddingTop: "0.06em",
+          }}
         >
           <span>
             {current.backdrop.split("").map((ch, idx) => (

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import gsap from "gsap";
 
 export default function CustomCursor() {
@@ -123,7 +124,9 @@ export default function CustomCursor() {
     };
   }, []);
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <>
       <div ref={curRef} className="cur" aria-hidden="true">
         <i>
@@ -138,6 +141,7 @@ export default function CustomCursor() {
       <div ref={badgeRef} className="cf2" aria-hidden="true">
         <i>Fashion Store</i>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
