@@ -53,9 +53,17 @@ function HomePage() {
   const heroFooterRef = useRef(null);
   const marqueeRef = useRef(null);
   const marqueeInnerRef = useRef(null);
-  const shopHeaderRef = useRef(null);
-  const shopHeadingRef = useRef(null);
+
+  // Lower-stage seamless curtain & choreography refs
+  const shopSectionRef = useRef(null);
+  const shopCurtainRef = useRef(null);
+  const shopBlobOrangeRef = useRef(null);
+  const shopBlobCobaltRef = useRef(null);
+  const shopLine1Ref = useRef(null);
+  const shopLine2Ref = useRef(null);
+  const shopRuleRef = useRef(null);
   const shopGridRef = useRef(null);
+  const shopCtaRef = useRef(null);
 
   const [sanPhams, setSanPhams] = useState([]);
   const [sanPhams3D, setSanPhams3D] = useState([]);
@@ -277,7 +285,7 @@ function HomePage() {
     };
   }, []);
 
-  // Lower-Section (#shop) First + Last Reversible Scrubbed Animations (silky, zero stutter)
+  // Seamless Curtain Stage Below #studio (#shop): First -> Mid-Parallax -> Last Scrubbed Finale
   useEffect(() => {
     if (dangTai) return undefined;
     const rm =
@@ -286,34 +294,134 @@ function HomePage() {
     if (rm) return undefined;
 
     const ctx = gsap.context(() => {
-      if (shopHeaderRef.current) {
-        const headerTl = gsap.timeline({
+      const sec = shopSectionRef.current;
+      const curtain = shopCurtainRef.current;
+
+      // 1. Curtain smooth GPU expand on enter + contract on exit
+      if (sec && curtain) {
+        const curtainTl = gsap.timeline({
           scrollTrigger: {
-            trigger: shopHeaderRef.current,
-            start: "top 94%",
-            end: "bottom 2%",
-            scrub: 0.35,
+            trigger: sec,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 0.4,
           },
         });
-        headerTl
+
+        curtainTl
           .fromTo(
-            shopHeaderRef.current,
-            { y: 48, opacity: 0.15 },
-            { y: 0, opacity: 1, duration: 0.18, ease: "power2.out" },
+            curtain,
+            { scale: 0.94, opacity: 0.72 },
+            { scale: 1, opacity: 1, duration: 0.16, ease: "power2.out" },
           )
-          .to(shopHeaderRef.current, { y: 0, opacity: 1, duration: 0.62 })
-          .to(shopHeaderRef.current, {
-            y: -24,
-            opacity: 0.3,
-            duration: 0.2,
+          .to(curtain, { scale: 1, opacity: 1, duration: 0.68 })
+          .to(curtain, {
+            scale: 0.95,
+            opacity: 0.88,
+            duration: 0.16,
             ease: "power2.in",
           });
       }
 
+      // 2. Ambient counter-drifting Navy Cobalt & Neon Orange blurs inside Dark Curtain
+      if (sec && shopBlobOrangeRef.current && shopBlobCobaltRef.current) {
+        gsap.fromTo(
+          shopBlobOrangeRef.current,
+          { xPercent: -12, yPercent: -16 },
+          {
+            xPercent: 18,
+            yPercent: 26,
+            ease: "none",
+            scrollTrigger: {
+              trigger: sec,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.5,
+            },
+          },
+        );
+        gsap.fromTo(
+          shopBlobCobaltRef.current,
+          { xPercent: 14, yPercent: 18 },
+          {
+            xPercent: -18,
+            yPercent: -24,
+            ease: "none",
+            scrollTrigger: {
+              trigger: sec,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.5,
+            },
+          },
+        );
+      }
+
+      // 3. Counter-Sliding Oversized Split Title + Expanding Orange Hairline Rule
+      if (shopLine1Ref.current && shopLine2Ref.current && sec) {
+        const headTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: shopLine1Ref.current,
+            start: "top 95%",
+            end: "bottom -25%",
+            scrub: 0.35,
+          },
+        });
+
+        headTl
+          .fromTo(
+            shopLine1Ref.current,
+            { xPercent: -7, opacity: 0.2 },
+            { xPercent: 0, opacity: 1, duration: 0.22, ease: "power2.out" },
+            0,
+          )
+          .fromTo(
+            shopLine2Ref.current,
+            { xPercent: 7, opacity: 0.2 },
+            { xPercent: 0, opacity: 1, duration: 0.22, ease: "power2.out" },
+            0,
+          )
+          .to([shopLine1Ref.current, shopLine2Ref.current], {
+            opacity: 1,
+            duration: 0.54,
+          })
+          .to(
+            shopLine1Ref.current,
+            { xPercent: 4, opacity: 0.3, duration: 0.24, ease: "power2.in" },
+            0.76,
+          )
+          .to(
+            shopLine2Ref.current,
+            { xPercent: -4, opacity: 0.3, duration: 0.24, ease: "power2.in" },
+            0.76,
+          );
+      }
+
+      if (shopRuleRef.current) {
+        gsap.fromTo(
+          shopRuleRef.current,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: shopRuleRef.current,
+              start: "top 92%",
+              end: "top 45%",
+              scrub: 0.35,
+            },
+          },
+        );
+      }
+
+      // 4. Staggered 3D Perspective Frosted Arch Cards (First -> Mid Parallax -> Last Exit)
       if (shopGridRef.current) {
         const cards = shopGridRef.current.querySelectorAll(".fs-shop-card");
         cards.forEach((card, idx) => {
-          const delayShift = idx * 0.02;
+          const delayShift = idx * 0.025;
+          const enterRotY = idx % 2 === 0 ? -9 : 9;
+          const midDriftY = idx % 2 === 0 ? -12 : 14;
+
           const cardTl = gsap.timeline({
             scrollTrigger: {
               trigger: shopGridRef.current,
@@ -326,25 +434,66 @@ function HomePage() {
           cardTl
             .fromTo(
               card,
-              { y: 64, scale: 0.95, opacity: 0 },
+              {
+                y: 82,
+                rotationY: enterRotY,
+                rotationX: 12,
+                scale: 0.93,
+                opacity: 0,
+                transformPerspective: 1100,
+              },
               {
                 y: 0,
+                rotationY: 0,
+                rotationX: 0,
                 scale: 1,
                 opacity: 1,
-                duration: 0.16,
+                duration: 0.18,
                 ease: "power2.out",
               },
               delayShift,
             )
-            .to(card, { y: 0, scale: 1, opacity: 1, duration: 0.66 - delayShift })
             .to(card, {
-              y: -30,
-              scale: 0.97,
-              opacity: 0.35,
-              duration: 0.18,
+              y: midDriftY,
+              scale: 1,
+              opacity: 1,
+              duration: 0.62 - delayShift,
+              ease: "none",
+            })
+            .to(card, {
+              y: -36,
+              scale: 0.96,
+              opacity: 0.34,
+              duration: 0.2,
               ease: "power2.in",
             });
         });
+      }
+
+      // 5. Closing CTA Ribbon bridging gracefully into Footer
+      if (shopCtaRef.current) {
+        const ctaTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: shopCtaRef.current,
+            start: "top 96%",
+            end: "bottom 5%",
+            scrub: 0.35,
+          },
+        });
+        ctaTl
+          .fromTo(
+            shopCtaRef.current,
+            { y: 42, scale: 0.96, opacity: 0 },
+            { y: 0, scale: 1, opacity: 1, duration: 0.25, ease: "power2.out" },
+          )
+          .to(shopCtaRef.current, { y: 0, scale: 1, opacity: 1, duration: 0.55 })
+          .to(shopCtaRef.current, {
+            y: -18,
+            scale: 0.98,
+            opacity: 0.45,
+            duration: 0.2,
+            ease: "power2.in",
+          });
       }
     }, pageRef);
 
@@ -492,127 +641,205 @@ function HomePage() {
         onQuickAdd={handleQuickAdd}
       />
 
-      {/* 5. BỘ SƯU TẬP (#shop) with Smooth First/Last Scrubbed Motion */}
-      <section id="shop" className="bg-[#FAFAF8] px-[4vw] pt-[5vw] pb-[9vw]">
+      {/* 5. SEAMLESS DARK ATELIER CURTAIN & BỘ SƯU TẬP (#shop) */}
+      <section
+        id="shop"
+        ref={shopSectionRef}
+        className="relative z-10 bg-[#FAFAF8] px-0 py-[2vw] sm:px-[1.5vw]"
+      >
         <div
-          ref={shopHeaderRef}
-          className="mb-[5vw] flex flex-wrap items-end justify-between gap-5 will-change-transform"
+          ref={shopCurtainRef}
+          className="relative overflow-hidden rounded-[28px] bg-[#060F26] px-[5vw] py-[7vw] text-[#FAFAF8] shadow-[0_32px_90px_-24px_rgba(6,15,38,0.5)] will-change-transform sm:rounded-[40px] sm:px-[4vw] sm:py-[6.5vw]"
         >
-          <h2
-            ref={shopHeadingRef}
-            className="font-display mb-[3vw] uppercase leading-[0.9] text-[#0A1A3C]"
-            style={{ fontSize: "clamp(3.6rem, 17vw, 17vw)", paddingTop: "0.06em" }}
-          >
-            <SplitTextChars text="Bộ sưu tập" />
-          </h2>
-          <div className="flex flex-col items-start gap-3">
-            <p className="max-w-[34ch] text-[15px] leading-[1.55] text-[#0A1A3C]/85">
-              Các thiết kế tuyển chọn từ cửa hàng với phom dáng chuẩn mực, chất liệu chọn lọc.
+          {/* Ambient drifting blobs */}
+          <div
+            ref={shopBlobOrangeRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-[10vw] -right-[8vw] aspect-square w-[42vw] rounded-full bg-[#FF5B1A] opacity-28 blur-[110px] will-change-transform"
+          />
+          <div
+            ref={shopBlobCobaltRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-[12vw] -left-[10vw] aspect-square w-[48vw] rounded-full bg-[#2E54B8] opacity-35 blur-[110px] will-change-transform"
+          />
+
+          {/* Counter-sliding Oversized Split Heading */}
+          <div className="relative z-10">
+            <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-[#FF5B1A]">
+              ATELIER SELECTION // SS26
             </p>
+            <h2
+              className="font-display overflow-hidden uppercase leading-[1.06] select-none"
+              style={{
+                fontSize: "clamp(3.2rem, 12.2vw, 13.5vw)",
+                paddingTop: "0.08em",
+              }}
+            >
+              <span
+                ref={shopLine1Ref}
+                className="block text-[#FAFAF8] will-change-transform"
+              >
+                BỘ SƯU
+              </span>
+              <span
+                ref={shopLine2Ref}
+                className="mt-1.5 block pt-[0.06em] will-change-transform"
+                style={{
+                  color: "transparent",
+                  WebkitTextStroke: "2px #FF5B1A",
+                  textShadow: "0 0 36px rgba(255, 91, 26, 0.28)",
+                }}
+              >
+                TẬP MỚI
+              </span>
+            </h2>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+              <p className="max-w-[40ch] text-sm leading-relaxed text-[#FAFAF8]/78 sm:text-[15px]">
+                Những thiết kế chủ lực được tuyển chọn kỹ lưỡng từ chất liệu đến phom dáng — sẵn sàng lên đồ mỗi ngày.
+              </p>
+              <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#FAFAF8]/55">
+                0{collectionItems.length} THIẾT KẾ CHỌN LỌC
+              </span>
+            </div>
+
+            <div
+              ref={shopRuleRef}
+              className="mt-6 h-[2px] w-full origin-left bg-gradient-to-r from-[#FF5B1A] via-[#FF5B1A]/60 to-transparent will-change-transform"
+            />
+          </div>
+
+          {/* Staggered Frosted-Glass Arch Product Grid */}
+          {dangTai && sanPhams.length === 0 ? (
+            <div
+              className="relative z-10 mt-12 grid gap-[26px]"
+              style={{
+                gridTemplateColumns:
+                  "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
+              }}
+            >
+              {[0, 1, 2, 3].map((slot) => (
+                <div key={slot} className={slot % 2 === 1 ? "md:mt-10" : ""}>
+                  <div className="fs-arch fs-shimmer aspect-[3/4] w-full bg-white/10" />
+                  <div className="mt-4 h-7 w-3/4 rounded-md bg-white/10" />
+                  <div className="mt-2 h-4 w-full rounded-md bg-white/10" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div
+              ref={shopGridRef}
+              className="relative z-10 mt-12 grid gap-[26px]"
+              style={{
+                gridTemplateColumns:
+                  "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
+              }}
+            >
+              {collectionItems.map((item, idx) => {
+                const imgUrl = layAnh2DChinh(item);
+                const detailLink = item.isFallback
+                  ? "/san-pham"
+                  : `/san-pham/${item.slug}`;
+                const isAdded = Boolean(addedIds[item.id || item.ten]);
+
+                return (
+                  <article
+                    key={item.id || idx}
+                    className={`fs-shop-card group flex flex-col rounded-[26px] border border-white/14 bg-white/[0.06] p-3.5 backdrop-blur-md transition-colors duration-300 will-change-transform hover:border-[#FF5B1A]/60 hover:bg-white/[0.09] ${
+                      idx % 2 === 1 ? "md:mt-10" : ""
+                    }`}
+                  >
+                    <Link
+                      to={detailLink}
+                      onPointerMove={(e) => handleTiltMove(e, 20)}
+                      onPointerLeave={handleTiltLeave}
+                      className="fs-arch relative block aspect-[3/4] bg-white shadow-[0_0_0_1px_rgba(255,255,255,0.2)] transition-shadow duration-300 group-hover:shadow-[0_0_0_2px_#FF5B1A,0_0_30px_rgba(255,91,26,0.34)]"
+                    >
+                      {imgUrl ? (
+                        <img
+                          src={imgUrl}
+                          alt={item.ten}
+                          loading="lazy"
+                          className="h-full w-full bg-white object-contain p-1.5 transition-transform duration-600 group-hover:scale-[1.06]"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#0A1A3C] to-[#1D356B] p-6 text-center text-[#FAFAF8]">
+                          <span className="font-mono text-[10px] tracking-[0.2em] text-[#FF5B1A] uppercase">
+                            {item.tenDanhMuc || "SS26 ARCH"}
+                          </span>
+                          <p className="font-display mt-3 text-3xl uppercase leading-none">
+                            {item.ten}
+                          </p>
+                        </div>
+                      )}
+                    </Link>
+
+                    <div className="flex flex-1 flex-col justify-between px-1.5 pt-4 pb-1">
+                      <div>
+                        <Link to={detailLink}>
+                          <h3 className="font-display text-[28px] leading-[1.08] tracking-[0.02em] uppercase text-[#FAFAF8] transition-colors group-hover:text-[#FF5B1A]">
+                            {item.ten}
+                          </h3>
+                        </Link>
+                        <p className="mt-1.5 line-clamp-2 min-h-[2.9em] text-[13.5px] leading-relaxed text-[#FAFAF8]/72">
+                          {item.moTaNgan ||
+                            "Thiết kế chuẩn phom đương đại, chất liệu thoáng nhẹ mặc đẹp mỗi ngày."}
+                        </p>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between gap-2">
+                        <strong className="font-mono text-base font-bold text-[#FF5B1A] tabular-nums">
+                          {formatCompactPrice(item.giaThapNhat)}
+                        </strong>
+                        <button
+                          type="button"
+                          data-magnetic="true"
+                          onClick={(e) => handleQuickAdd(item, e.currentTarget)}
+                          className={`rounded-pill px-4 py-2 text-xs font-bold text-white transition-colors ${
+                            isAdded
+                              ? "bg-[#FF5B1A]"
+                              : "bg-[#0A1A3C] ring-1 ring-white/25 hover:bg-[#FF5B1A] hover:ring-[#FF5B1A]"
+                          }`}
+                        >
+                          {isAdded ? "Đã thêm" : "Thêm vào giỏ"}
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Closing Editorial CTA Strip transitioning seamlessly to Light Footer */}
+          <div
+            ref={shopCtaRef}
+            className="fs-glass-dark relative z-10 mt-14 flex flex-wrap items-center justify-between gap-5 p-6 will-change-transform sm:mt-16 sm:p-7"
+          >
+            <div className="flex flex-wrap items-center gap-2.5">
+              {[
+                "Phom dáng chuẩn mực",
+                "Xem 3D 360°",
+                "Giao nhanh toàn quốc",
+              ].map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-pill border border-white/22 bg-white/10 px-4 py-1.5 text-xs font-semibold text-[#FAFAF8]"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+
             <Link
               to="/san-pham"
-              className="rounded-pill border border-[#0A1A3C]/20 bg-white px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#0A1A3C] transition-colors hover:border-[#FF5B1A] hover:bg-[#FF5B1A] hover:text-white"
+              data-magnetic="true"
+              className="fs-pill-cta inline-flex items-center gap-2 rounded-pill bg-[#FF5B1A] px-7 py-3.5 text-sm font-bold text-[#FAFAF8] hover:bg-[#E0480C]"
             >
-              Xem tất cả sản phẩm →
+              <span>Khám phá tất cả sản phẩm →</span>
             </Link>
           </div>
         </div>
-
-        {dangTai && sanPhams.length === 0 ? (
-          <div
-            className="grid gap-[26px]"
-            style={{
-              gridTemplateColumns:
-                "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
-            }}
-          >
-            {[0, 1, 2, 3].map((slot) => (
-              <div key={slot} className={slot % 2 === 1 ? "md:mt-10" : ""}>
-                <div className="fs-arch fs-shimmer aspect-[3/4] w-full bg-[#ECEBE3]" />
-                <div className="mt-4 h-7 w-3/4 rounded-md bg-[#ECEBE3]" />
-                <div className="mt-2 h-4 w-full rounded-md bg-[#ECEBE3]" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div
-            ref={shopGridRef}
-            className="grid gap-[26px]"
-            style={{
-              gridTemplateColumns:
-                "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
-            }}
-          >
-            {collectionItems.map((item, idx) => {
-              const imgUrl = layAnh2DChinh(item);
-              const detailLink = item.isFallback
-                ? "/san-pham"
-                : `/san-pham/${item.slug}`;
-              const isAdded = Boolean(addedIds[item.id || item.ten]);
-
-              return (
-                <article
-                  key={item.id || idx}
-                  className={`fs-shop-card group will-change-transform ${
-                    idx % 2 === 1 ? "md:mt-10" : ""
-                  }`}
-                >
-                  <Link
-                    to={detailLink}
-                    onPointerMove={(e) => handleTiltMove(e, 22)}
-                    onPointerLeave={handleTiltLeave}
-                    className="fs-arch relative block aspect-[3/4] bg-white shadow-[0_0_0_1px_rgba(10,26,60,0.1)]"
-                  >
-                    {imgUrl ? (
-                      <img
-                        src={imgUrl}
-                        alt={item.ten}
-                        loading="lazy"
-                        className="h-full w-full object-contain transition-transform duration-600 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#0A1A3C] to-[#1D356B] p-6 text-center text-[#FAFAF8]">
-                        <span className="font-mono text-[10px] tracking-[0.2em] text-[#FF5B1A] uppercase">
-                          {item.tenDanhMuc || "SS26 ARCH"}
-                        </span>
-                        <p className="font-display mt-3 text-3xl uppercase leading-none">
-                          {item.ten}
-                        </p>
-                      </div>
-                    )}
-                  </Link>
-
-                  <Link to={detailLink}>
-                    <h3 className="font-display mt-4 mb-1 text-[30px] leading-[1.1] tracking-[0.02em] uppercase text-[#0A1A3C] transition-colors group-hover:text-[#FF5B1A]">
-                      {item.ten}
-                    </h3>
-                  </Link>
-                  <p className="line-clamp-2 min-h-[3.1em] text-sm opacity-75">
-                    {item.moTaNgan ||
-                      "Thiết kế chuẩn phom đương đại, chất liệu thoáng nhẹ mặc đẹp mỗi ngày."}
-                  </p>
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <strong className="tabular-nums">
-                      {formatCompactPrice(item.giaThapNhat)}
-                    </strong>
-                    <button
-                      type="button"
-                      data-magnetic="true"
-                      onClick={(e) => handleQuickAdd(item, e.currentTarget)}
-                      className={`rounded-pill px-4.5 py-2.5 text-sm font-medium text-white transition-colors ${
-                        isAdded
-                          ? "bg-[#FF5B1A]"
-                          : "bg-[#0A1A3C] hover:bg-[#FF5B1A]"
-                      }`}
-                    >
-                      {isAdded ? "Đã thêm" : "Thêm vào giỏ"}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
       </section>
 
       <AddToCartModal
