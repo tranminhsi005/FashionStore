@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
-import { PageMotion } from "../ui";
+import { CustomCursor, PageMotion, Preloader } from "../ui";
 import {
   getSavedScrollPosition,
   saveScrollPosition,
@@ -156,6 +156,8 @@ function MainLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
+      {isHomePage && <Preloader />}
+      <CustomCursor />
       <div ref={progressBarRef} className="fs-progress-bar" aria-hidden="true" />
       <Header />
       <main className={isHomePage ? "flex-1" : "flex-1 pt-20 sm:pt-22"}>

@@ -1,7 +1,11 @@
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUp } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+
+gsap.registerPlugin(ScrollTrigger);
 
 function Footer() {
   const { daDangNhap } = useAuth();
@@ -23,23 +27,24 @@ function Footer() {
       return undefined;
     }
 
-    const updateWordmarkFill = () => {
-      const rect = footer.getBoundingClientRect();
-      const vh = window.innerHeight || 800;
-      const start = vh * 0.92;
-      const end = vh * 0.42;
-      const progress = Math.min(1, Math.max(0, (start - rect.top) / (start - end)));
-      wordmark.style.backgroundSize = `${Math.round(progress * 100)}% 100%`;
-    };
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        wordmark,
+        { backgroundSize: "0% 100%" },
+        {
+          backgroundSize: "100% 100%",
+          ease: "none",
+          scrollTrigger: {
+            trigger: footer,
+            start: "top 90%",
+            end: "top 38%",
+            scrub: 0.6,
+          },
+        },
+      );
+    }, footerRef);
 
-    updateWordmarkFill();
-    window.addEventListener("scroll", updateWordmarkFill, { passive: true });
-    window.addEventListener("resize", updateWordmarkFill, { passive: true });
-
-    return () => {
-      window.removeEventListener("scroll", updateWordmarkFill);
-      window.removeEventListener("resize", updateWordmarkFill);
-    };
+    return () => ctx.revert();
   }, [location.pathname]);
 
   function veDauTrang() {
@@ -49,29 +54,36 @@ function Footer() {
   return (
     <footer
       ref={footerRef}
-      className="relative z-20 border-t border-[#0A1A3C]/10 bg-[#FAFAF8] px-6 pt-16 pb-10 text-[#0A1A3C] sm:pt-20 sm:pb-12"
+      className="relative z-20 border-t border-[#0A1A3C]/12 bg-[#FAFAF8] px-6 pt-16 pb-10 text-[#0A1A3C] sm:pt-24 sm:pb-12"
     >
-      <div className="mx-auto max-w-[1160px]">
-        {/* Giant out-filled Anton brand wordmark matching reference */}
+      <div className="mx-auto max-w-[1220px]">
         <h2
           ref={wordmarkRef}
           className="fs-footer-wordmark font-display text-center uppercase leading-[0.86] tracking-[0.02em] select-none"
-          style={{ fontSize: "clamp(3.1rem, 11.5vw, 11.2rem)" }}
+          style={{
+            fontSize: "clamp(3.2rem, 14.5vw, 15vw)",
+            paddingTop: "0.08em",
+          }}
         >
           FASHION STORE
         </h2>
 
-        {/* Clean multi-column links */}
         <div className="mt-14 grid gap-8 border-t border-[#0A1A3C]/10 pt-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <Link to="/" className="font-display text-lg uppercase tracking-wider text-[#0A1A3C]">
+            <Link
+              to="/"
+              className="font-display text-lg uppercase tracking-wider text-[#0A1A3C]"
+            >
               FASHION <span className="text-[#FF5B1A]">STORE</span>
             </Link>
-            <p className="mt-3 text-sm leading-relaxed text-[#0A1A3C]/65">
-              Thời trang đương đại lấy cảm hứng từ kiến trúc vòm, phom dáng chuẩn mực và trải nghiệm thử đồ 3D trực quan.
+            <p className="mt-3 text-sm leading-relaxed text-[#0A1A3C]/68">
+              Mặc đẹp mỗi ngày — Bộ sưu tập vòm cổ điển, chất liệu tuyển chọn và trải nghiệm 3D trực quan.
             </p>
-            <div className="mt-4 inline-flex items-center gap-2 rounded-pill border border-[#0A1A3C]/12 bg-white px-3 py-1 font-mono text-[11px] font-semibold text-[#0A1A3C]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#FF5B1A]" aria-hidden="true" />
+            <div className="mt-4 inline-flex items-center gap-2 rounded-pill border border-[#0A1A3C]/14 bg-white px-3 py-1 font-mono text-[11px] font-semibold text-[#0A1A3C]">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-[#FF5B1A]"
+                aria-hidden="true"
+              />
               <span>SS26 ATELIER · VIETNAM</span>
             </div>
           </div>
@@ -87,18 +99,18 @@ function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/#carousel-360" className="transition-colors hover:text-[#FF5B1A]">
+                  Vòng xoay 360°
+                </Link>
+              </li>
+              <li>
                 <Link to="/#studio" className="transition-colors hover:text-[#FF5B1A]">
                   Phòng thử đồ 3D
                 </Link>
               </li>
               <li>
                 <Link to="/san-pham" className="transition-colors hover:text-[#FF5B1A]">
-                  Tất cả sản phẩm
-                </Link>
-              </li>
-              <li>
-                <Link to="/#offer" className="transition-colors hover:text-[#FF5B1A]">
-                  Ưu đãi mùa hè -30%
+                  Bộ sưu tập sản phẩm
                 </Link>
               </li>
             </ul>
@@ -156,13 +168,16 @@ function Footer() {
 
           <div>
             <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#0A1A3C]/50">
-              Chăm sóc & Atelier
+              Liên hệ & Studio
             </p>
-            <p className="mt-4 text-xs leading-relaxed text-[#0A1A3C]/65">
-              Miễn phí giao hàng đơn từ 799K · Đổi size linh hoạt trong 30 ngày · Xác nhận đơn hàng tự động qua email.
+            <p className="mt-4 text-xs leading-relaxed text-[#0A1A3C]/70">
+              Hotline: <strong className="font-semibold text-[#0A1A3C]">1900 8868</strong>
+              <br />
+              Instagram: <strong className="font-semibold text-[#0A1A3C]">@fashionstore.vn</strong>
             </p>
             <button
               type="button"
+              data-magnetic="true"
               onClick={veDauTrang}
               className="fs-tactile mt-4 inline-flex items-center gap-2 rounded-pill border border-[#0A1A3C]/18 bg-white px-4 py-2 text-xs font-semibold text-[#0A1A3C] hover:border-[#FF5B1A] hover:bg-[#FF5B1A] hover:text-[#FAFAF8]"
             >
@@ -172,11 +187,9 @@ function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#0A1A3C]/10 pt-6 text-xs text-[#0A1A3C]/55">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#0A1A3C]/10 pt-6 text-xs text-[#0A1A3C]/58">
           <span>© 2026 FashionStore Vietnam</span>
-          <span className="font-medium tracking-wide">
-            Lụa · Linen · Taffeta · 3D Atelier
-          </span>
+          <span>Hotline 1900 8868 · Instagram @fashionstore.vn · COD & Đổi trả 30 ngày</span>
         </div>
       </div>
     </footer>

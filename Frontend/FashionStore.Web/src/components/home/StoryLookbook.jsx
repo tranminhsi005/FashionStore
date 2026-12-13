@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, ShoppingBag, Sparkles } from "lucide-react";
+import gsap from "gsap";
+import { ArrowUpRight, ShoppingBag } from "lucide-react";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layAnh2DChinh } from "../../utils/mediaType";
 
@@ -8,10 +9,8 @@ const STORY_CHAPTERS = [
   {
     step: "01",
     backdrop: "SÁNG",
-    timeTag: "9H · CÀ PHÊ SÁNG",
-    fabricTag: "LINEN Ý · TINH KHÔI",
     title: "Áo kiểu tối giản & Linen",
-    subtitle: "Chào ngày mới nhẹ bẫng với sợi linen tuyển chọn, phom dáng thanh thoát và thoáng khí tuyệt đối.",
+    subtitle: "Chất liệu linen Ý thoáng nhẹ, tôn phom tự nhiên cho buổi sáng phố thị.",
     isDark: false,
     bg: "#FAFAF8",
     fallbackAccent: "#0A1A3C",
@@ -19,10 +18,8 @@ const STORY_CHAPTERS = [
   {
     step: "02",
     backdrop: "NGỌT",
-    timeTag: "14H · STUDIO CHIỀU",
-    fabricTag: "TAFFETA · PHOM CHUẨN",
     title: "Thiết kế xếp ly hiện đại",
-    subtitle: "Đường cắt bất đối xứng tinh tế giữ phom vững vàng, uyển chuyển theo từng sải bước phố thị.",
+    subtitle: "Đường cắt bất đối xứng giữ phom chuẩn chỉnh suốt cả ngày dài.",
     isDark: false,
     bg: "#FAFAF8",
     fallbackAccent: "#FF5B1A",
@@ -30,10 +27,8 @@ const STORY_CHAPTERS = [
   {
     step: "03",
     backdrop: "BIỂN",
-    timeTag: "17H · HOÀNG HÔN",
-    fabricTag: "LỤA TƠ · ÁNH XANH",
     title: "Sắc xanh Navy & Tơ tằm",
-    subtitle: "Mát dịu như làn gió biển chiều, bắt trọn ánh nắng cuối ngày với độ rũ tự nhiên mềm mại.",
+    subtitle: "Độ rũ mềm mại bắt trọn ánh hoàng hôn cùng sắc xanh chiều sâu.",
     isDark: true,
     bg: "#0A1A3C",
     fallbackAccent: "#2E54B8",
@@ -41,21 +36,25 @@ const STORY_CHAPTERS = [
   {
     step: "04",
     backdrop: "ĐÊM",
-    timeTag: "21H · DẠ TIỆC ĐÊM",
-    fabricTag: "SẮC CAM · SẮC NÉT",
     title: "Blazer & Dáng 3D nổi bật",
-    subtitle: "Tuyên ngôn cá tính đầy khí chất dưới ánh đèn đêm, tôn lên đường nét mạnh mẽ và hiện đại.",
+    subtitle: "Tuyên ngôn cá tính sắc nét với điểm nhấn cam trên nền đêm tối giản.",
     isDark: true,
     bg: "#060F26",
     fallbackAccent: "#FF5B1A",
   },
 ];
 
+const FLOATING_TAGS = [
+  { label: "Mới 2026", posClass: "top-[16%] left-[6%] hidden sm:inline-flex" },
+  { label: "Size S đến XL", posClass: "top-[24%] right-[7%] hidden md:inline-flex" },
+  { label: "Đổi trả 30 ngày", posClass: "bottom-[20%] right-[8%] hidden sm:inline-flex" },
+];
+
 function ArchFallbackArt({ index, title, category, accent }) {
   const paletteBg =
     index >= 2
       ? `linear-gradient(155deg, ${accent} 0%, #060F26 100%)`
-      : `linear-gradient(155deg, #EAE9E3 0%, #D9D7CE 52%, ${accent}22 100%)`;
+      : `linear-gradient(155deg, #F3F2EC 0%, #E5E3DA 54%, ${accent}20 100%)`;
 
   return (
     <div
@@ -87,8 +86,9 @@ function ArchFallbackArt({ index, title, category, accent }) {
 export default function StoryLookbook({ products = [], onQuickAdd }) {
   const sectionRef = useRef(null);
   const archRef = useRef(null);
-  const tag1Ref = useRef(null);
-  const tag2Ref = useRef(null);
+  const backdropRef = useRef(null);
+  const infoCardRef = useRef(null);
+  const tagRefs = useRef([]);
 
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -102,12 +102,36 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
         imageUrl,
         displayTitle: product?.ten || chapter.title,
         displaySubtitle: product?.moTaNgan || chapter.subtitle,
-        displayTag: product?.tenDanhMuc || chapter.fabricTag,
+        displayTag: product?.tenDanhMuc || "LOOKBOOK SS26",
         price: product?.giaThapNhat ?? null,
       };
     });
   }, [products]);
 
+  // Infinite gentle horizontal drift for the 3 floating glass tags
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return undefined;
+
+    const ctx = gsap.context(() => {
+      tagRefs.current.forEach((tag, idx) => {
+        if (!tag) return;
+        gsap.to(tag, {
+          x: idx % 2 === 0 ? 12 : -12,
+          duration: 3.2 + idx * 0.6,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+        });
+      });
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  // Scroll sentinel across 520vh + quickTo arch tilt & multi-speed tag scrub
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return undefined;
@@ -115,6 +139,13 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const rotYTo = archRef.current
+      ? gsap.quickTo(archRef.current, "rotationY", { duration: 0.45, ease: "power2.out" })
+      : null;
+    const rotXTo = archRef.current
+      ? gsap.quickTo(archRef.current, "rotationX", { duration: 0.45, ease: "power2.out" })
+      : null;
 
     const rafState = { id: 0 };
 
@@ -124,24 +155,24 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
       const total = Math.max(1, section.offsetHeight - window.innerHeight);
       const progress = Math.min(1, Math.max(0, -rect.top / total));
 
+      const actFloat = progress * STORY_CHAPTERS.length * 0.999;
       const nextIndex = Math.min(
         STORY_CHAPTERS.length - 1,
-        Math.floor(progress * STORY_CHAPTERS.length * 0.999),
+        Math.floor(actFloat),
       );
       setActiveIndex((prev) => (prev === nextIndex ? prev : nextIndex));
 
       if (!prefersReduced) {
-        if (archRef.current) {
-          const rot = Math.sin(progress * Math.PI * 3) * 3.5;
-          const lift = (0.5 - (progress % 0.25) * 4) * 8;
-          archRef.current.style.transform = `perspective(1200px) rotateY(${rot.toFixed(2)}deg) translate3d(0, ${lift.toFixed(1)}px, 0)`;
-        }
-        if (tag1Ref.current) {
-          tag1Ref.current.style.transform = `translate3d(0, ${(-38 * progress).toFixed(1)}px, 0)`;
-        }
-        if (tag2Ref.current) {
-          tag2Ref.current.style.transform = `translate3d(0, ${(42 * progress).toFixed(1)}px, 0)`;
-        }
+        const localProgress = actFloat - Math.floor(actFloat);
+        rotYTo?.((localProgress - 0.5) * 32);
+        rotXTo?.(Math.sin(localProgress * Math.PI) * 5);
+
+        const speeds = [-54, 42, -68];
+        tagRefs.current.forEach((tag, idx) => {
+          if (!tag) return;
+          const speed = speeds[idx] || -40;
+          gsap.set(tag, { y: progress * speed });
+        });
       }
     };
 
@@ -162,6 +193,65 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
     };
   }, []);
 
+  // Scene-transition choreography: split keyword chars flip, arch 3D rotate, info card lift
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return undefined;
+
+    const ctx = gsap.context(() => {
+      if (backdropRef.current) {
+        const chars = backdropRef.current.querySelectorAll(".fs-char");
+        if (chars.length > 0) {
+          gsap.fromTo(
+            chars,
+            { rotationX: -90, yPercent: 78, opacity: 0 },
+            {
+              rotationX: 0,
+              yPercent: 0,
+              opacity: 1,
+              duration: 0.9,
+              stagger: 0.07,
+              ease: "expo.out",
+            },
+          );
+        }
+      }
+
+      if (archRef.current) {
+        gsap.fromTo(
+          archRef.current,
+          { rotationY: -75, scale: 0.88 },
+          {
+            rotationY: 0,
+            scale: 1,
+            duration: 0.95,
+            ease: "expo.out",
+            transformPerspective: 1200,
+          },
+        );
+      }
+
+      if (infoCardRef.current) {
+        gsap.fromTo(
+          infoCardRef.current,
+          { y: 34, rotationX: 16, opacity: 0 },
+          {
+            y: 0,
+            rotationX: 0,
+            opacity: 1,
+            duration: 0.85,
+            ease: "expo.out",
+            transformPerspective: 900,
+          },
+        );
+      }
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, [activeIndex]);
+
   function jumpToStep(index) {
     const section = sectionRef.current;
     if (!section) return;
@@ -181,7 +271,7 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
       id="story"
       ref={sectionRef}
       aria-label="Câu chuyện phối đồ theo dịp"
-      className="relative z-10 h-[420vh]"
+      className="relative z-10 h-[520vh]"
     >
       <div
         className="sticky top-0 flex h-svh w-full items-center justify-center overflow-hidden transition-colors duration-700"
@@ -190,47 +280,49 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
           color: current.isDark ? "#FAFAF8" : "#0A1A3C",
         }}
       >
-        {/* Giant Anton backdrop word */}
-        <span
-          aria-hidden="true"
-          className="font-display pointer-events-none absolute top-1/2 left-1/2 z-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap uppercase leading-[0.82] transition-colors duration-700 select-none"
+        {/* Giant Anton split-character keyword behind the arch */}
+        <div
+          ref={backdropRef}
+          aria-label={current.backdrop}
+          className="font-display pointer-events-none absolute top-1/2 left-1/2 z-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap uppercase leading-[0.84] select-none"
           style={{
-            fontSize: "clamp(6rem, 23vw, 22rem)",
+            fontSize: "min(44vw, 56svh)",
+            paddingTop: "0.1em",
             color: current.isDark
-              ? "rgba(255, 91, 26, 0.085)"
-              : "rgba(10, 26, 60, 0.045)",
+              ? "rgba(255, 91, 26, 0.1)"
+              : "rgba(10, 26, 60, 0.055)",
           }}
         >
-          {current.backdrop}
-        </span>
-
-        {/* Floating frosted glass tags */}
-        <div
-          ref={tag1Ref}
-          className={`pointer-events-none absolute top-[18%] left-[7%] z-20 hidden rounded-pill px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors duration-500 md:inline-flex md:items-center md:gap-2 ${
-            current.isDark ? "fs-glass-dark text-[#FAFAF8]" : "fs-glass text-[#0A1A3C]"
-          }`}
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-[#FF5B1A]" aria-hidden="true" />
-          <span>{current.timeTag}</span>
+          {current.backdrop.split("").map((ch, idx) => (
+            <span key={`${current.step}-${idx}`} className="fs-char-mask">
+              <span className="fs-char">{ch}</span>
+            </span>
+          ))}
         </div>
 
-        <div
-          ref={tag2Ref}
-          className={`pointer-events-none absolute right-[8%] bottom-[22%] z-20 hidden rounded-pill px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors duration-500 md:inline-flex md:items-center md:gap-2 ${
-            current.isDark ? "fs-glass-dark text-[#FAFAF8]" : "fs-glass text-[#0A1A3C]"
-          }`}
-        >
-          <Sparkles size={12} className="text-[#FF5B1A]" aria-hidden="true" />
-          <span>{current.displayTag}</span>
-        </div>
+        {/* 3 Floating Glass Tags moving at independent speeds */}
+        {FLOATING_TAGS.map((tag, idx) => (
+          <div
+            key={tag.label}
+            ref={(el) => {
+              tagRefs.current[idx] = el;
+            }}
+            className={`pointer-events-none absolute z-20 items-center gap-2 rounded-pill px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors duration-500 ${tag.posClass} ${
+              current.isDark ? "fs-glass-dark text-[#FAFAF8]" : "fs-glass text-[#0A1A3C]"
+            }`}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-[#FF5B1A]" aria-hidden="true" />
+            <span>{tag.label}</span>
+          </div>
+        ))}
 
-        {/* Center Arch Frame */}
+        {/* Center Dome Arch Frame with Offset Orange Double Ring */}
         <div
           ref={archRef}
-          className={`fs-arch relative z-10 aspect-[9/14] w-[min(72vw,340px)] bg-[#E8E7E1] transition-shadow duration-700 ${
+          className={`fs-arch relative z-10 aspect-[9/14] w-[min(68vw,325px)] bg-white transition-shadow duration-700 ${
             current.isDark ? "fs-arch-ring-glow" : "fs-arch-ring"
           }`}
+          style={{ "--arch-gap-bg": current.bg }}
         >
           {slides.map((slide, idx) => (
             <div
@@ -243,7 +335,7 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
                 <img
                   src={slide.imageUrl}
                   alt={slide.displayTitle}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full bg-white object-contain p-2"
                   loading="lazy"
                 />
               ) : (
@@ -254,23 +346,20 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
                   accent={slide.fallbackAccent}
                 />
               )}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#060F26]/55 to-transparent"
-              />
             </div>
           ))}
         </div>
 
-        {/* Bottom-left frosted glass editorial info card */}
+        {/* Bottom-left frosted glass info card */}
         <div
-          className={`absolute bottom-6 left-4 right-14 z-20 max-w-sm rounded-[22px] p-5 transition-colors duration-500 sm:right-auto sm:bottom-9 sm:left-9 sm:p-6 ${
+          ref={infoCardRef}
+          className={`absolute bottom-5 left-4 right-14 z-20 max-w-sm p-5 transition-colors duration-500 sm:right-auto sm:bottom-9 sm:left-9 sm:p-6 ${
             current.isDark ? "fs-glass-dark text-[#FAFAF8]" : "fs-glass text-[#0A1A3C]"
           }`}
         >
           <div className="flex items-center justify-between gap-3">
             <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#FF5B1A]">
-              {current.step} / PHỐI ĐỒ THEO DỊP
+              {current.step} / PHỐI ĐỒ
             </span>
             {current.price !== null && (
               <span className="font-mono text-xs font-bold text-[#FF5B1A] tabular-nums">
@@ -279,12 +368,12 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
             )}
           </div>
 
-          <h3 className="font-display mt-2 uppercase leading-[1.02] text-2xl sm:text-[1.75rem]">
+          <h3 className="font-display mt-2 uppercase leading-[1.02] text-2xl sm:text-[1.8rem]">
             {current.displayTitle}
           </h3>
           <p
-            className={`mt-2 line-clamp-2 text-[13px] leading-relaxed ${
-              current.isDark ? "text-[#FAFAF8]/75" : "text-[#0A1A3C]/72"
+            className={`mt-1.5 line-clamp-1 text-[13px] leading-relaxed ${
+              current.isDark ? "text-[#FAFAF8]/78" : "text-[#0A1A3C]/72"
             }`}
           >
             {current.displaySubtitle}
@@ -292,6 +381,18 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
 
           {current.product && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
+              {onQuickAdd && (
+                <button
+                  type="button"
+                  data-magnetic="true"
+                  onClick={() => onQuickAdd(current.product)}
+                  className="fs-pill-cta inline-flex h-9 items-center gap-1.5 rounded-pill bg-[#FF5B1A] px-4 text-xs font-semibold text-[#FAFAF8] hover:bg-[#E0480C]"
+                >
+                  <ShoppingBag size={13} aria-hidden="true" />
+                  <span>Thêm vào giỏ</span>
+                </button>
+              )}
+
               <Link
                 to={
                   current.product.isFallback
@@ -305,26 +406,15 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
                 }`}
               >
                 <span>
-                  {current.product.isFallback ? "Mở bộ sưu tập" : "Xem chi tiết"}
+                  {current.product.isFallback ? "Bộ sưu tập" : "Xem chi tiết"}
                 </span>
                 <ArrowUpRight size={14} aria-hidden="true" />
               </Link>
-
-              {!current.product.isFallback && onQuickAdd && (
-                <button
-                  type="button"
-                  onClick={() => onQuickAdd(current.product)}
-                  className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border border-[#FF5B1A]/45 bg-[#FF5B1A]/12 px-3.5 text-xs font-semibold text-[#FF5B1A] hover:bg-[#FF5B1A] hover:text-[#FAFAF8]"
-                >
-                  <ShoppingBag size={13} aria-hidden="true" />
-                  <span>Chọn size</span>
-                </button>
-              )}
             </div>
           )}
         </div>
 
-        {/* Right vertical step pills */}
+        {/* Clickable vertical progress pills on right */}
         <div
           className="absolute top-1/2 right-4 z-20 flex -translate-y-1/2 flex-col gap-2 sm:right-7"
           role="tablist"
@@ -338,7 +428,7 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                aria-label={`Chuyển tới ${slide.backdrop}`}
+                aria-label={`Chuyển tới cảnh ${slide.backdrop}`}
                 onClick={() => jumpToStep(idx)}
                 className="transition-all duration-300"
                 style={{
@@ -348,7 +438,7 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
                   backgroundColor: active
                     ? "#FF5B1A"
                     : current.isDark
-                      ? "rgba(250, 250, 248, 0.3)"
+                      ? "rgba(250, 250, 248, 0.32)"
                       : "rgba(10, 26, 60, 0.22)",
                 }}
               />

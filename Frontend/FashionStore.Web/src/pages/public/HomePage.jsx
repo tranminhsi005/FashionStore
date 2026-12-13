@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, Box, ShoppingBag, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, Box, Check, ShoppingBag } from "lucide-react";
 import StoryLookbook from "../../components/home/StoryLookbook";
+import Carousel360Stage from "../../components/home/Carousel360Stage";
 import StudioRunway3D from "../../components/home/StudioRunway3D";
 import AddToCartModal from "../../components/products/AddToCartModal";
+import { GlassToast } from "../../components/ui";
 import { SHOWCASE_FALLBACK_ITEMS } from "../../data/showcaseCatalog";
 import { layDanhSachSanPham } from "../../services/productService";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
@@ -13,29 +15,39 @@ import { layAnh2DChinh } from "../../utils/mediaType";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const MARQUEE_WORDS = [
-  "PHONG CÁCH",
-  "SẮC CAM NỔI BẬT",
-  "TRẢI NGHIỆM 3D",
-  "PHOM DÁNG CHUẨN",
-  "CHẤT LIỆU LỤA",
-  "PHIÊN BẢN GIỚI HẠN",
-];
-
 function formatCompactPrice(gia) {
   if (gia === null || gia === undefined) return "Liên hệ";
   return dinhDangTienVietNam(gia);
 }
 
+function SplitChars({ text }) {
+  return text.split("").map((char, idx) => (
+    <span key={`${text}-${idx}`} className="fs-char-mask">
+      <span className="fs-char">{char === " " ? "\u00A0" : char}</span>
+    </span>
+  ));
+}
+
 function HomePage() {
   const pageRef = useRef(null);
-  const heroVisualRef = useRef(null);
-  const marqueeTrackRef = useRef(null);
+  const heroTitleRef = useRef(null);
+  const heroArchRef = useRef(null);
+  const marqueeRef = useRef(null);
+  const marqueeInnerRef = useRef(null);
+  const shopGridRef = useRef(null);
+  const offerSectionRef = useRef(null);
   const offerNumRef = useRef(null);
+  const blobOrangeRef = useRef(null);
+  const blobCobaltRef = useRef(null);
 
   const [sanPhams, setSanPhams] = useState([]);
   const [dangTai, setDangTai] = useState(true);
   const [modalProduct, setModalProduct] = useState(null);
+  const [toastMsg, setToastMsg] = useState("");
+  const [addedIds, setAddedIds] = useState(() => ({}));
+  const [offerEmail, setOfferEmail] = useState("");
+  const [offerError, setOfferError] = useState("");
+  const [claimedCode, setClaimedCode] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -77,7 +89,7 @@ function HomePage() {
     return "";
   }, [sanPhams]);
 
-  // Hero subtle 3D pointer tilt + Velocity Marquee + Offer -30% CountUp
+  // Master GSAP Choreography: Hero Intro + Hero Parallax + Marquee + Offer CountUp & Blobs
   useEffect(() => {
     const prefersReduced =
       typeof window !== "undefined" &&
@@ -91,17 +103,64 @@ function HomePage() {
     }
 
     const ctx = gsap.context(() => {
-      // Marquee velocity reaction
-      if (marqueeTrackRef.current) {
+      // 1. Hero Split-Character Intro + Inline Arch Scale/Rotate
+      if (heroTitleRef.current) {
+        const chars = heroTitleRef.current.querySelectorAll(".fs-char");
+        gsap.fromTo(
+          chars,
+          { rotationX: -90, yPercent: 110, opacity: 0 },
+          {
+            rotationX: 0,
+            yPercent: 0,
+            opacity: 1,
+            duration: 1.05,
+            stagger: 0.05,
+            ease: "expo.out",
+            delay: 0.08,
+          },
+        );
+      }
+
+      if (heroArchRef.current) {
+        gsap.fromTo(
+          heroArchRef.current,
+          { scale: 0.6, rotationY: 40, opacity: 0 },
+          {
+            scale: 1,
+            rotationY: 0,
+            opacity: 1,
+            duration: 1.15,
+            ease: "expo.out",
+            delay: 0.2,
+            transformPerspective: 1100,
+          },
+        );
+      }
+
+      // 2. Outlined Marquee Infinite Loop + Velocity Reaction
+      if (marqueeInnerRef.current && marqueeRef.current) {
+        const marqueeLoop = gsap.to(marqueeInnerRef.current, {
+          xPercent: -50,
+          duration: 24,
+          repeat: -1,
+          ease: "none",
+        });
+
         ScrollTrigger.create({
-          trigger: marqueeTrackRef.current,
+          trigger: marqueeRef.current,
           start: "top bottom",
           end: "bottom top",
           onUpdate: (self) => {
-            const v = gsap.utils.clamp(-8, 8, self.getVelocity() / 420);
-            gsap.to(marqueeTrackRef.current, {
-              skewX: -v * 0.85,
-              duration: 0.4,
+            const v = gsap.utils.clamp(-14, 14, self.getVelocity() / 220);
+            const boost = 1 + Math.min(3.5, Math.abs(v) * 0.24);
+            gsap.to(marqueeLoop, {
+              timeScale: v < 0 ? -boost : boost,
+              duration: 0.35,
+              overwrite: "auto",
+            });
+            gsap.to(marqueeInnerRef.current, {
+              skewX: -v,
+              duration: 0.38,
               ease: "power2.out",
               overwrite: "auto",
             });
@@ -109,52 +168,142 @@ function HomePage() {
         });
       }
 
-      // Animated -30% Offer Counter
-      if (offerNumRef.current) {
+      // 3. Offer Counter & 3D Pop + Counter-Rotating Ambient Blobs
+      if (offerNumRef.current && offerSectionRef.current) {
         const counter = { val: 0 };
-        ScrollTrigger.create({
-          trigger: "#offer",
-          start: "top 68%",
-          once: true,
-          onEnter: () => {
-            gsap.to(counter, {
-              val: 30,
-              duration: 1.15,
-              ease: "power2.out",
-              onUpdate: () => {
-                if (offerNumRef.current) {
-                  offerNumRef.current.textContent = `-${Math.round(counter.val)}%`;
-                }
+        gsap.fromTo(
+          offerNumRef.current,
+          { scale: 0.84, rotationX: 35, opacity: 0.65 },
+          {
+            scale: 1,
+            rotationX: 0,
+            opacity: 1,
+            duration: 1.1,
+            ease: "expo.out",
+            transformPerspective: 1000,
+            scrollTrigger: {
+              trigger: offerSectionRef.current,
+              start: "top 68%",
+              once: true,
+              onEnter: () => {
+                gsap.to(counter, {
+                  val: 30,
+                  duration: 1.2,
+                  ease: "power2.out",
+                  onUpdate: () => {
+                    if (offerNumRef.current) {
+                      offerNumRef.current.textContent = `-${Math.round(counter.val)}%`;
+                    }
+                  },
+                });
               },
-            });
+            },
+          },
+        );
+      }
+
+      if (blobOrangeRef.current && blobCobaltRef.current && offerSectionRef.current) {
+        gsap.to(blobOrangeRef.current, {
+          xPercent: -18,
+          yPercent: 22,
+          ease: "none",
+          scrollTrigger: {
+            trigger: offerSectionRef.current,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 1,
+          },
+        });
+        gsap.to(blobCobaltRef.current, {
+          xPercent: 18,
+          yPercent: -22,
+          ease: "none",
+          scrollTrigger: {
+            trigger: offerSectionRef.current,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 1,
           },
         });
       }
     }, pageRef);
 
-    // Subtle pointer tilt on Hero inline arch & title
+    // Subtle pointer tilt on Hero Title + opposite parallax on Inline Arch
     const heroEl = pageRef.current;
-    const visual = heroVisualRef.current;
     const onMouseMove = (event) => {
-      if (!visual || window.innerWidth < 768) return;
-      const x = (event.clientX / window.innerWidth - 0.5) * 8;
-      const y = (event.clientY / window.innerHeight - 0.5) * 6;
-      gsap.to(visual, {
-        rotationY: x,
-        rotationX: -y,
-        transformPerspective: 1100,
-        duration: 0.6,
-        ease: "power2.out",
-      });
+      if (window.innerWidth < 768) return;
+      const nx = event.clientX / window.innerWidth - 0.5;
+      const ny = event.clientY / window.innerHeight - 0.5;
+      if (heroTitleRef.current) {
+        gsap.to(heroTitleRef.current, {
+          rotationY: nx * 16,
+          rotationX: -ny * 14,
+          transformPerspective: 1100,
+          duration: 0.6,
+          ease: "power2.out",
+        });
+      }
+      if (heroArchRef.current) {
+        gsap.to(heroArchRef.current, {
+          x: -nx * 24,
+          y: -ny * 18,
+          rotationY: -nx * 14,
+          transformPerspective: 1100,
+          duration: 0.65,
+          ease: "power2.out",
+        });
+      }
     };
 
     heroEl?.addEventListener("mousemove", onMouseMove);
 
+    const rafRefresh = requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+
     return () => {
+      cancelAnimationFrame(rafRefresh);
       heroEl?.removeEventListener("mousemove", onMouseMove);
       ctx.revert();
     };
   }, []);
+
+  // Collection cards ScrollTrigger 3D flip-in
+  useEffect(() => {
+    const grid = shopGridRef.current;
+    if (!grid || dangTai) return undefined;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return undefined;
+
+    const cards = grid.querySelectorAll(".fs-shop-card");
+    if (cards.length === 0) return undefined;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        cards,
+        { y: 90, rotationX: 40, opacity: 0 },
+        {
+          y: 0,
+          rotationX: 0,
+          opacity: 1,
+          duration: 1.0,
+          stagger: 0.1,
+          ease: "expo.out",
+          transformPerspective: 1100,
+          scrollTrigger: {
+            trigger: grid,
+            start: "top 82%",
+            once: true,
+          },
+        },
+      );
+    }, shopGridRef);
+
+    return () => ctx.revert();
+  }, [dangTai, collectionItems.length]);
 
   function handleScrollToSection(id) {
     const target = document.getElementById(id);
@@ -163,58 +312,118 @@ function HomePage() {
     }
   }
 
+  function handleCardPointerMove(event) {
+    if (window.innerWidth < 768) return;
+    const card = event.currentTarget;
+    const rect = card.getBoundingClientRect();
+    const nx = (event.clientX - rect.left) / rect.width - 0.5;
+    const ny = (event.clientY - rect.top) / rect.height - 0.5;
+    gsap.to(card, {
+      rotationY: nx * 20,
+      rotationX: -ny * 18,
+      transformPerspective: 1000,
+      duration: 0.28,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
+  }
+
+  function handleCardPointerLeave(event) {
+    gsap.to(event.currentTarget, {
+      rotationY: 0,
+      rotationX: 0,
+      duration: 0.72,
+      ease: "elastic.out(1, 0.45)",
+      overwrite: "auto",
+    });
+  }
+
+  function handleQuickAdd(item) {
+    if (!item) return;
+    if (item.isFallback) {
+      setAddedIds((prev) => ({ ...prev, [item.id]: true }));
+      setToastMsg(`Đã ghi nhận "${item.ten}" vào danh sách yêu thích.`);
+      return;
+    }
+    setModalProduct(item);
+  }
+
+  function handleClaimOffer() {
+    const email = offerEmail.trim();
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailPattern.test(email)) {
+      setOfferError("Vui lòng nhập địa chỉ email hợp lệ (ví dụ: ten@gmail.com).");
+      return;
+    }
+    setOfferError("");
+    setClaimedCode("FS30NEW");
+    setToastMsg("Đã kích hoạt mã ưu đãi -30%: FS30NEW (hiệu lực 7 ngày).");
+  }
+
   return (
     <div ref={pageRef} className="bg-[#FAFAF8] text-[#0A1A3C]">
-      {/* 1. MONUMENTAL EDITORIAL HERO */}
-      <section className="relative flex min-h-svh flex-col items-center justify-center overflow-x-clip px-6 pt-24 pb-12 text-center">
+      {/* 1. MONUMENTAL OVERSIZED HERO */}
+      <section className="relative flex min-h-svh flex-col items-center justify-center overflow-x-clip px-4 pt-20 pb-10 text-center sm:px-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/4 left-1/2 h-[340px] w-[340px] -translate-x-1/2 rounded-full bg-[#FF5B1A]/10 blur-[110px]"
+          className="pointer-events-none absolute top-1/4 left-1/2 h-[320px] w-[320px] -translate-x-1/2 rounded-full bg-[#FF5B1A]/10 blur-[90px]"
         />
 
-        <div className="relative z-10 flex flex-col items-center">
-          <div className="inline-flex items-center gap-2 rounded-pill border border-[#0A1A3C]/12 bg-white/80 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.22em] text-[#FF5B1A] shadow-subtle">
-            <Sparkles size={13} aria-hidden="true" />
-            <span>SS26 · BỘ SƯU TẬP ĐƯƠNG ĐẠI</span>
-          </div>
-
-          <div ref={heroVisualRef} className="mt-5 select-none">
-            <h1
-              className="font-display flex flex-col items-center uppercase leading-[0.88] text-[#0A1A3C]"
-              style={{ fontSize: "clamp(4rem, 12.5vw, 10.6rem)" }}
-            >
-              <span>FASHION</span>
-              <span className="mt-1 inline-flex items-center gap-[0.14em]">
-                <span className="fs-arch fs-arch-ring inline-block h-[0.95em] w-[0.76em] shrink-0 bg-[#E7E6DF] align-middle">
-                  {heroImageUrl ? (
-                    <img
-                      src={heroImageUrl}
-                      alt="Thiết kế tiêu biểu SS26"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0A1A3C] to-[#2E54B8] text-[0.22em] font-semibold tracking-widest text-[#FAFAF8]">
-                      SS26
-                    </span>
-                  )}
-                </span>
-                <span>STORE</span>
-              </span>
-            </h1>
-          </div>
-
-          <p className="mt-7 max-w-md text-sm leading-relaxed text-[#0A1A3C]/70 sm:text-[15px]">
-            Lấy cảm hứng từ kiến trúc vòm cổ điển, tôn vinh phom dáng chuẩn mực cùng không gian 3D tương tác sống động theo từng chuyển động cuộn.
+        <div className="relative z-10 flex w-full max-w-[1380px] flex-col items-center">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-[#FF5B1A]">
+            SS26 · BỘ SƯU TẬP ĐƯƠNG ĐẠI
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              to="/san-pham"
-              className="fs-pill-cta inline-flex items-center gap-2.5 rounded-pill bg-[#FF5B1A] px-7 py-3.5 text-sm font-semibold text-[#FAFAF8] hover:bg-[#E0480C]"
+          <h1
+            ref={heroTitleRef}
+            aria-label="Fashion Store"
+            className="font-display mt-2 flex flex-col items-center uppercase leading-[0.84] text-[#0A1A3C] select-none"
+            style={{
+              fontSize: "clamp(3.8rem, min(15.5vw, 22.5svh), 15rem)",
+              paddingTop: "0.08em",
+            }}
+          >
+            <span>
+              <SplitChars text="FASHION" />
+            </span>
+            <span className="mt-1 inline-flex items-center gap-[0.12em]">
+              <span
+                ref={heroArchRef}
+                className="fs-arch fs-arch-ring inline-block h-[0.88em] w-[0.7em] shrink-0 bg-white align-middle"
+                style={{ "--arch-gap-bg": "#FAFAF8" }}
+              >
+                {heroImageUrl ? (
+                  <img
+                    src={heroImageUrl}
+                    alt="Thiết kế tiêu biểu Fashion Store"
+                    className="h-full w-full bg-white object-contain p-1"
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0A1A3C] to-[#2E54B8] text-[0.18em] font-semibold tracking-widest text-[#FAFAF8]">
+                    SS26
+                  </span>
+                )}
+              </span>
+              <span>
+                <SplitChars text="STORE" />
+              </span>
+            </span>
+          </h1>
+
+          <p className="mt-6 max-w-md text-[15px] leading-relaxed text-[#0A1A3C]/72 sm:text-base">
+            Mặc đẹp mỗi ngày — Bốn set phối sẵn cho mùa mới. Chọn một set, mặc ra đường ngay.
+          </p>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              data-magnetic="true"
+              onClick={() => handleScrollToSection("story")}
+              className="fs-pill-cta inline-flex items-center gap-2 rounded-pill bg-[#FF5B1A] px-7 py-3.5 text-sm font-bold text-[#FAFAF8] hover:bg-[#E0480C]"
             >
-              <span>Xem Bộ Sưu Tập</span>
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
+              <span>Cuộn để xem</span>
+              <ArrowDown size={16} aria-hidden="true" />
+            </button>
 
             <button
               type="button"
@@ -228,34 +437,53 @@ function HomePage() {
         </div>
       </section>
 
-      {/* 2. STICKY 4-ACT SCROLL STORYTELLING LOOKBOOK */}
-      <StoryLookbook
-        products={collectionItems}
-        onQuickAdd={(item) => {
-          if (!item?.isFallback) setModalProduct(item);
-        }}
-      />
+      {/* 2. SCROLLYTELLING "PHỐI ĐỒ" (520vh Sticky 4-Scene) */}
+      <StoryLookbook products={collectionItems} onQuickAdd={handleQuickAdd} />
 
       {/* 3. OUTLINED VELOCITY MARQUEE */}
       <section
-        aria-label="Điểm nhấn bộ sưu tập"
+        ref={marqueeRef}
+        aria-label="Thông điệp Mặc đẹp mỗi ngày"
         className="overflow-hidden border-y border-[#0A1A3C]/12 bg-[#FAFAF8] py-5 sm:py-7"
       >
         <div
-          ref={marqueeTrackRef}
-          className="marquee-track items-center gap-8"
+          ref={marqueeInnerRef}
+          className="flex w-max items-center will-change-transform"
         >
           {[0, 1].map((dup) => (
-            <div key={dup} className="flex shrink-0 items-center gap-8">
-              {MARQUEE_WORDS.map((word) => (
-                <div key={`${dup}-${word}`} className="flex items-center gap-8">
+            <div key={dup} className="flex shrink-0 items-center gap-8 pr-8">
+              {[0, 1, 2].map((rep) => (
+                <div key={`${dup}-${rep}`} className="flex items-center gap-8">
                   <span
-                    className="fs-stroke-text font-display uppercase tracking-[0.03em] whitespace-nowrap"
-                    style={{ fontSize: "clamp(2.2rem, 5.2vw, 4.4rem)" }}
+                    className="fs-stroke-text font-display uppercase tracking-[0.02em] whitespace-nowrap"
+                    style={{
+                      fontSize: "clamp(3.2rem, 13vw, 15vw)",
+                      lineHeight: 0.9,
+                      paddingTop: "0.08em",
+                    }}
                   >
-                    {word}
+                    MẶC ĐẸP
                   </span>
-                  <span className="text-xl text-[#FF5B1A]" aria-hidden="true">
+                  <span
+                    className="text-[clamp(1.6rem,4vw,3.5rem)] text-[#FF5B1A]"
+                    aria-hidden="true"
+                  >
+                    ●
+                  </span>
+                  <span
+                    className="fs-stroke-text font-display uppercase tracking-[0.02em] whitespace-nowrap"
+                    style={{
+                      fontSize: "clamp(3.2rem, 13vw, 15vw)",
+                      lineHeight: 0.9,
+                      paddingTop: "0.08em",
+                    }}
+                  >
+                    MỖI NGÀY
+                  </span>
+                  <span
+                    className="text-[clamp(1.6rem,4vw,3.5rem)] text-[#FF5B1A]"
+                    aria-hidden="true"
+                  >
                     ●
                   </span>
                 </div>
@@ -265,74 +493,81 @@ function HomePage() {
         </div>
       </section>
 
-      {/* 4. 3D INTERACTIVE RUNWAY CORRIDOR */}
+      {/* 4A. PINNED 360° 3D ARCH CYLINDER */}
+      <Carousel360Stage products={collectionItems} />
+
+      {/* 4B. INTERACTIVE THREE.JS .GLB RUNWAY */}
       <StudioRunway3D
         products={sanPhams}
-        onQuickAdd={(item) => setModalProduct(item)}
+        onQuickAdd={(item) => handleQuickAdd(item)}
       />
 
-      {/* 5. STAGGERED ARCH COLLECTION GRID (#shop) */}
+      {/* 5. STAGGERED COLLECTION GRID (#shop) */}
       <section
         id="shop"
-        className="relative z-10 mx-auto max-w-[1280px] px-5 py-20 sm:px-8 sm:py-28"
+        className="relative z-10 mx-auto max-w-[1320px] px-5 py-20 sm:px-8 sm:py-28"
       >
-        <div className="mb-12 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+        <div className="mb-14 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <h2
-            className="font-display uppercase leading-[0.9] text-[#0A1A3C]"
-            style={{ fontSize: "clamp(3.2rem, 10vw, 8.2rem)" }}
+            className="font-display uppercase leading-[0.88] text-[#0A1A3C]"
+            style={{
+              fontSize: "clamp(3.4rem, 13.5vw, 15vw)",
+              paddingTop: "0.08em",
+            }}
           >
-            BỘ SƯU{" "}
-            <span
-              style={{
-                color: "transparent",
-                WebkitTextStroke: "2px #FF5B1A",
-              }}
-            >
-              TẬP MỚI
-            </span>
+            BỘ SƯU TẬP
           </h2>
 
           <Link
             to="/san-pham"
             className="fs-tactile inline-flex w-fit items-center gap-2 rounded-pill border border-[#0A1A3C]/18 bg-white px-5 py-2.5 text-sm font-semibold text-[#0A1A3C] hover:border-[#FF5B1A] hover:bg-[#FF5B1A] hover:text-[#FAFAF8]"
           >
-            <span>Tất cả thiết kế</span>
+            <span>Tất cả sản phẩm</span>
             <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
 
         {dangTai && sanPhams.length === 0 ? (
-          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {[0, 1, 2, 3].map((slot) => (
               <div key={slot} className={slot % 2 === 1 ? "lg:mt-10" : ""}>
                 <div className="fs-arch fs-shimmer aspect-[3/4] w-full bg-[#ECEBE3]" />
-                <div className="mt-4 h-6 w-3/4 rounded-md bg-[#ECEBE3]" />
-                <div className="mt-2 h-4 w-1/3 rounded-md bg-[#ECEBE3]" />
+                <div className="mt-4 h-7 w-3/4 rounded-md bg-[#ECEBE3]" />
+                <div className="mt-2 h-4 w-full rounded-md bg-[#ECEBE3]" />
               </div>
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            ref={shopGridRef}
+            className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4"
+          >
             {collectionItems.map((item, idx) => {
               const imgUrl = layAnh2DChinh(item);
               const detailLink = item.isFallback
                 ? "/san-pham"
                 : `/san-pham/${item.slug}`;
+              const isAdded = Boolean(addedIds[item.id]);
 
               return (
                 <article
                   key={item.id || idx}
-                  className={`group flex flex-col ${idx % 2 === 1 ? "lg:mt-10" : ""}`}
+                  onPointerMove={handleCardPointerMove}
+                  onPointerLeave={handleCardPointerLeave}
+                  className={`fs-shop-card group flex flex-col ${
+                    idx % 2 === 1 ? "lg:mt-10" : ""
+                  }`}
                 >
                   <Link
                     to={detailLink}
-                    className="fs-arch relative block aspect-[3/4] w-full bg-[#EAE9E1] shadow-card transition-shadow duration-300 group-hover:shadow-elevated"
+                    className="fs-arch fs-arch-ring relative block aspect-[3/4] w-full bg-white transition-shadow duration-300 group-hover:shadow-[0_0_0_1px_rgba(10,26,60,0.12),0_0_0_9px_#fafaf8,0_0_0_11px_#ff5b1a,0_0_32px_rgba(255,91,26,0.28)]"
+                    style={{ "--arch-gap-bg": "#FAFAF8" }}
                   >
                     {imgUrl ? (
                       <img
                         src={imgUrl}
                         alt={item.ten}
-                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                        className="h-full w-full bg-white object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                         loading="lazy"
                       />
                     ) : (
@@ -354,40 +589,48 @@ function HomePage() {
                     )}
                   </Link>
 
-                  <div className="mt-4 flex flex-1 flex-col justify-between gap-3 px-1">
+                  <div className="mt-5 flex flex-1 flex-col justify-between gap-3 px-1">
                     <div>
-                      <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0A1A3C]/50">
-                        {item.tenDanhMuc || "FashionStore"}
-                      </p>
                       <Link to={detailLink}>
-                        <h3 className="font-display mt-1 uppercase leading-tight text-xl text-[#0A1A3C] transition-colors group-hover:text-[#FF5B1A]">
+                        <h3
+                          className="font-display uppercase leading-[1.04] text-[#0A1A3C] transition-colors group-hover:text-[#FF5B1A]"
+                          style={{ fontSize: "clamp(1.5rem, 2vw, 1.875rem)" }}
+                        >
                           {item.ten}
                         </h3>
                       </Link>
+                      <p className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-[#0A1A3C]/68">
+                        {item.moTaNgan ||
+                          "Thiết kế chuẩn phom đương đại, chất liệu thoáng nhẹ mặc đẹp mỗi ngày."}
+                      </p>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="mt-1 flex items-center justify-between gap-3">
                       <span className="font-mono text-base font-bold text-[#FF5B1A] tabular-nums">
                         {formatCompactPrice(item.giaThapNhat)}
                       </span>
 
-                      {item.isFallback ? (
-                        <Link
-                          to="/san-pham"
-                          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-[#0A1A3C] px-4 text-xs font-semibold text-[#FAFAF8] hover:bg-[#FF5B1A]"
-                        >
-                          <span>Khám phá</span>
-                        </Link>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setModalProduct(item)}
-                          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill bg-[#0A1A3C] px-4 text-xs font-semibold text-[#FAFAF8] hover:bg-[#FF5B1A]"
-                        >
-                          <ShoppingBag size={13} aria-hidden="true" />
-                          <span>Thêm vào giỏ</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAdd(item)}
+                        className={`fs-tactile inline-flex h-10 items-center gap-1.5 rounded-pill px-4.5 text-xs font-bold text-[#FAFAF8] ${
+                          isAdded
+                            ? "bg-[#FF5B1A]"
+                            : "bg-[#0A1A3C] hover:bg-[#FF5B1A]"
+                        }`}
+                      >
+                        {isAdded ? (
+                          <>
+                            <Check size={14} aria-hidden="true" />
+                            <span>Đã thêm</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingBag size={13} aria-hidden="true" />
+                            <span>Thêm vào giỏ</span>
+                          </>
+                        )}
+                      </button>
                     </div>
                   </div>
                 </article>
@@ -397,69 +640,103 @@ function HomePage() {
         )}
       </section>
 
-      {/* 6. OBSIDIAN DARK PROMO BANNER (#offer) */}
+      {/* 6. DARK MODE + GLASS OFFER BANNER (#offer) */}
       <section
         id="offer"
-        className="relative overflow-hidden bg-[#060F26] px-6 py-24 text-center text-[#FAFAF8] sm:py-32"
+        ref={offerSectionRef}
+        className="relative flex min-h-svh items-center justify-center overflow-hidden bg-[#060F26] px-5 pt-20 pb-14 text-center text-[#FAFAF8] sm:px-6"
       >
         <div
+          ref={blobOrangeRef}
           aria-hidden="true"
-          className="pointer-events-none absolute -top-[140px] -right-[120px] h-[520px] w-[520px] rounded-full bg-[#FF5B1A] opacity-25 blur-[130px]"
+          className="pointer-events-none absolute -top-[100px] -right-[80px] h-[480px] w-[480px] rounded-full bg-[#FF5B1A] opacity-30 blur-[90px]"
         />
         <div
+          ref={blobCobaltRef}
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-[140px] -left-[120px] h-[460px] w-[460px] rounded-full bg-[#2E54B8] opacity-30 blur-[130px]"
+          className="pointer-events-none absolute -bottom-[100px] -left-[80px] h-[460px] w-[460px] rounded-full bg-[#2E54B8] opacity-35 blur-[90px]"
         />
 
-        <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center">
+        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center">
           <div
             ref={offerNumRef}
-            className="font-display uppercase leading-[0.82] tracking-tight select-none"
+            className="fs-offer-glow font-display uppercase leading-[0.82] tracking-tight select-none"
             style={{
-              fontSize: "clamp(5.8rem, 20vw, 15.5rem)",
-              background: "linear-gradient(135deg, #FAFAF8 40%, #FF5B1A 100%)",
-              WebkitBackgroundClip: "text",
-              backgroundClip: "text",
-              color: "transparent",
+              fontSize: "clamp(5.4rem, min(26vw, 31svh), 22rem)",
+              paddingTop: "0.06em",
             }}
           >
             -30%
           </div>
 
-          <div className="fs-glass-dark relative z-10 -mt-3 max-w-xl rounded-[24px] p-7 sm:-mt-6 sm:p-9">
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#FF5B1A]">
-              ƯU ĐÃI MÙA HÈ · ĐẶT HÀNG TRỰC TUYẾN
+          <div className="fs-glass-dark relative z-10 -mt-5 w-full max-w-xl p-6 text-center sm:-mt-8 sm:p-8">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-[#FF5B1A]">
+              ƯU ĐÃI ĐƠN ĐẦU TIÊN · HIỆU LỰC 7 NGÀY
             </p>
-            <h2 className="font-display mt-2 text-2xl uppercase tracking-wide text-[#FAFAF8] sm:text-3xl">
-              Nâng tầm tủ đồ đương đại hôm nay
+            <h2
+              className="font-display mt-2.5 uppercase leading-tight text-[#FAFAF8]"
+              style={{ fontSize: "clamp(1.75rem, 3.6vw, 2.4rem)" }}
+            >
+              Nhận ngay ưu đãi 30% qua Email
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#FAFAF8]/75">
-              Ưu đãi đặc biệt dành riêng cho thành viên mới khi đặt trực tuyến. Giao nhanh toàn quốc và hỗ trợ đổi size trong 30 ngày.
+            <p className="mt-2.5 text-sm leading-relaxed text-[#FAFAF8]/78">
+              Đăng ký email để nhận mã giảm giá 30% cho đơn đầu tiên, mã có hiệu lực 7 ngày trên toàn bộ bộ sưu tập.
             </p>
-            <div className="mt-6">
-              <Link
-                to="/san-pham"
-                className="fs-pill-cta inline-flex items-center gap-2 rounded-pill bg-[#FF5B1A] px-7 py-3.5 text-sm font-semibold text-[#FAFAF8] hover:bg-[#E0480C]"
+
+            {/* Non-<form> inline email claim via click */}
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+              <label htmlFor="offer-email" className="sr-only">
+                Địa chỉ email nhận mã ưu đãi
+              </label>
+              <input
+                id="offer-email"
+                type="email"
+                value={offerEmail}
+                onChange={(e) => {
+                  setOfferEmail(e.target.value);
+                  if (offerError) setOfferError("");
+                }}
+                placeholder="Nhập email của bạn (ví dụ: ten@gmail.com)"
+                className="h-12 flex-1 rounded-pill border border-white/25 bg-[#060F26]/55 px-5 text-sm text-[#FAFAF8] placeholder:text-[#FAFAF8]/45 focus:border-[#FF5B1A] focus:outline-none"
+              />
+              <button
+                type="button"
+                data-magnetic="true"
+                onClick={handleClaimOffer}
+                className="fs-pill-cta inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-pill bg-[#FF5B1A] px-7 text-sm font-bold text-[#FAFAF8] hover:bg-[#E0480C]"
               >
-                <span>Mua sắm ngay</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+                <span>Nhận mã</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
             </div>
+
+            {offerError && (
+              <p className="mt-2.5 text-xs font-semibold text-[#FF8A5C]">
+                {offerError}
+              </p>
+            )}
+
+            {claimedCode && (
+              <div className="mt-4 inline-flex items-center gap-2 rounded-pill border border-[#FF5B1A]/60 bg-[#FF5B1A]/18 px-4 py-1.5 font-mono text-xs font-bold text-[#FAFAF8]">
+                <span>MÃ CỦA BẠN:</span>
+                <span className="text-[#FF5B1A]">{claimedCode}</span>
+                <span className="text-[#FAFAF8]/70">· CÒN HẠN 7 NGÀY</span>
+              </div>
+            )}
           </div>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            {[
-              "Miễn phí giao đơn từ 799K",
-              "Đổi trả miễn phí 30 ngày",
-              "Xác thực đơn hàng qua Email",
-            ].map((perk) => (
-              <span
-                key={perk}
-                className="rounded-pill border border-white/15 bg-white/8 px-4 py-2 text-xs font-medium text-[#FAFAF8]/85"
-              >
-                {perk}
-              </span>
-            ))}
+            {["Miễn phí ship", "Đổi trả 30 ngày", "Thanh toán COD"].map(
+              (perk) => (
+                <span
+                  key={perk}
+                  className="fs-glass-dark px-4 py-2 text-xs font-semibold text-[#FAFAF8]/90"
+                  style={{ borderRadius: 999 }}
+                >
+                  {perk}
+                </span>
+              ),
+            )}
           </div>
         </div>
       </section>
@@ -469,7 +746,15 @@ function HomePage() {
         onClose={() => setModalProduct(null)}
         sanPhamSlug={modalProduct?.slug}
         sanPhamData={modalProduct}
+        onSuccess={() => {
+          if (modalProduct?.id) {
+            setAddedIds((prev) => ({ ...prev, [modalProduct.id]: true }));
+          }
+          setToastMsg("Đã thêm sản phẩm vào giỏ hàng.");
+        }}
       />
+
+      <GlassToast message={toastMsg} onClose={() => setToastMsg("")} />
     </div>
   );
 }
