@@ -10,14 +10,12 @@ function Footer() {
   const { daDangNhap } = useAuth();
   const location = useLocation();
   const footerRef = useRef(null);
-  const ruleRef = useRef(null);
   const wordmarkRef = useRef(null);
   const metaRef = useRef(null);
 
   useEffect(() => {
     const wordmark = wordmarkRef.current;
     const footer = footerRef.current;
-    const rule = ruleRef.current;
     const meta = metaRef.current;
     if (!wordmark || !footer) return undefined;
 
@@ -27,7 +25,6 @@ function Footer() {
 
     if (rm) {
       wordmark.style.backgroundSize = "100% 100%";
-      if (rule) rule.style.transform = "scaleX(1)";
       return undefined;
     }
 
@@ -41,26 +38,17 @@ function Footer() {
         },
       });
 
-      if (rule) {
-        tl.fromTo(
-          rule,
-          { scaleX: 0 },
-          { scaleX: 1, ease: "none" },
-          0,
-        );
-      }
-
       tl.fromTo(
         wordmark,
-        { y: 46, scale: 0.95, opacity: 0.2, backgroundSize: "0% 100%" },
-        { y: 0, scale: 1, opacity: 1, backgroundSize: "100% 100%", ease: "none" },
+        { y: 36, opacity: 0.25, backgroundSize: "0% 100%" },
+        { y: 0, opacity: 1, backgroundSize: "100% 100%", ease: "none" },
         0,
       );
 
       if (meta) {
         tl.fromTo(
           meta,
-          { y: 24, opacity: 0 },
+          { y: 22, opacity: 0 },
           { y: 0, opacity: 1, ease: "none" },
           0.18,
         );
@@ -73,12 +61,8 @@ function Footer() {
   return (
     <footer
       ref={footerRef}
-      className="relative z-20 overflow-hidden bg-[#FAFAF8] px-[4vw] pt-[5vw] pb-[4vw] text-[#0A1A3C]"
+      className="relative z-20 overflow-hidden bg-[#FAFAF8] px-[4vw] pt-[6vw] pb-[4vw] text-[#0A1A3C]"
     >
-      <div
-        ref={ruleRef}
-        className="mx-auto mb-[4vw] h-[2px] w-full origin-center bg-gradient-to-r from-transparent via-[#FF5B1A] to-transparent will-change-transform"
-      />
 
       <div
         ref={wordmarkRef}
