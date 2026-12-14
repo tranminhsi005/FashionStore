@@ -11,12 +11,10 @@ function Footer() {
   const location = useLocation();
   const footerRef = useRef(null);
   const wordmarkRef = useRef(null);
-  const metaRef = useRef(null);
 
   useEffect(() => {
     const wordmark = wordmarkRef.current;
     const footer = footerRef.current;
-    const meta = metaRef.current;
     if (!wordmark || !footer) return undefined;
 
     const rm =
@@ -29,30 +27,20 @@ function Footer() {
     }
 
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: footer,
-          start: "top 95%",
-          end: "bottom bottom",
-          scrub: 0.35,
-        },
-      });
-
-      tl.fromTo(
+      gsap.fromTo(
         wordmark,
-        { y: 36, opacity: 0.25, backgroundSize: "0% 100%" },
-        { y: 0, opacity: 1, backgroundSize: "100% 100%", ease: "none" },
-        0,
+        { backgroundSize: "0% 100%" },
+        {
+          backgroundSize: "100% 100%",
+          ease: "none",
+          scrollTrigger: {
+            trigger: footer,
+            start: "top 85%",
+            end: "bottom bottom",
+            scrub: true,
+          },
+        },
       );
-
-      if (meta) {
-        tl.fromTo(
-          meta,
-          { y: 22, opacity: 0 },
-          { y: 0, opacity: 1, ease: "none" },
-          0.18,
-        );
-      }
     }, footerRef);
 
     return () => ctx.revert();
@@ -72,10 +60,7 @@ function Footer() {
         Fashion Store
       </div>
 
-      <div
-        ref={metaRef}
-        className="mt-5 flex flex-wrap items-center justify-between gap-4 text-sm opacity-80 will-change-transform"
-      >
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 text-sm opacity-80">
         <span>Hotline 1900 0000</span>
         <div className="flex flex-wrap items-center gap-5">
           <Link to="/san-pham" className="hover:text-[#FF5B1A]">

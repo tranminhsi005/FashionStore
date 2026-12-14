@@ -1,4 +1,4 @@
-﻿import {
+import {
   Suspense,
   useCallback,
   useEffect,
@@ -17,6 +17,7 @@ import {
   ImageOff,
   ShoppingBag,
   Sparkles,
+  Zap,
 } from "lucide-react";
 import { Tilt3DCard } from "../ui";
 import { layChiTietSanPham } from "../../services/productService";
@@ -72,7 +73,7 @@ export default function ProductCarousel3D({
   const [statusText, setStatusText] = useState("");
   const [resolved3DUrls, setResolved3DUrls] = useState({});
   const [force2DIds, setForce2DIds] = useState({});
-  const [modalSlug, setModalSlug] = useState("");
+  const [modalConfig, setModalConfig] = useState(null); // { slug, mode: "cart" | "buy" }
   const [addedIds, setAddedIds] = useState({});
 
   const safeIndex =
@@ -551,29 +552,42 @@ export default function ProductCarousel3D({
                   </div>
 
                   <div className="mt-6 flex flex-col gap-2.5">
-                    <button
-                      type="button"
-                      disabled={!sp.conHang}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setModalSlug(sp.slug);
-                      }}
-                      className="fs-tactile inline-flex h-11.5 w-full items-center justify-center gap-2 rounded-pill bg-[#FF5B1A] px-5 text-xs font-bold text-white shadow-glow-flame hover:bg-[#E0480C] disabled:cursor-not-allowed disabled:opacity-45"
-                    >
-                      {addedIds[sp.id] ? (
-                        <>
-                          <Check size={15} className="text-white" aria-hidden="true" />
-                          <span>Đã thêm vào giỏ</span>
-                        </>
-                      ) : (
-                        <>
-                          <ShoppingBag size={15} aria-hidden="true" />
-                          <span>
-                            {sp.conHang ? "Thêm nhanh vào giỏ" : "Tạm hết hàng"}
-                          </span>
-                        </>
-                      )}
-                    </button>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        disabled={!sp.conHang}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setModalConfig({ slug: sp.slug, mode: "cart" });
+                        }}
+                        className="fs-tactile inline-flex h-11.5 w-full items-center justify-center gap-1.5 rounded-pill border border-[#0A1A3C] bg-[#0A1A3C] px-3 text-xs font-bold text-white shadow-subtle hover:bg-[#060F26] disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        {addedIds[sp.id] ? (
+                          <>
+                            <Check size={15} className="text-white" aria-hidden="true" />
+                            <span>Đã thêm</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingBag size={15} aria-hidden="true" />
+                            <span>{sp.conHang ? "Thêm vào giỏ" : "Hết hàng"}</span>
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={!sp.conHang}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setModalConfig({ slug: sp.slug, mode: "buy" });
+                        }}
+                        className="fs-tactile inline-flex h-11.5 w-full items-center justify-center gap-1.5 rounded-pill bg-[#FF5B1A] px-3 text-xs font-bold text-white shadow-glow-flame hover:bg-[#E0480C] disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        <Zap size={15} aria-hidden="true" />
+                        <span>Mua ngay</span>
+                      </button>
+                    </div>
 
                     <Link
                       to={`/san-pham/${sp.slug}`}
@@ -654,15 +668,18 @@ export default function ProductCarousel3D({
         </nav>
       )}
 
-      {modalSlug && (
+      {modalConfig?.slug && (
         <Suspense fallback={null}>
           <AddToCartModal
-            isOpen={Boolean(modalSlug)}
-            onClose={() => setModalSlug("")}
-            sanPhamSlug={modalSlug}
+            isOpen={Boolean(modalConfig?.slug)}
+            onClose={() => setModalConfig(null)}
+            sanPhamSlug={modalConfig.slug}
+            mode={modalConfig.mode || "cart"}
             onSuccess={() => {
-              const target = sanPhams.find((x) => x.slug === modalSlug);
-              if (target) danhDauDaThem(target.id);
+              if (modalConfig.mode === "cart") {
+                const target = sanPhams.find((x) => x.slug === modalConfig.slug);
+                if (target) danhDauDaThem(target.id);
+              }
             }}
           />
         </Suspense>

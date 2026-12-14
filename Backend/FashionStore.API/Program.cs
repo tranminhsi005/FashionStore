@@ -188,6 +188,7 @@ builder.Services.AddScoped<IDonHangService, DonHangService>();
 builder.Services.AddScoped<IQuanTriDonHangService, QuanTriDonHangService>();
 builder.Services.AddScoped<IHuyDonHangService, HuyDonHangService>();
 builder.Services.AddScoped<IThanhToanService, ThanhToanService>();
+builder.Services.AddScoped<IBaoCaoAdminService, BaoCaoAdminService>();
 
 // 8. CORS
 

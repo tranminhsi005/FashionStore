@@ -258,6 +258,24 @@
     0 28px 66px -18px rgba(6, 15, 38, 0.58);
 }
 
+.fs-shop-arch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 91, 26, 0.25),
+    transparent 55%
+  );
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.fs-shop-arch:hover::after {
+  opacity: 1;
+}
+
 .fs-pill-cta {
   transition:
     transform 250ms var(--ease-out),

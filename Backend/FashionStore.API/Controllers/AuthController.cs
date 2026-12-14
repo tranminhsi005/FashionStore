@@ -49,7 +49,7 @@ namespace FashionStore.API.Controllers
                 return Ok(new
                 {
                     success = true,
-                    message = "Mã OTP xác thực đã được gửi tới Gmail của bạn."
+                    message = "Mã OTP xác thực đã được gửi tới email của bạn."
                 });
             }
             catch (AuthServiceException ex)

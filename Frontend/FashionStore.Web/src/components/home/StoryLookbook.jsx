@@ -46,7 +46,11 @@ const STORY_CHAPTERS = [
   },
 ];
 
-export default function StoryLookbook({ products = [], onQuickAdd }) {
+export default function StoryLookbook({
+  products = [],
+  onQuickAdd,
+  onQuickBuy,
+}) {
   const sectionRef = useRef(null);
   const frameRef = useRef(null);
   const innerRef = useRef(null);
@@ -372,22 +376,40 @@ export default function StoryLookbook({ products = [], onQuickAdd }) {
           <p className="mt-1.5 mb-3.5 line-clamp-2 text-sm opacity-85">
             {current.displaySubtitle}
           </p>
-          <div className="flex items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <strong className="text-[17px] tabular-nums">
               {current.price !== null
                 ? dinhDangTienVietNam(current.price)
                 : "Liên hệ"}
             </strong>
-            {onQuickAdd && (
-              <button
-                type="button"
-                data-magnetic="true"
-                onClick={(e) => onQuickAdd(current.product || current, e.currentTarget)}
-                className="rounded-pill bg-[#FF5B1A] px-4.5 py-2.5 text-sm font-bold text-white transition-transform hover:-translate-y-0.5"
-              >
-                Thêm vào giỏ
-              </button>
-            )}
+            <div className="flex items-center gap-1.5">
+              {onQuickAdd && (
+                <button
+                  type="button"
+                  data-magnetic="true"
+                  onClick={(e) =>
+                    onQuickAdd(current.product || current, e.currentTarget)
+                  }
+                  className={`rounded-pill px-3.5 py-2 text-xs font-bold transition-colors ${
+                    current.isDark
+                      ? "border border-white/30 bg-white/12 text-white hover:bg-white/22"
+                      : "bg-[#0A1A3C] text-white hover:bg-[#060F26]"
+                  }`}
+                >
+                  Thêm giỏ
+                </button>
+              )}
+              {onQuickBuy && (
+                <button
+                  type="button"
+                  data-magnetic="true"
+                  onClick={() => onQuickBuy(current.product || current)}
+                  className="rounded-pill bg-[#FF5B1A] px-3.5 py-2 text-xs font-bold text-white transition-transform hover:-translate-y-0.5 hover:bg-[#E0480C]"
+                >
+                  Mua ngay
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

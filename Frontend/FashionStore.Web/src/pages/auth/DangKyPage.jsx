@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -26,6 +26,10 @@ function matKhauHopLe(matKhau) {
     /[a-z]/.test(matKhau) &&
     /[0-9]/.test(matKhau)
   );
+}
+
+function emailHopLe(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }
 
 export default function DangKyPage() {
@@ -62,8 +66,8 @@ export default function DangKyPage() {
       return "Họ tên phải có ít nhất 2 ký tự.";
     }
 
-    if (!emailChuan.endsWith("@gmail.com")) {
-      return "Vui lòng dùng địa chỉ Gmail (@gmail.com) để nhận mã OTP xác thực.";
+    if (!emailHopLe(emailChuan)) {
+      return "Vui lòng nhập địa chỉ email hợp lệ (vd: tenban@gmail.com, sinhvien@tgu.edu.vn...).";
     }
 
     if (!matKhauHopLe(matKhau)) {
@@ -118,7 +122,7 @@ export default function DangKyPage() {
       const res = await guiOtpDangKy(email.trim().toLowerCase());
       setDemNguocGiay(60);
       setThongBao(
-        res?.message || "Đã gửi lại mã OTP mới tới Gmail của bạn.",
+        res?.message || "Đã gửi lại mã OTP mới tới email của bạn.",
       );
     } catch (error) {
       setLoi(layThongBaoLoi(error));
@@ -133,7 +137,7 @@ export default function DangKyPage() {
 
     const otpChuan = maOtp.trim();
     if (!/^\d{6}$/.test(otpChuan)) {
-      setLoi("Vui lòng nhập đủ 6 chữ số OTP được gửi tới Gmail.");
+      setLoi("Vui lòng nhập đủ 6 chữ số OTP được gửi tới email của bạn.");
       return;
     }
 
@@ -152,7 +156,7 @@ export default function DangKyPage() {
         replace: true,
         state: {
           message:
-            "Xác thực Gmail và đăng ký tài khoản thành công. Hãy đăng nhập để tiếp tục.",
+            "Xác thực email và đăng ký tài khoản thành công. Hãy đăng nhập để tiếp tục.",
         },
       });
     } catch (error) {
@@ -185,7 +189,7 @@ export default function DangKyPage() {
                 <div className="mt-10">
                   <span className="inline-flex items-center gap-1.5 rounded-pill bg-[#FF5B1A] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
                     <Box size={12} aria-hidden="true" />
-                    <span>GMAIL VERIFIED PASS</span>
+                    <span>EMAIL VERIFIED PASS</span>
                   </span>
                   <h2 className="mt-5 font-display text-4xl font-bold leading-[1.08] tracking-tight text-white">
                     Gia nhập cộng đồng
@@ -193,7 +197,7 @@ export default function DangKyPage() {
                     <span className="text-[#FF5B1A]">FashionStore.</span>
                   </h2>
                   <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/75">
-                    Xác thực Gmail qua mã OTP giúp bảo vệ tài khoản và đảm bảo
+                    Xác thực email qua mã OTP giúp bảo vệ tài khoản và đảm bảo
                     bạn luôn nhận được thông báo đơn hàng theo thời gian thực.
                   </p>
                 </div>
@@ -244,16 +248,16 @@ export default function DangKyPage() {
                 {buoc === "form" ? "BƯỚC 1 / 2 · THÔNG TIN" : "BƯỚC 2 / 2 · XÁC THỰC OTP"}
               </p>
               <span className="rounded-pill bg-[#0A1A3C]/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0A1A3C]">
-                Gmail OTP
+                Email OTP
               </span>
             </div>
 
             <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-ink-strong sm:text-4xl">
-              {buoc === "form" ? "Tạo tài khoản" : "Nhập mã OTP Gmail"}
+              {buoc === "form" ? "Tạo tài khoản" : "Nhập mã OTP Email"}
             </h1>
             <p className="mt-1.5 text-sm text-muted">
               {buoc === "form"
-                ? "Điền thông tin và dùng Gmail thật để nhận mã OTP kích hoạt tài khoản."
+                ? "Điền thông tin và dùng email thật (Gmail, tgu.edu.vn, công việc...) để nhận mã OTP kích hoạt."
                 : `Chúng tôi đã gửi mã xác thực gồm 6 chữ số đến ${email}.`}
             </p>
           </div>
@@ -294,12 +298,12 @@ export default function DangKyPage() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Input
                   id="email"
-                  label="Địa chỉ Gmail"
+                  label="Địa chỉ Email"
                   type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="tenban@gmail.com"
-                  hint="Bắt buộc @gmail.com để nhận mã OTP"
+                  placeholder="tenban@gmail.com hoặc sinhvien@tgu.edu.vn"
+                  hint="Hỗ trợ Gmail, @tgu.edu.vn và mọi email hợp lệ để nhận OTP"
                   autoComplete="email"
                   required
                 />
@@ -378,7 +382,7 @@ export default function DangKyPage() {
                   <span>
                     {dangGui
                       ? "Đang gửi mã OTP..."
-                      : "Gửi mã OTP xác thực Gmail"}
+                      : "Gửi mã OTP xác thực Email"}
                   </span>
                   {!dangGui && <ArrowRight size={16} aria-hidden="true" />}
                 </Button>
@@ -388,7 +392,7 @@ export default function DangKyPage() {
             <form onSubmit={xuLyXacNhanVaDangKy} className="mt-5 space-y-5">
               <div className="rounded-xl border border-[#0A1A3C]/15 bg-[#FAFAF8] p-4 text-xs text-ink-secondary">
                 <p className="font-semibold text-ink">
-                  Gmail nhận mã: <span className="font-mono text-[#FF5B1A]">{email}</span>
+                  Email nhận mã: <span className="font-mono text-[#FF5B1A]">{email}</span>
                 </p>
                 <p className="mt-1 text-muted">
                   Mã OTP gồm 6 chữ số có hiệu lực trong 5 phút. Kiểm tra cả thư mục Spam / Quảng cáo nếu chưa thấy trong Hộp thư đến.

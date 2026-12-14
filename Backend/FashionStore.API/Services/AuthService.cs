@@ -60,11 +60,11 @@ namespace FashionStore.API.Services
         {
             string email = dto.Email.Trim().ToLowerInvariant();
 
-            if (!email.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase))
+            if (!KiemTraEmailHopLe(email))
             {
                 throw new AuthServiceException(
                     400,
-                    "Vui lòng sử dụng địa chỉ Gmail (@gmail.com) để đăng ký tài khoản."
+                    "Địa chỉ email không hợp lệ. Vui lòng kiểm tra lại."
                 );
             }
 
@@ -114,11 +114,11 @@ namespace FashionStore.API.Services
         {
             string email = dto.Email.Trim().ToLowerInvariant();
 
-            if (!email.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase))
+            if (!KiemTraEmailHopLe(email))
             {
                 throw new AuthServiceException(
                     400,
-                    "Vui lòng sử dụng địa chỉ Gmail (@gmail.com) để đăng ký tài khoản."
+                    "Địa chỉ email không hợp lệ. Vui lòng kiểm tra lại."
                 );
             }
 
@@ -932,6 +932,37 @@ namespace FashionStore.API.Services
 
                 RefreshTokenHetHanLuc = refreshHetHan
             };
+        }
+        private static bool KiemTraEmailHopLe(string email)
+        {
+            if (string.IsNullOrWhiteSpace(email) || email.Any(char.IsWhiteSpace))
+            {
+                return false;
+            }
+
+            if (!System.Net.Mail.MailAddress.TryCreate(email, out var address) ||
+                !address.Address.Equals(email, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            int atIndex = email.IndexOf('@');
+            if (atIndex <= 0 || atIndex != email.LastIndexOf('@'))
+            {
+                return false;
+            }
+
+            string domain = email[(atIndex + 1)..];
+            int dotIndex = domain.IndexOf('.');
+            if (dotIndex <= 0 || dotIndex == domain.Length - 1 || domain.Contains("..", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            string[] labels = domain.Split('.');
+            return labels.Length >= 2 &&
+                   labels.All(l => !string.IsNullOrEmpty(l)) &&
+                   labels[^1].Length >= 2;
         }
     }
 }

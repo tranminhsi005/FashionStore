@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Box, Check, ImageOff, ShoppingBag } from "lucide-react";
+import { ArrowUpRight, Box, Check, ImageOff, ShoppingBag, Zap } from "lucide-react";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { Tilt3DCard } from "../ui";
 import { lazyWithRetry } from "../../utils/lazyWithRetry";
@@ -8,7 +8,7 @@ import { lazyWithRetry } from "../../utils/lazyWithRetry";
 const AddToCartModal = lazyWithRetry(() => import("./AddToCartModal"));
 
 export default function ProductCard({ sanPham, loadMode = "deferred" }) {
-  const [moModalThemGio, setMoModalThemGio] = useState(false);
+  const [cheDoModal, setCheDoModal] = useState(null); // null | "cart" | "buy"
   const [daThemNhanh, setDaThemNhanh] = useState(false);
   const [choPhepTaiAnh, setChoPhepTaiAnh] = useState(
     () =>
@@ -183,37 +183,52 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
               </span>
             </div>
 
-            <button
-              type="button"
-              disabled={!sanPham.conHang}
-              onClick={() => setMoModalThemGio(true)}
-              className="fs-tactile mt-3 inline-flex h-9.5 w-full items-center justify-center gap-1.5 rounded-pill border border-[#0A1A3C] bg-[#0A1A3C] px-3 text-xs font-bold text-[#FAFAF8] shadow-subtle hover:border-[#FF5B1A] hover:bg-[#FF5B1A] disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-muted disabled:text-muted disabled:opacity-55"
-            >
-              {daThemNhanh ? (
-                <>
-                  <Check size={14} className="text-white" aria-hidden="true" />
-                  <span>Đã thêm vào giỏ</span>
-                </>
-              ) : (
-                <>
-                  <ShoppingBag size={14} aria-hidden="true" />
-                  <span>
-                    {sanPham.conHang ? "Thêm vào giỏ" : "Tạm hết hàng"}
-                  </span>
-                </>
-              )}
-            </button>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={!sanPham.conHang}
+                onClick={() => setCheDoModal("cart")}
+                className="fs-tactile inline-flex h-9.5 w-full items-center justify-center gap-1 rounded-pill border border-[#0A1A3C] bg-[#0A1A3C] px-2.5 text-[11px] font-bold text-[#FAFAF8] shadow-subtle hover:border-[#060F26] hover:bg-[#060F26] disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-muted disabled:text-muted disabled:opacity-55"
+              >
+                {daThemNhanh ? (
+                  <>
+                    <Check size={13} className="text-white" aria-hidden="true" />
+                    <span>Đã thêm</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag size={13} aria-hidden="true" />
+                    <span>
+                      {sanPham.conHang ? "Thêm giỏ" : "Hết hàng"}
+                    </span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={!sanPham.conHang}
+                onClick={() => setCheDoModal("buy")}
+                className="fs-tactile inline-flex h-9.5 w-full items-center justify-center gap-1 rounded-pill border border-[#FF5B1A] bg-[#FF5B1A] px-2.5 text-[11px] font-bold text-white shadow-subtle hover:border-[#E0480C] hover:bg-[#E0480C] disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-muted disabled:text-muted disabled:opacity-55"
+              >
+                <Zap size={13} aria-hidden="true" />
+                <span>Mua ngay</span>
+              </button>
+            </div>
           </div>
         </article>
       </Tilt3DCard>
 
-      {moModalThemGio && (
+      {Boolean(cheDoModal) && (
         <Suspense fallback={null}>
           <AddToCartModal
-            isOpen={moModalThemGio}
-            onClose={() => setMoModalThemGio(false)}
+            isOpen={Boolean(cheDoModal)}
+            onClose={() => setCheDoModal(null)}
             sanPhamSlug={sanPham.slug}
-            onSuccess={xuLyThanhCong}
+            mode={cheDoModal || "cart"}
+            onSuccess={() => {
+              if (cheDoModal === "cart") xuLyThanhCong();
+            }}
           />
         </Suspense>
       )}

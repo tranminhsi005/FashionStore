@@ -39,16 +39,16 @@ namespace FashionStore.API.Services
             int soPhutHetHan,
             CancellationToken cancellationToken)
         {
-            string tieuDe = $"[FashionStore] Mã OTP xác thực Gmail đăng ký: {maOtp}";
+            string tieuDe = $"[FashionStore] Mã OTP xác thực email đăng ký: {maOtp}";
             string noiDung = TaoKhungHtml(
-                nhanDe: "XÁC THỰC GMAIL ĐĂNG KÝ",
+                nhanDe: "XÁC THỰC EMAIL ĐĂNG KÝ",
                 tieuDeChinh: "Chào mừng bạn đến với FashionStore",
                 noiDungHtml: $@"
 <p style=""margin:0 0 14px;color:#0A0A0A;font-size:15px;line-height:1.6;"">
-  Bạn đang thực hiện đăng ký tài khoản tại <strong>FashionStore</strong> bằng địa chỉ Gmail <strong>{Encode(emailNhan)}</strong>.
+  Bạn đang thực hiện đăng ký tài khoản tại <strong>FashionStore</strong> bằng địa chỉ email <strong>{Encode(emailNhan)}</strong>.
 </p>
 <p style=""margin:0 0 18px;color:#0A0A0A;font-size:15px;line-height:1.6;"">
-  Vui lòng nhập mã OTP gồm 6 chữ số dưới đây để xác thực Gmail này là có thật và hoàn tất tạo tài khoản:
+  Vui lòng nhập mã OTP gồm 6 chữ số dưới đây để xác thực địa chỉ email này là có thật và hoàn tất tạo tài khoản:
 </p>
 {TaoKhoiOtpHtml(maOtp, soPhutHetHan)}
 <p style=""margin:18px 0 0;color:#475569;font-size:13px;line-height:1.6;"">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import StoryLookbook from "../../components/home/StoryLookbook";
@@ -46,6 +46,7 @@ function SplitTextChars({ text, className = "" }) {
 }
 
 function HomePage() {
+  const navigate = useNavigate();
   const pageRef = useRef(null);
   const heroRef = useRef(null);
   const heroTitleRef = useRef(null);
@@ -54,14 +55,14 @@ function HomePage() {
   const marqueeRef = useRef(null);
   const marqueeInnerRef = useRef(null);
 
-  const shopHeaderRef = useRef(null);
+  const shopHeadingRef = useRef(null);
   const shopGridRef = useRef(null);
 
   const [sanPhams, setSanPhams] = useState([]);
   const [sanPhams3D, setSanPhams3D] = useState([]);
   const [dangTai, setDangTai] = useState(true);
   const [dangTai3D, setDangTai3D] = useState(true);
-  const [modalProduct, setModalProduct] = useState(null);
+  const [modalState, setModalState] = useState(null); // { product, mode: "cart" | "buy" }
   const [toastMsg, setToastMsg] = useState("");
   const [addedIds, setAddedIds] = useState(() => ({}));
 
@@ -277,7 +278,7 @@ function HomePage() {
     };
   }, []);
 
-  // Shop collection header & staggered cards: smooth First -> Mid -> Last scrubbed motion
+  // Shop heading split-char 3D flip + staggered arch cards matching Fashion Store (2).html
   useEffect(() => {
     if (dangTai) return undefined;
     const rm =
@@ -286,72 +287,44 @@ function HomePage() {
     if (rm) return undefined;
 
     const ctx = gsap.context(() => {
-      if (shopHeaderRef.current) {
-        const headerTl = gsap.timeline({
-          scrollTrigger: {
-            trigger: shopHeaderRef.current,
-            start: "top 94%",
-            end: "bottom 2%",
-            scrub: 0.35,
-          },
-        });
-
-        headerTl
-          .fromTo(
-            shopHeaderRef.current,
-            { y: 48, opacity: 0.15 },
-            { y: 0, opacity: 1, duration: 0.25, ease: "power2.out" },
-          )
-          .to(shopHeaderRef.current, { y: 0, opacity: 1, duration: 0.5 })
-          .to(shopHeaderRef.current, {
-            y: -24,
-            opacity: 0.3,
-            duration: 0.25,
-            ease: "power2.in",
+      if (shopHeadingRef.current) {
+        const sc = shopHeadingRef.current.querySelectorAll(".ch");
+        if (sc.length > 0) {
+          gsap.from(sc, {
+            yPercent: 110,
+            rotationX: -80,
+            opacity: 0,
+            transformOrigin: "50% 100%",
+            transformPerspective: 800,
+            stagger: 0.05,
+            duration: 1.1,
+            ease: "expo.out",
+            scrollTrigger: {
+              trigger: shopHeadingRef.current,
+              start: "top 88%",
+            },
           });
+        }
       }
 
       if (shopGridRef.current) {
         const cards = shopGridRef.current.querySelectorAll(".fs-shop-card");
-        cards.forEach((card, idx) => {
-          const delayShift = idx * 0.025;
-          const cardTl = gsap.timeline({
+        if (cards.length > 0) {
+          gsap.from(cards, {
+            y: 90,
+            rotationX: 40,
+            opacity: 0,
+            transformPerspective: 900,
+            transformOrigin: "50% 100%",
+            stagger: 0.12,
+            duration: 1.1,
+            ease: "expo.out",
             scrollTrigger: {
               trigger: shopGridRef.current,
-              start: "top 95%",
-              end: "bottom -25%",
-              scrub: 0.35,
+              start: "top 82%",
             },
           });
-
-          cardTl
-            .fromTo(
-              card,
-              { y: 64, scale: 0.95, opacity: 0 },
-              {
-                y: 0,
-                scale: 1,
-                opacity: 1,
-                duration: 0.18,
-                ease: "power2.out",
-              },
-              delayShift,
-            )
-            .to(card, {
-              y: 0,
-              scale: 1,
-              opacity: 1,
-              duration: 0.62 - delayShift,
-              ease: "none",
-            })
-            .to(card, {
-              y: -30,
-              scale: 0.97,
-              opacity: 0.35,
-              duration: 0.2,
-              ease: "power2.in",
-            });
-        });
+        }
       }
     }, pageRef);
 
@@ -368,6 +341,8 @@ function HomePage() {
     const r = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
+    e.currentTarget.style.setProperty("--gx", `${x * 100}%`);
+    e.currentTarget.style.setProperty("--gy", `${y * 100}%`);
     gsap.to(e.currentTarget, {
       rotationY: (x - 0.5) * maxDeg,
       rotationX: (0.5 - y) * maxDeg,
@@ -397,7 +372,16 @@ function HomePage() {
       setToastMsg(`Đã thêm ${item.ten} vào giỏ`);
       return;
     }
-    setModalProduct(item);
+    setModalState({ product: item, mode: "cart" });
+  }
+
+  function handleQuickBuy(item) {
+    if (!item) return;
+    if (item.isFallback || !item.slug) {
+      navigate("/san-pham");
+      return;
+    }
+    setModalState({ product: item, mode: "buy" });
   }
 
   return (
@@ -467,7 +451,11 @@ function HomePage() {
       </header>
 
       {/* 2. SCROLLYTELLING "PHỐI ĐỒ" */}
-      <StoryLookbook products={sanPhams} onQuickAdd={handleQuickAdd} />
+      <StoryLookbook
+        products={sanPhams}
+        onQuickAdd={handleQuickAdd}
+        onQuickBuy={handleQuickBuy}
+      />
 
       {/* 3. OUTLINED VELOCITY MARQUEE */}
       <div
@@ -497,6 +485,7 @@ function HomePage() {
         products={sanPhams3D}
         isLoadingProducts={dangTai3D}
         onQuickAdd={handleQuickAdd}
+        onQuickBuy={handleQuickBuy}
       />
 
       {/* 5. BỘ SƯU TẬP (#shop) */}
@@ -504,11 +493,9 @@ function HomePage() {
         id="shop"
         className="bg-[#FAFAF8] px-[4vw] pt-[5vw] pb-[9vw] text-[#0A1A3C]"
       >
-        <div
-          ref={shopHeaderRef}
-          className="mb-[5vw] flex flex-wrap items-end justify-between gap-5 will-change-transform"
-        >
+        <div className="mb-[5vw] flex flex-wrap items-end justify-between gap-5">
           <h2
+            ref={shopHeadingRef}
             className="font-display mb-[3vw] uppercase leading-[0.9] text-[#0A1A3C]"
             style={{
               fontSize: "clamp(3.6rem, 17vw, 17vw)",
@@ -575,7 +562,7 @@ function HomePage() {
                     to={detailLink}
                     onPointerMove={(e) => handleTiltMove(e, 22)}
                     onPointerLeave={handleTiltLeave}
-                    className="fs-arch relative block aspect-[3/4] bg-white shadow-[0_0_0_1px_rgba(10,26,60,0.1)]"
+                    className="fs-arch fs-shop-arch relative block aspect-[3/4] bg-white shadow-[0_0_0_1px_rgba(10,26,60,0.1)]"
                   >
                     {imgUrl ? (
                       <img
@@ -607,22 +594,32 @@ function HomePage() {
                       "Thiết kế chuẩn phom đương đại, chất liệu thoáng nhẹ mặc đẹp mỗi ngày."}
                   </p>
 
-                  <div className="mt-3.5 flex items-center justify-between gap-2">
-                    <strong className="text-base font-bold text-[#0A1A3C] tabular-nums">
+                  <div className="mt-3.5 space-y-2.5">
+                    <strong className="block text-base font-bold text-[#0A1A3C] tabular-nums">
                       {formatCompactPrice(item.giaThapNhat)}
                     </strong>
-                    <button
-                      type="button"
-                      data-magnetic="true"
-                      onClick={(e) => handleQuickAdd(item, e.currentTarget)}
-                      className={`rounded-pill px-4 py-2 text-xs font-bold text-white transition-colors ${
-                        isAdded
-                          ? "bg-[#FF5B1A]"
-                          : "bg-[#0A1A3C] hover:bg-[#FF5B1A]"
-                      }`}
-                    >
-                      {isAdded ? "Đã thêm" : "Thêm vào giỏ"}
-                    </button>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        data-magnetic="true"
+                        onClick={(e) => handleQuickAdd(item, e.currentTarget)}
+                        className={`rounded-pill px-3 py-2 text-xs font-bold text-white transition-colors ${
+                          isAdded
+                            ? "bg-[#FF5B1A]"
+                            : "bg-[#0A1A3C] hover:bg-[#060F26]"
+                        }`}
+                      >
+                        {isAdded ? "Đã thêm" : "Thêm giỏ"}
+                      </button>
+                      <button
+                        type="button"
+                        data-magnetic="true"
+                        onClick={() => handleQuickBuy(item)}
+                        className="rounded-pill bg-[#FF5B1A] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#E0480C]"
+                      >
+                        Mua ngay
+                      </button>
+                    </div>
                   </div>
                 </article>
               );
@@ -632,17 +629,23 @@ function HomePage() {
       </section>
 
       <AddToCartModal
-        isOpen={Boolean(modalProduct)}
-        onClose={() => setModalProduct(null)}
-        sanPhamSlug={modalProduct?.slug}
-        sanPhamData={modalProduct}
+        isOpen={Boolean(modalState?.product)}
+        onClose={() => setModalState(null)}
+        sanPhamSlug={modalState?.product?.slug}
+        sanPhamData={modalState?.product || null}
+        mode={modalState?.mode || "cart"}
         onSuccess={() => {
-          if (modalProduct?.id) {
-            setAddedIds((prev) => ({ ...prev, [modalProduct.id]: true }));
+          if (modalState?.mode === "cart") {
+            if (modalState?.product?.id) {
+              setAddedIds((prev) => ({
+                ...prev,
+                [modalState.product.id]: true,
+              }));
+            }
+            setToastMsg(
+              `Đã thêm ${modalState?.product?.ten || "sản phẩm"} vào giỏ`,
+            );
           }
-          setToastMsg(
-            `Đã thêm ${modalProduct?.ten || "sản phẩm"} vào giỏ`,
-          );
         }}
       />
 

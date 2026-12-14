@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ImageOff, Minus, Plus, ShoppingBag } from "lucide-react";
+import { ImageOff, Minus, Plus, ShoppingBag, Zap } from "lucide-react";
 import Modal from "../common/Modal";
 import Button from "../common/Button";
 import Loading from "../common/Loading";
@@ -14,6 +14,8 @@ import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layThongBaoLoi } from "../../utils/apiError";
 import { layAnh2DChinh } from "../../utils/mediaType";
 import { triggerFlyToCart } from "../../utils/flyToCart";
+
+const STORAGE_SELECTED_KEY = "fashionstore_selected_cart_ids";
 
 function tinhBienTheMacDinh(sanPham, preferKichCoId, preferMauSacId) {
   const bienThes = sanPham?.bienThes || [];
@@ -51,6 +53,7 @@ function AddToCartModalBody({
   initialKichCoId,
   initialMauSacId,
   initialSoLuong,
+  mode = "cart",
   onClose,
   onSuccess,
 }) {
@@ -238,13 +241,19 @@ function AddToCartModalBody({
       return;
     }
 
-    if (!bienTheDangChon || !bienTheDangChon.conHang || soLuongConCoTheThem <= 0) {
+    const laCheDoMuaNgay = mode === "buy";
+
+    if (
+      !bienTheDangChon ||
+      !bienTheDangChon.conHang ||
+      (soLuongConCoTheThem <= 0 && !(laCheDoMuaNgay && soLuongDaTrongGio > 0))
+    ) {
       return;
     }
 
     const soLuongGui = Math.min(
       Math.max(1, Number(soLuongHienThi || 1)),
-      soLuongConCoTheThem,
+      Math.max(1, soLuongConCoTheThem),
     );
 
     setDangThem(true);
@@ -253,6 +262,47 @@ function AddToCartModalBody({
 
     try {
       const sourceRect = thumbRef.current?.getBoundingClientRect() || null;
+
+      if (laCheDoMuaNgay) {
+        let gioHangSau = gioHang;
+        if (soLuongConCoTheThem > 0) {
+          gioHangSau = await themVaoGioHang(bienTheDangChon.id, soLuongGui);
+          capNhatGioHang(gioHangSau);
+          triggerFlyToCart({
+            imageUrl: anhChinh,
+            sourceRect,
+            label: sanPham?.ten,
+          });
+        }
+
+        const mucChon = gioHangSau?.items?.find(
+          (item) => item.bienTheSanPhamId === bienTheDangChon.id,
+        );
+
+        try {
+          sessionStorage.removeItem("fashionstore_checkout_key");
+          if (mucChon?.id) {
+            sessionStorage.setItem(
+              STORAGE_SELECTED_KEY,
+              JSON.stringify([mucChon.id]),
+            );
+          } else {
+            sessionStorage.removeItem(STORAGE_SELECTED_KEY);
+          }
+        } catch {
+          // Ignore storage quota errors
+        }
+
+        onSuccess?.(gioHangSau);
+        onClose();
+        navigate("/thanh-toan", {
+          state: mucChon?.id
+            ? { selectedCartItemIds: [mucChon.id] }
+            : undefined,
+        });
+        return;
+      }
+
       const gioHangMoi = await themVaoGioHang(bienTheDangChon.id, soLuongGui);
       capNhatGioHang(gioHangMoi);
       triggerFlyToCart({
@@ -294,11 +344,13 @@ function AddToCartModalBody({
     (ms) => ms.id === luaChon.mauSacId,
   )?.ten;
 
+  const laCheDoMuaNgay = mode === "buy";
+
   const nutBiVoHieu =
     dangTai ||
     !bienTheDangChon ||
     !bienTheDangChon.conHang ||
-    soLuongConCoTheThem <= 0;
+    (soLuongConCoTheThem <= 0 && !(laCheDoMuaNgay && soLuongDaTrongGio > 0));
 
   return (
     <form id="addToCartModalForm" onSubmit={xuLyXacNhanThem} className="space-y-5">
@@ -531,26 +583,43 @@ function AddToCartModalBody({
           )}
 
           <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line pt-4">
-            <Link
-              to="/gio-hang"
-              onClick={onClose}
-              className="fs-tactile inline-flex h-10.5 items-center rounded-control border border-line-strong px-4 text-xs font-semibold text-ink-secondary hover:border-ink hover:text-ink"
-            >
-              Xem giỏ hàng
-            </Link>
+            {laCheDoMuaNgay ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="fs-tactile inline-flex h-10.5 items-center rounded-control border border-line-strong px-4 text-xs font-semibold text-ink-secondary hover:border-ink hover:text-ink"
+              >
+                Đóng
+              </button>
+            ) : (
+              <Link
+                to="/gio-hang"
+                onClick={onClose}
+                className="fs-tactile inline-flex h-10.5 items-center rounded-control border border-line-strong px-4 text-xs font-semibold text-ink-secondary hover:border-ink hover:text-ink"
+              >
+                Xem giỏ hàng
+              </Link>
+            )}
             <Button
               type="submit"
               variant="primary"
               loading={dangThem}
               disabled={nutBiVoHieu}
+              className={laCheDoMuaNgay ? "!bg-[#FF5B1A] !border-[#FF5B1A] hover:!bg-[#E0480C]" : ""}
             >
-              <ShoppingBag size={15} aria-hidden="true" />
+              {laCheDoMuaNgay ? (
+                <Zap size={15} aria-hidden="true" />
+              ) : (
+                <ShoppingBag size={15} aria-hidden="true" />
+              )}
               <span>
                 {!bienTheDangChon?.conHang
                   ? "Tạm hết hàng"
-                  : soLuongConCoTheThem <= 0
-                    ? "Đã đủ trong giỏ"
-                    : "Xác nhận thêm vào giỏ"}
+                  : laCheDoMuaNgay
+                    ? "Mua ngay"
+                    : soLuongConCoTheThem <= 0
+                      ? "Đã đủ trong giỏ"
+                      : "Xác nhận thêm vào giỏ"}
               </span>
             </Button>
           </div>
@@ -568,24 +637,32 @@ export default function AddToCartModal({
   initialKichCoId = null,
   initialMauSacId = null,
   initialSoLuong = 1,
+  mode = "cart",
   onSuccess,
 }) {
+  const laCheDoMuaNgay = mode === "buy";
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Thêm vào giỏ hàng"
-      description="Chọn kích cỡ, màu sắc và số lượng bạn muốn lên đồ."
+      title={laCheDoMuaNgay ? "Mua ngay" : "Thêm vào giỏ hàng"}
+      description={
+        laCheDoMuaNgay
+          ? "Chọn kích cỡ, màu sắc và số lượng để chuyển thẳng tới trang thanh toán."
+          : "Chọn kích cỡ, màu sắc và số lượng bạn muốn lên đồ."
+      }
       size="medium"
     >
       {isOpen && (
         <AddToCartModalBody
-          key={`${sanPhamData?.slug || sanPhamSlug}-${initialKichCoId || ""}-${initialMauSacId || ""}`}
+          key={`${sanPhamData?.slug || sanPhamSlug}-${initialKichCoId || ""}-${initialMauSacId || ""}-${mode}`}
           sanPhamSlug={sanPhamSlug}
           sanPhamData={sanPhamData}
           initialKichCoId={initialKichCoId}
           initialMauSacId={initialMauSacId}
           initialSoLuong={initialSoLuong}
+          mode={mode}
           onClose={onClose}
           onSuccess={onSuccess}
         />

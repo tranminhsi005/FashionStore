@@ -10,6 +10,7 @@ import {
   ShoppingBag,
   ImageOff,
   Sparkles,
+  Zap,
 } from "lucide-react";
 import { Tilt3DCard } from "../../components/ui";
 import { layChiTietSanPham } from "../../services/productService";
@@ -61,7 +62,7 @@ export default function ProductDetailPage() {
   const [mauSacId, setMauSacId] = useState(null);
 
   const [soLuongThem, setSoLuongThem] = useState(1);
-  const [moModalThemGio, setMoModalThemGio] = useState(false);
+  const [cheDoModal, setCheDoModal] = useState(null); // null | "cart" | "buy"
   const [thongBaoGioHang, setThongBaoGioHang] = useState("");
   const [loiGioHang, setLoiGioHang] = useState("");
 
@@ -236,7 +237,7 @@ export default function ProductDetailPage() {
     }
   }
 
-  function xuLyMoFormThemVaoGio() {
+  function xuLyMoFormThemVaoGio(mode = "cart") {
     if (!daDangNhap) {
       navigate("/dang-nhap", {
         state: { from: { pathname: location.pathname } },
@@ -251,7 +252,7 @@ export default function ProductDetailPage() {
 
     setLoiGioHang("");
     setThongBaoGioHang("");
-    setMoModalThemGio(true);
+    setCheDoModal(mode);
   }
 
   if (dangTai && !sanPhamHienThi) {
@@ -796,25 +797,38 @@ export default function ProductDetailPage() {
               />
             )}
 
-            {/* ADD TO CART */}
+            {/* ADD TO CART & BUY NOW */}
             <div className="mt-6 flex flex-col gap-3">
-              <Button
-                variant="primary"
-                size="large"
-                disabled={!daCoChiTietDayDu || !sanPhamHienThi.conHang}
-                onClick={xuLyMoFormThemVaoGio}
-                className="w-full !rounded-pill"
-              >
-                <ShoppingBag size={16} aria-hidden="true" />
-                <span>
-                  {!daCoChiTietDayDu
-                    ? "Đang tải phân loại..."
-                    : sanPhamHienThi.conHang
-                      ? "Thêm vào giỏ hàng"
-                      : "Tạm hết hàng"}
-                </span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Button>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <Button
+                  variant="secondary"
+                  size="large"
+                  disabled={!daCoChiTietDayDu || !sanPhamHienThi.conHang}
+                  onClick={() => xuLyMoFormThemVaoGio("cart")}
+                  className="w-full !rounded-pill"
+                >
+                  <ShoppingBag size={16} aria-hidden="true" />
+                  <span>
+                    {!daCoChiTietDayDu
+                      ? "Đang tải phân loại..."
+                      : sanPhamHienThi.conHang
+                        ? "Thêm vào giỏ hàng"
+                        : "Tạm hết hàng"}
+                  </span>
+                </Button>
+
+                <Button
+                  variant="primary"
+                  size="large"
+                  disabled={!daCoChiTietDayDu || !sanPhamHienThi.conHang}
+                  onClick={() => xuLyMoFormThemVaoGio("buy")}
+                  className="w-full !rounded-pill !bg-[#FF5B1A] !border-[#FF5B1A] hover:!bg-[#E0480C]"
+                >
+                  <Zap size={16} aria-hidden="true" />
+                  <span>Mua ngay</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Button>
+              </div>
 
               <Link
                 to="/gio-hang"
@@ -840,11 +854,11 @@ export default function ProductDetailPage() {
         </section>
       </div>
 
-      {moModalThemGio && daCoChiTietDayDu && (
+      {Boolean(cheDoModal) && daCoChiTietDayDu && (
         <Suspense fallback={null}>
           <AddToCartModal
-            isOpen={moModalThemGio}
-            onClose={() => setMoModalThemGio(false)}
+            isOpen={Boolean(cheDoModal)}
+            onClose={() => setCheDoModal(null)}
             sanPhamSlug={slug}
             sanPhamData={sanPham}
             initialKichCoId={kichCoId}
@@ -856,9 +870,12 @@ export default function ProductDetailPage() {
                 Math.max(1, soLuongConCoTheThem),
               ),
             )}
+            mode={cheDoModal || "cart"}
             onSuccess={() => {
-              setSoLuongThem(1);
-              setThongBaoGioHang("Đã thêm sản phẩm vào giỏ hàng.");
+              if (cheDoModal === "cart") {
+                setSoLuongThem(1);
+                setThongBaoGioHang("Đã thêm sản phẩm vào giỏ hàng.");
+              }
             }}
           />
         </Suspense>
