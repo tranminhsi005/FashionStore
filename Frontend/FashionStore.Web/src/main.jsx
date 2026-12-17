@@ -7,6 +7,7 @@ import App from "./App";
 
 import { AuthProvider } from "./contexts/AuthContext";
 import { CartProvider } from "./contexts/CartContext";
+import { AiAgentProvider } from "./contexts/AiAgentContext";
 
 import { reloadOnceForStaleChunk } from "./utils/lazyWithRetry";
 
@@ -23,7 +24,9 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <BrowserRouter>
       <AuthProvider>
         <CartProvider>
-          <App />
+          <AiAgentProvider>
+            <App />
+          </AiAgentProvider>
         </CartProvider>
       </AuthProvider>
     </BrowserRouter>

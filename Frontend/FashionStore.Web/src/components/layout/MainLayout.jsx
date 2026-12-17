@@ -3,6 +3,8 @@ import { useLocation, useNavigationType } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
 import { CustomCursor, PageMotion, Preloader } from "../ui";
+import FsChatWidget from "../agent/FsChatWidget";
+import { useAiAgent } from "../../hooks/useAiAgent";
 import {
   getSavedScrollPosition,
   saveScrollPosition,
@@ -11,6 +13,8 @@ import {
 function MainLayout() {
   const location = useLocation();
   const navigationType = useNavigationType();
+  const { isOpen: aiOpen, viewMode: aiViewMode } = useAiAgent();
+  const isDockedDesktop = aiOpen && aiViewMode === "docked";
   const isFirstRenderRef = useRef(true);
   const progressBarRef = useRef(null);
   const isHomePage = location.pathname === "/";
@@ -155,7 +159,11 @@ function MainLayout() {
   }, [location.key, location.pathname, location.search, location.hash, navigationType]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-ink">
+    <div
+      className={`flex min-h-screen flex-col bg-paper text-ink transition-[padding] duration-300 ${
+        isDockedDesktop ? "lg:pr-[420px]" : ""
+      }`}
+    >
       {isHomePage && <Preloader />}
       <CustomCursor />
       <div ref={progressBarRef} className="fs-progress-bar" aria-hidden="true" />
@@ -164,6 +172,7 @@ function MainLayout() {
         <PageMotion />
       </main>
       <Footer />
+      <FsChatWidget mode="storefront" />
     </div>
   );
 }

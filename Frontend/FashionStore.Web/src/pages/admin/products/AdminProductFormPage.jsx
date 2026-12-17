@@ -14,6 +14,8 @@ import { layThongBaoLoi } from "../../../utils/apiError";
 import AlertBanner from "../../../components/common/AlertBanner";
 import Loading from "../../../components/common/Loading";
 import Button from "../../../components/common/Button";
+import FsDraftBanner from "../../../components/agent/FsDraftBanner";
+import { useAiDraft } from "../../../hooks/useAiAgent";
 
 const FORM_SAN_PHAM_MAC_DINH = {
   ten: "",
@@ -52,6 +54,42 @@ export default function AdminProductFormPage() {
   const [dangTai, setDangTai] = useState(true);
   const [dangLuu, setDangLuu] = useState(false);
   const [loi, setLoi] = useState("");
+  const [fsDraftSummary, setFsDraftSummary] = useState("");
+
+  useAiDraft({
+    mode: "admin",
+    targetTypes: ["admin_product_create_draft", "admin_product_edit_draft"],
+    enabled: !dangTai,
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      setForm((cu) => ({
+        ten: p.ten ?? cu.ten,
+        danhMucId: p.danhMucId ?? cu.danhMucId,
+        thuongHieuId: p.thuongHieuId ?? cu.thuongHieuId,
+        moTa: p.moTa ?? cu.moTa,
+        chatLieu: p.chatLieu ?? cu.chatLieu,
+        doiTuong: p.doiTuong ?? cu.doiTuong,
+        noiBat: typeof p.noiBat === "boolean" ? p.noiBat : cu.noiBat,
+      }));
+
+      if (!laChinhSua && p.bienTheDauTien && typeof p.bienTheDauTien === "object") {
+        const bt = p.bienTheDauTien;
+        setBienThes((cu) => {
+          const first = cu[0] || taoBienTheMacDinh();
+          const updatedFirst = {
+            kichCoId: bt.kichCoId ?? first.kichCoId,
+            mauSacId: bt.mauSacId ?? first.mauSacId,
+            sku: bt.sku ?? first.sku,
+            giaBan: bt.giaBan ?? first.giaBan,
+            giaNiemYet: bt.giaNiemYet ?? first.giaNiemYet,
+            soLuongTon: bt.soLuongTon ?? first.soLuongTon,
+          };
+          return [updatedFirst, ...cu.slice(1)];
+        });
+      }
+      setFsDraftSummary(draft.summary || "FS đã điền sẵn bản nháp thông tin sản phẩm.");
+    },
+  });
 
   useEffect(() => {
     const state = { alive: true };
@@ -319,6 +357,11 @@ export default function AdminProductFormPage() {
           onClose={() => setLoi("")}
         />
       )}
+
+      <FsDraftBanner
+        summary={fsDraftSummary}
+        onDismiss={() => setFsDraftSummary("")}
+      />
 
       <form onSubmit={xuLyLuuSanPham} className="space-y-7">
         {/* THÔNG TIN CƠ BẢN */}

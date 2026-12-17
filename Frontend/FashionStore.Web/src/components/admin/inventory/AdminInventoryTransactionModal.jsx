@@ -3,6 +3,7 @@ import Modal from "../../common/Modal";
 import Button from "../../common/Button";
 import Input from "../../common/Input";
 import AlertBanner from "../../common/AlertBanner";
+import FsDraftBanner from "../../agent/FsDraftBanner";
 import {
   nhapKhoAdmin,
   xuatKhoAdmin,
@@ -16,10 +17,17 @@ const cacLoaiGiaoDich = [
   { ma: "dieu_chinh", ten: "Điều chỉnh" },
 ];
 
-function InventoryTransactionFormBody({ bienThe, onClose, onSuccess }) {
-  const [loaiGiaoDich, setLoaiGiaoDich] = useState("nhap");
-  const [soLuong, setSoLuong] = useState("");
-  const [ghiChu, setGhiChu] = useState("");
+function InventoryTransactionFormBody({
+  bienThe,
+  initialDraft,
+  onClose,
+  onSuccess,
+}) {
+  const [loaiGiaoDich, setLoaiGiaoDich] = useState(
+    () => initialDraft?.loaiGiaoDich || "nhap",
+  );
+  const [soLuong, setSoLuong] = useState(() => initialDraft?.soLuong || "");
+  const [ghiChu, setGhiChu] = useState(() => initialDraft?.ghiChu || "");
   const [dangXuLy, setDangXuLy] = useState(false);
   const [loi, setLoi] = useState("");
 
@@ -93,6 +101,7 @@ function InventoryTransactionFormBody({ bienThe, onClose, onSuccess }) {
       onSubmit={xuLyGiaoDich}
       className="space-y-5"
     >
+      <FsDraftBanner summary={initialDraft?.summary} />
       <div className="rounded-2xl border border-line bg-surface-muted/80 p-4">
         <p className="font-display text-sm font-bold text-ink-strong">
           {bienThe?.tenSanPham || "Sản phẩm"}
@@ -206,6 +215,7 @@ function AdminInventoryTransactionModal({
   isOpen,
   onClose,
   bienThe,
+  initialDraft = null,
   onSuccess,
 }) {
   return (
@@ -218,8 +228,9 @@ function AdminInventoryTransactionModal({
     >
       {isOpen && (
         <InventoryTransactionFormBody
-          key={bienThe?.bienTheSanPhamId || "inv-tx"}
+          key={`${bienThe?.bienTheSanPhamId || "inv-tx"}-${initialDraft?.id || "default"}`}
           bienThe={bienThe}
+          initialDraft={initialDraft}
           onClose={onClose}
           onSuccess={onSuccess}
         />

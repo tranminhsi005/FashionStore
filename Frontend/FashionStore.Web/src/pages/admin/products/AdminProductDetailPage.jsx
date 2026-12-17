@@ -27,6 +27,8 @@ import AlertBanner from "../../../components/common/AlertBanner";
 import StatusBadge from "../../../components/common/StatusBadge";
 import Loading from "../../../components/common/Loading";
 import Button from "../../../components/common/Button";
+import FsDraftBanner from "../../../components/agent/FsDraftBanner";
+import { useAiDraft } from "../../../hooks/useAiAgent";
 
 const CAC_TRANG_THAI = [
   { value: "nhap", label: "Bản nháp" },
@@ -106,6 +108,51 @@ export default function AdminProductDetailPage() {
   });
   const [dangLuuBienThe, setDangLuuBienThe] = useState(false);
   const [dangNgungBienTheId, setDangNgungBienTheId] = useState(null);
+  const [fsDraftSummary, setFsDraftSummary] = useState("");
+
+  useAiDraft({
+    mode: "admin",
+    targetTypes: [
+      "admin_product_status_draft",
+      "admin_variant_create_draft",
+      "admin_variant_edit_draft",
+    ],
+    enabled: !dangTai && Boolean(sanPham),
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      if (draft.targetType === "admin_product_status_draft") {
+        if (p.trangThaiMoi) setTrangThaiMoi(String(p.trangThaiMoi));
+      } else if (draft.targetType === "admin_variant_create_draft") {
+        setHienFormThemBienThe(true);
+        setFormBienTheMoi((cu) => ({
+          kichCoId: p.kichCoId ?? cu.kichCoId,
+          mauSacId: p.mauSacId ?? cu.mauSacId,
+          sku: p.sku ?? cu.sku,
+          giaBan: p.giaBan ?? cu.giaBan,
+          giaNiemYet: p.giaNiemYet ?? cu.giaNiemYet,
+          soLuongTon: p.soLuongTon ?? cu.soLuongTon,
+        }));
+      } else if (draft.targetType === "admin_variant_edit_draft") {
+        const listBt = sanPham?.bienThes || [];
+        const targetBt = listBt.find((bt) => bt.id === p.bienTheId);
+        if (!targetBt) {
+          setLoiThaoTac("Không tìm thấy biến thể cần chỉnh sửa trên sản phẩm này.");
+          return;
+        }
+        setBienTheDangSuaId(targetBt.id);
+        setFormSuaBienThe({
+          sku: p.sku ?? targetBt.sku ?? "",
+          giaBan: p.giaBan ?? String(targetBt.giaBan ?? ""),
+          giaNiemYet:
+            p.giaNiemYet ??
+            (targetBt.giaNiemYet == null ? "" : String(targetBt.giaNiemYet)),
+          dangBan:
+            typeof p.dangBan === "boolean" ? p.dangBan : Boolean(targetBt.dangBan),
+        });
+      }
+      setFsDraftSummary(draft.summary || "FS đã mở biểu mẫu và điền sẵn thông tin nháp.");
+    },
+  });
 
   useEffect(() => {
     const state = { alive: true };
@@ -417,6 +464,10 @@ export default function AdminProductDetailPage() {
           onClose={() => setLoiThaoTac("")}
         />
       )}
+      <FsDraftBanner
+        summary={fsDraftSummary}
+        onDismiss={() => setFsDraftSummary("")}
+      />
       {thongBao && (
         <AlertBanner
           variant="success"

@@ -24,6 +24,7 @@ import {
   getPaymentMethodLabel,
 } from "../../../utils/statusConfig";
 import { layThongBaoLoi } from "../../../utils/apiError";
+import { useAiDraft } from "../../../hooks/useAiAgent";
 
 function layTenTrangThai(trangThai) {
   const danhSach = {
@@ -157,6 +158,40 @@ function AdminOrderDetailPage() {
   const [thongBao, setThongBao] = useState("");
   const [lanTaiLai, setLanTaiLai] = useState(0);
   const [hanhDongDangChon, setHanhDongDangChon] = useState("");
+  const [orderActionDraft, setOrderActionDraft] = useState(null);
+
+  useAiDraft({
+    mode: "admin",
+    targetTypes: ["admin_order_action_draft"],
+    enabled: !dangTai && Boolean(donHang),
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      const loaiHanhDong = p.loaiHanhDong;
+      const duocPhep = layHanhDongDuocPhep(donHang);
+
+      if (!loaiHanhDong || !duocPhep.includes(loaiHanhDong)) {
+        setLoi(
+          `Thao tác "${loaiHanhDong || "không xác định"}" không khả dụng với trạng thái hiện tại của đơn hàng (${layTenTrangThai(donHang?.trangThai)}).`,
+        );
+        return;
+      }
+
+      setLoi("");
+      setOrderActionDraft({
+        id: draft.id,
+        ghiChu: p.ghiChu || "",
+        lyDoHuy: p.lyDoHuy || "",
+        donViVanChuyen: p.donViVanChuyen || "",
+        maVanDon: p.maVanDon || "",
+        daThuDuTien: Boolean(p.daThuDuTien),
+        maGiaoDichNganHang: p.maGiaoDichNganHang || "",
+        summary:
+          draft.summary ||
+          "FS đã mở hộp thoại xử lý đơn hàng và điền sẵn bản nháp.",
+      });
+      setHanhDongDangChon(loaiHanhDong);
+    },
+  });
 
   useEffect(() => {
     const state = { alive: true };
@@ -611,9 +646,13 @@ function AdminOrderDetailPage() {
 
       <AdminOrderActionModal
         isOpen={Boolean(hanhDongDangChon)}
-        onClose={() => setHanhDongDangChon("")}
+        onClose={() => {
+          setHanhDongDangChon("");
+          setOrderActionDraft(null);
+        }}
         donHang={donHang}
         loaiHanhDong={hanhDongDangChon}
+        initialDraft={orderActionDraft}
         onSuccess={xuLyThanhCong}
       />
     </div>

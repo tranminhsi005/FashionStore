@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useLocation } from "react-router-dom";
 import {
   CheckCircle2,
@@ -23,6 +23,8 @@ import Loading from "../../components/common/Loading";
 import StatusBadge from "../../components/common/StatusBadge";
 import EmptyState from "../../components/common/EmptyState";
 import Button from "../../components/common/Button";
+import AlertBanner from "../../components/common/AlertBanner";
+import { useAiDraft } from "../../hooks/useAiAgent";
 
 export default function OrderDetailPage() {
   const { id } = useParams();
@@ -35,6 +37,29 @@ export default function OrderDetailPage() {
   const [dangTai, setDangTai] = useState(true);
   const [loi, setLoi] = useState("");
   const [lanTaiLai, setLanTaiLai] = useState(0);
+  const [cancelDraft, setCancelDraft] = useState(null);
+  const [fsDraftNotice, setFsDraftNotice] = useState("");
+
+  useAiDraft({
+    mode: "storefront",
+    targetTypes: ["storefront_cancel_order_draft"],
+    enabled: !dangTai && Boolean(donHang),
+    onDraft: (draft) => {
+      const coTheHuy =
+        donHang?.trangThai === "cho_xac_nhan" ||
+        donHang?.trangThai === "da_xac_nhan";
+      if (!coTheHuy) {
+        setFsDraftNotice("Đơn hàng hiện tại không còn ở trạng thái cho phép hủy.");
+        return;
+      }
+      setFsDraftNotice("");
+      setCancelDraft({
+        id: draft.id,
+        lyDoHuy: draft.payload?.lyDoHuy || "",
+        summary: draft.summary || "FS đã mở form hủy đơn và điền sẵn lý do nháp.",
+      });
+    },
+  });
 
   useEffect(() => {
     const state = { alive: true };
@@ -346,8 +371,23 @@ export default function OrderDetailPage() {
           </section>
         )}
 
+        {fsDraftNotice && (
+          <AlertBanner
+            variant="warning"
+            message={fsDraftNotice}
+            onClose={() => setFsDraftNotice("")}
+            className="mb-6"
+          />
+        )}
+
         {coTheHuyDon && (
-          <CancelOrderSection donHangId={id} onHuyThanhCong={xuLySauKhiHuy} />
+          <CancelOrderSection
+            key={cancelDraft?.id || "cancel-default"}
+            donHangId={id}
+            onHuyThanhCong={xuLySauKhiHuy}
+            initialCancelDraft={cancelDraft}
+            onDismissDraft={() => setCancelDraft(null)}
+          />
         )}
 
         <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">

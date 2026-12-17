@@ -22,6 +22,8 @@ import {
   getPaymentStatusInfo,
 } from "../../../utils/statusConfig";
 import { layThongBaoLoi } from "../../../utils/apiError";
+import FsDraftBanner from "../../../components/agent/FsDraftBanner";
+import { useAiDraft } from "../../../hooks/useAiAgent";
 
 const cacTrangThaiDonHang = [
   { value: "", label: "Tất cả trạng thái" },
@@ -44,6 +46,24 @@ function AdminOrdersPage({ cheDoVanChuyen = false }) {
   const [dangTai, setDangTai] = useState(true);
   const [loi, setLoi] = useState("");
   const [lanTaiLai, setLanTaiLai] = useState(0);
+  const [fsDraftSummary, setFsDraftSummary] = useState("");
+
+  useAiDraft({
+    mode: "admin",
+    targetTypes: ["admin_orders_filter"],
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      if (typeof p.tuKhoa === "string") {
+        setTuKhoa(p.tuKhoa);
+        setTuKhoaApDung(p.tuKhoa.trim());
+      }
+      if (typeof p.trangThai === "string") {
+        setTrangThai(p.trangThai);
+      }
+      setTrang(1);
+      setFsDraftSummary(draft.summary || "FS đã áp dụng bộ lọc đơn hàng.");
+    },
+  });
 
   useEffect(() => {
     const state = { alive: true };
@@ -161,6 +181,10 @@ function AdminOrdersPage({ cheDoVanChuyen = false }) {
       </div>
 
       {/* BỘ LỌC */}
+      <FsDraftBanner
+        summary={fsDraftSummary}
+        onDismiss={() => setFsDraftSummary("")}
+      />
       <section className="bento-card p-5 md:p-6">
         <form
           onSubmit={xuLyTimKiem}

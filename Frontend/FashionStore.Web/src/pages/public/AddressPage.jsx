@@ -16,6 +16,8 @@ import StatusBadge from "../../components/common/StatusBadge";
 import Input from "../../components/common/Input";
 import Button from "../../components/common/Button";
 import ConfirmModal from "../../components/common/ConfirmModal";
+import FsDraftBanner from "../../components/agent/FsDraftBanner";
+import { useAiDraft } from "../../hooks/useAiAgent";
 
 const FORM_MAC_DINH = {
   tenNguoiNhan: "",
@@ -38,6 +40,53 @@ export default function AddressPage() {
   const [form, setForm] = useState(FORM_MAC_DINH);
   const [diaChiCanXoa, setDiaChiCanXoa] = useState(null);
   const [dangXoa, setDangXoa] = useState(false);
+  const [fsDraftSummary, setFsDraftSummary] = useState("");
+
+  useAiDraft({
+    mode: "storefront",
+    targetTypes: ["storefront_address_draft"],
+    enabled: !dangTai,
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      setLoi("");
+      setThongBao("");
+
+      const targetItem =
+        p.mode === "edit" && p.diaChiId
+          ? danhSachDiaChi.find((dc) => dc.id === p.diaChiId)
+          : null;
+
+      if (targetItem) {
+        setDangSuaId(targetItem.id);
+        setForm({
+          tenNguoiNhan: p.tenNguoiNhan ?? targetItem.tenNguoiNhan ?? "",
+          soDienThoai: p.soDienThoai ?? targetItem.soDienThoai ?? "",
+          tinhThanh: p.tinhThanh ?? targetItem.tinhThanh ?? "",
+          quanHuyen: p.quanHuyen ?? targetItem.quanHuyen ?? "",
+          phuongXa: p.phuongXa ?? targetItem.phuongXa ?? "",
+          diaChiChiTiet: p.diaChiChiTiet ?? targetItem.diaChiChiTiet ?? "",
+          laMacDinh:
+            typeof p.laMacDinh === "boolean" ? p.laMacDinh : Boolean(targetItem.laMacDinh),
+        });
+      } else {
+        setDangSuaId(null);
+        setForm({
+          tenNguoiNhan: p.tenNguoiNhan ?? "",
+          soDienThoai: p.soDienThoai ?? "",
+          tinhThanh: p.tinhThanh ?? "",
+          quanHuyen: p.quanHuyen ?? "",
+          phuongXa: p.phuongXa ?? "",
+          diaChiChiTiet: p.diaChiChiTiet ?? "",
+          laMacDinh:
+            typeof p.laMacDinh === "boolean"
+              ? p.laMacDinh
+              : danhSachDiaChi.length === 0,
+        });
+      }
+      setHienForm(true);
+      setFsDraftSummary(draft.summary || "FS đã mở biểu mẫu và điền sẵn địa chỉ nháp.");
+    },
+  });
 
   async function taiDanhSachDiaChi() {
     setDangTai(true);
@@ -234,6 +283,12 @@ export default function AddressPage() {
             className="mb-6"
           />
         )}
+
+        <FsDraftBanner
+          summary={fsDraftSummary}
+          onDismiss={() => setFsDraftSummary("")}
+          className="mb-6"
+        />
 
         {hienForm && (
           <form

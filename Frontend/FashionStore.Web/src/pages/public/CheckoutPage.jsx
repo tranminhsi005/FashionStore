@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   MapPin,
@@ -18,6 +18,8 @@ import AlertBanner from "../../components/common/AlertBanner";
 import EmptyState from "../../components/common/EmptyState";
 import StatusBadge from "../../components/common/StatusBadge";
 import Button from "../../components/common/Button";
+import FsDraftBanner from "../../components/agent/FsDraftBanner";
+import { useAiDraft } from "../../hooks/useAiAgent";
 
 const STORAGE_SELECTED_KEY = "fashionstore_selected_cart_ids";
 
@@ -62,6 +64,28 @@ export default function CheckoutPage() {
   const [dangTaiTrang, setDangTaiTrang] = useState(true);
   const [dangDatHang, setDangDatHang] = useState(false);
   const [loi, setLoi] = useState("");
+  const [fsDraftSummary, setFsDraftSummary] = useState("");
+
+  useAiDraft({
+    mode: "storefront",
+    targetTypes: ["storefront_checkout_draft"],
+    enabled: !dangTaiTrang && !dangTaiGioHang,
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      if (p.diaChiId && danhSachDiaChi.some((dc) => dc.id === p.diaChiId)) {
+        setDiaChiDuocChon(p.diaChiId);
+      }
+      if (p.phuongThucThanhToan === "cod" || p.phuongThucThanhToan === "chuyen_khoan") {
+        setPhuongThucThanhToan(p.phuongThucThanhToan);
+        sessionStorage.removeItem("fashionstore_checkout_key");
+        khoaIdempotentRef.current = null;
+      }
+      if (typeof p.ghiChuKhachHang === "string") {
+        setGhiChuKhachHang(p.ghiChuKhachHang);
+      }
+      setFsDraftSummary(draft.summary || "FS đã chọn sẵn thông tin thanh toán nháp.");
+    },
+  });
 
   const khoaIdempotentRef = useRef(null);
 
@@ -272,6 +296,12 @@ export default function CheckoutPage() {
             className="mb-6"
           />
         )}
+
+        <FsDraftBanner
+          summary={fsDraftSummary}
+          onDismiss={() => setFsDraftSummary("")}
+          className="mb-6"
+        />
 
         <form
           onSubmit={xuLyDatHang}

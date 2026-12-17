@@ -28,6 +28,8 @@ import StatusBadge from "../../components/common/StatusBadge";
 import Button from "../../components/common/Button";
 import Skeleton from "../../components/common/Skeleton";
 import ChunkErrorBoundary from "../../components/common/ChunkErrorBoundary";
+import FsDraftBanner from "../../components/agent/FsDraftBanner";
+import { useAiDraft } from "../../hooks/useAiAgent";
 import { lazyWithRetry } from "../../utils/lazyWithRetry";
 
 const AddToCartModal = lazyWithRetry(() =>
@@ -65,6 +67,47 @@ export default function ProductDetailPage() {
   const [cheDoModal, setCheDoModal] = useState(null); // null | "cart" | "buy"
   const [thongBaoGioHang, setThongBaoGioHang] = useState("");
   const [loiGioHang, setLoiGioHang] = useState("");
+  const [fsDraftSummary, setFsDraftSummary] = useState("");
+
+  const daCoChiTietDayDuReady = sanPham?.slug === slug;
+
+  useAiDraft({
+    mode: "storefront",
+    targetTypes: ["storefront_product_detail", "storefront_add_to_cart"],
+    enabled: daCoChiTietDayDuReady && !dangTai,
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      if (p.cheDoXem === "3d" && (sanPham?.anhSanPhams || []).some((a) =>
+        a.loaiMedia === "mo_hinh_3d" || String(a.duongDanAnh || "").toLowerCase().includes(".glb")
+      )) {
+        setCheDoXem("3d");
+      }
+
+      const listBienThe = sanPham?.bienThes || [];
+      if (p.mauSacId) {
+        const matchMau = listBienThe.find((bt) => bt.mauSacId === p.mauSacId);
+        if (matchMau) setMauSacId(matchMau.mauSacId);
+      }
+      if (p.kichCoId) {
+        const matchSize = listBienThe.find((bt) => bt.kichCoId === p.kichCoId);
+        if (matchSize) setKichCoId(matchSize.kichCoId);
+      }
+      if (p.soLuong) {
+        setSoLuongThem(Math.max(1, Number(p.soLuong) || 1));
+      }
+
+      if (draft.targetType === "storefront_add_to_cart") {
+        if (!daDangNhap) {
+          setLoiGioHang("Vui lòng đăng nhập tài khoản khách hàng để thêm vào giỏ hoặc mua ngay.");
+        } else if (!coVaiTro("khach_hang")) {
+          setLoiGioHang("Chỉ tài khoản khách hàng mới được sử dụng giỏ hàng.");
+        } else {
+          setCheDoModal(p.muaNgay ? "buy" : "cart");
+        }
+      }
+      setFsDraftSummary(draft.summary || draft.label || "");
+    },
+  });
 
   useEffect(() => {
     const state = { alive: true };
@@ -372,6 +415,12 @@ export default function ProductDetailPage() {
             <span className="font-semibold text-ink">{sanPhamHienThi.ten}</span>
           </nav>
         </div>
+
+        <FsDraftBanner
+          summary={fsDraftSummary}
+          onDismiss={() => setFsDraftSummary("")}
+          className="mb-6"
+        />
 
         {/* PRODUCT SPLIT STAGE */}
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">

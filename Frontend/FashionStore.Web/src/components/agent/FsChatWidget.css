@@ -1,0 +1,374 @@
+@property --fs-orb-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes fs-agent-spin {
+  to {
+    --fs-orb-a: 360deg;
+  }
+}
+
+@keyframes fs-agent-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fs-agent-hop {
+  40% {
+    transform: translateY(-6px);
+  }
+}
+
+.fs-agent-launcher {
+  position: fixed;
+  right: 18px;
+  bottom: 16px;
+  z-index: 60;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0f1d3d;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+.fs-agent-launcher:hover {
+  transform: translateY(-4px) scale(1.03);
+}
+
+.fs-agent-launcher:focus-visible {
+  outline: 2px solid #fa5a0f;
+  outline-offset: 4px;
+  border-radius: 20px;
+}
+
+.fs-agent-launcher-fox {
+  filter: drop-shadow(0 12px 22px rgba(15, 29, 61, 0.28));
+}
+
+.fs-agent-launcher-pill {
+  margin-top: -8px;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #d8e0f0;
+  box-shadow: 0 10px 24px -6px rgba(15, 29, 61, 0.24);
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+.fs-agent-header-fox {
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 60%, #eef2fa, #ffffff 78%);
+  border: 1px solid #d8e0f0;
+  transition: transform 0.18s ease;
+}
+
+.fs-agent-header-fox:focus-visible {
+  outline: 2px solid #fa5a0f;
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .fs-agent-launcher {
+    right: 12px;
+    bottom: 12px;
+  }
+}
+
+.fs-agent-logo {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  background: conic-gradient(
+    from var(--fs-orb-a, 0deg),
+    #fa5a0f,
+    #ff9a4d,
+    #0f1d3d,
+    #2f6bff,
+    #fa5a0f
+  );
+  animation: fs-agent-spin 5s linear infinite;
+}
+
+.fs-agent-panel {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #0f1d3d;
+  overflow: hidden;
+  border: 1px solid #d8e0f0;
+  box-shadow: 0 30px 80px rgba(15, 29, 61, 0.28);
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+}
+
+.fs-agent-panel--floating {
+  right: 20px;
+  bottom: 20px;
+  width: min(440px, calc(100vw - 24px));
+  height: min(650px, calc(100dvh - 100px));
+  border-radius: 28px;
+}
+
+.fs-agent-panel--docked {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 420px;
+  height: 100dvh;
+  border-radius: 0;
+  border-right: 0;
+  border-top: 0;
+  border-bottom: 0;
+}
+
+@media (max-width: 1023px) {
+  .fs-agent-panel--docked {
+    top: auto;
+    right: 12px;
+    bottom: 12px;
+    width: calc(100vw - 24px);
+    height: min(640px, calc(100dvh - 90px));
+    border-radius: 24px;
+    border: 1px solid #d8e0f0;
+  }
+}
+
+.fs-agent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid #d8e0f0;
+  background: #ffffff;
+}
+
+.fs-agent-log {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: radial-gradient(60% 50% at 10% 0, rgba(250, 90, 15, 0.05), transparent),
+    radial-gradient(60% 60% at 100% 100%, rgba(47, 107, 255, 0.05), transparent),
+    #ffffff;
+}
+
+.fs-agent-msg {
+  max-width: 86%;
+  padding: 10px 15px;
+  border-radius: 20px;
+  font-size: 14px;
+  line-height: 1.55;
+  word-break: break-word;
+  animation: fs-agent-up 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.fs-agent-msg--ai {
+  background: #eef2fa;
+  color: #0f1d3d;
+  border-bottom-left-radius: 6px;
+  align-self: flex-start;
+}
+
+.fs-agent-msg--me {
+  background: linear-gradient(135deg, #fa5a0f, #ff7d2e);
+  color: #ffffff;
+  border-bottom-right-radius: 6px;
+  align-self: flex-end;
+}
+
+.fs-agent-dots i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: #fa5a0f;
+  animation: fs-agent-hop 1s infinite;
+}
+
+.fs-agent-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.fs-agent-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.fs-agent-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid #d8e0f0;
+  background: #ffffff;
+}
+
+.fs-agent-input {
+  flex: 1;
+  min-width: 0;
+  background: #eef2fa;
+  color: #0f1d3d;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+
+.fs-agent-input:focus-visible {
+  outline: 2px solid #fa5a0f;
+  outline-offset: 2px;
+}
+
+.fs-agent-round {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #eef2fa;
+  color: #0f1d3d;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.fs-agent-round:hover:not(:disabled) {
+  transform: scale(1.06);
+}
+
+.fs-agent-round--send {
+  background: #fa5a0f;
+  color: #ffffff;
+}
+
+.fs-agent-round:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.fs-agent-voice {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px;
+  color: #ffffff;
+  background: radial-gradient(circle at 50% 65%, #1c3470, #0a1430 70%);
+  visibility: hidden;
+  clip-path: circle(0 at calc(100% - 76px) calc(100% - 34px));
+  transition: clip-path 0.55s cubic-bezier(0.6, 0, 0.2, 1), visibility 0.55s;
+}
+
+.fs-agent-voice.show {
+  visibility: visible;
+  clip-path: circle(150% at calc(100% - 76px) calc(100% - 34px));
+}
+
+.fs-agent-voice-box {
+  width: 100%;
+  height: 136px;
+  overflow-y: auto;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: none;
+}
+
+.fs-agent-voice-box:focus-visible {
+  outline: 2px solid #fa5a0f;
+  outline-offset: 2px;
+}
+
+.fs-agent-orb {
+  width: min(260px, 72%, 34vh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.fs-agent-orb canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.fs-agent-orb.nogl {
+  background: radial-gradient(
+    circle at 35% 30%,
+    #ffffff,
+    #fa5a0f 30%,
+    #2f6bff 60%,
+    #0f1d3d
+  );
+}
+
+.fs-agent-voice-acts {
+  display: flex;
+  gap: 12px;
+}
+
+.fs-agent-voice-acts button {
+  border-radius: 9999px;
+  padding: 10px 24px;
+  font-weight: 500;
+  font-size: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+}
+
+.fs-agent-voice-acts .fs-agent-voice-go {
+  background: #fa5a0f;
+  border-color: #fa5a0f;
+}
+
+.fs-agent-voice-acts button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-agent-logo,
+  .fs-agent-msg,
+  .fs-agent-dots i,
+  .fs-agent-voice,
+  .fs-agent-launcher,
+  .fs-agent-round {
+    animation: none !important;
+    transition: none !important;
+  }
+}

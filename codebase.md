@@ -115,9 +115,12 @@ FashionStore/
 | `DiaChiController` | `/api/v1/dia-chi` | `khach_hang` | `GET /`, `POST /`, `PUT {id}`, `PUT {id}/mac-dinh`, `DELETE {id}` |
 | `DonHangController` | `/api/v1/don-hang` | `khach_hang` | `POST checkout`, `GET /`, `GET {donHangId}`, `PUT {donHangId}/huy` |
 | `HealthController` | `/api/v1/health` | `AllowAnonymous` | `GET /` (API status), `GET database` (`CanConnectAsync`) |
+| `AiAgentController` | `/api/v1/ai-agent` | `AllowAnonymous` (Storefront) | `POST storefront/chat` (tự gắn `khach_hang` nếu có JWT; cache 5 phút cho câu hỏi phổ biến) |
 
 #### B. Admin Endpoints (`[Authorize(Roles = "quan_tri_vien")]`)
 | Controller | Route gốc | Endpoints chính |
+|---|---|---|
+| `AiAgentController` | `/api/v1/ai-agent` | `POST admin/chat` (truy vấn đọc/SELECT, điều hướng & điền bản nháp quản trị) |
 |---|---|---|
 | `AdminSanPhamController` | `/api/v1/admin/san-pham` | `GET /`, `GET {id}`, `POST /`, `PUT {id}`, `PATCH {id}/trang-thai`, `POST {id}/bien-the` |
 | `AdminBienTheController` | `/api/v1/admin/bien-the` | `PUT {id}`, `DELETE {id}` |
@@ -251,6 +254,8 @@ stateDiagram-v2
 | `Email__FrontendBaseUrl` | Nên đặt | `https://fashionstore-6aw.pages.dev` | Link gắn vào nút theo dõi đơn trong email |
 | `Email__Host` / `Port` / `Username` / `Password` | Chỉ khi `Provider=Smtp` | `smtp.gmail.com` / `587` | Dùng App Password 16 ký tự nếu dùng Gmail SMTP |
 | `VietQr__MaNganHang`, `SoTaiKhoan`, `ChuTaiKhoan` | Có | `VCB` / `1060862045` / `TRAN MINH SI` | Cấu hình tạo mã QR thanh toán VietQR |
+| `AiAgent__ApiKey` | **Có (AI FS)** | `AIza...` | Google Gemini API Key dùng cho trợ lý AI FS (truyền qua header `x-goog-api-key`) |
+| `AiAgent__Model` / `CacheMinutes` | Tùy chọn | `gemini-2.5-flash` / `5` | Model Gemini và thời gian cache (phút) dữ liệu phổ biến trên Storefront |
 | `Cors__AllowedOrigins__0`... | Tùy chọn | `https://fashionstore-6aw.pages.dev` | Bổ sung ngoài wildcard `*.pages.dev` và `localhost` |
 
 ### 6.2 Biến môi trường Frontend (Cloudflare Pages / `.env`)

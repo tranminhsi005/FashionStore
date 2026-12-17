@@ -18,6 +18,7 @@ import {
   layLichSuTonKhoAdmin,
 } from "../../../services/adminInventoryService";
 import { layThongBaoLoi } from "../../../utils/apiError";
+import { useAiDraft } from "../../../hooks/useAiAgent";
 
 function dinhDangNgay(ngay) {
   if (!ngay) return "—";
@@ -54,6 +55,24 @@ function AdminInventoryDetailPage() {
   const [thongBaoThanhCong, setThongBaoThanhCong] = useState("");
   const [moModal, setMoModal] = useState(false);
   const [lanTaiLai, setLanTaiLai] = useState(0);
+  const [txDraft, setTxDraft] = useState(null);
+
+  useAiDraft({
+    mode: "admin",
+    targetTypes: ["admin_inventory_tx_draft"],
+    enabled: !dangTai && Boolean(bienThe),
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      setTxDraft({
+        id: draft.id,
+        loaiGiaoDich: p.loaiGiaoDich || "nhap",
+        soLuong: p.soLuong != null ? String(p.soLuong) : "",
+        ghiChu: p.ghiChu || "",
+        summary: draft.summary || "FS đã mở phiếu giao dịch kho và điền sẵn số lượng nháp.",
+      });
+      setMoModal(true);
+    },
+  });
 
   useEffect(() => {
     const state = { alive: true };
@@ -393,8 +412,12 @@ function AdminInventoryDetailPage() {
 
       <AdminInventoryTransactionModal
         isOpen={moModal}
-        onClose={() => setMoModal(false)}
+        onClose={() => {
+          setMoModal(false);
+          setTxDraft(null);
+        }}
         bienThe={bienThe}
+        initialDraft={txDraft}
         onSuccess={xuLyGiaoDichThanhCong}
       />
     </div>

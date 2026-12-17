@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Search,
@@ -15,6 +15,8 @@ import StatusBadge from "../../../components/common/StatusBadge";
 import AlertBanner from "../../../components/common/AlertBanner";
 import Loading from "../../../components/common/Loading";
 import Pagination from "../../../components/common/Pagination";
+import FsDraftBanner from "../../../components/agent/FsDraftBanner";
+import { useAiDraft } from "../../../hooks/useAiAgent";
 
 const CAC_TRANG_THAI = [
   { value: "", label: "Tất cả trạng thái" },
@@ -47,6 +49,24 @@ export default function AdminProductsPage() {
   const [dangTai, setDangTai] = useState(true);
   const [loi, setLoi] = useState("");
   const [lanTaiLai, setLanTaiLai] = useState(0);
+  const [fsDraftSummary, setFsDraftSummary] = useState("");
+
+  useAiDraft({
+    mode: "admin",
+    targetTypes: ["admin_products_filter"],
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      if (typeof p.tuKhoa === "string") {
+        setTuKhoa(p.tuKhoa);
+        setTuKhoaDangTim(p.tuKhoa.trim());
+      }
+      if (typeof p.trangThai === "string") {
+        setTrangThaiLoc(p.trangThai);
+      }
+      setTrang(1);
+      setFsDraftSummary(draft.summary || "FS đã áp dụng bộ lọc danh sách sản phẩm.");
+    },
+  });
 
   const kichThuocTrang = 10;
 
@@ -147,6 +167,11 @@ export default function AdminProductsPage() {
           </button>
         </div>
       )}
+
+      <FsDraftBanner
+        summary={fsDraftSummary}
+        onDismiss={() => setFsDraftSummary("")}
+      />
 
       {/* BỘ LỌC */}
       <section className="bento-card p-5 md:p-6">

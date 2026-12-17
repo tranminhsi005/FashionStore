@@ -21,6 +21,8 @@ import AlertBanner from "../../../components/common/AlertBanner";
 import StatusBadge from "../../../components/common/StatusBadge";
 import Loading from "../../../components/common/Loading";
 import Button from "../../../components/common/Button";
+import FsDraftBanner from "../../../components/agent/FsDraftBanner";
+import { useAiDraft } from "../../../hooks/useAiAgent";
 
 const CAU_HINH = {
   "danh-muc": {
@@ -171,6 +173,74 @@ export default function AdminCatalogPage({ loai }) {
 
   const [dangNgungId, setDangNgungId] = useState(null);
   const [itemCanNgung, setItemCanNgung] = useState(null);
+  const [fsDraftSummary, setFsDraftSummary] = useState("");
+
+  useAiDraft({
+    mode: "admin",
+    targetTypes: ["admin_catalog_filter", "admin_catalog_draft"],
+    enabled: !dangTai && Boolean(cauHinh),
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      if (p.loai && p.loai !== loai) {
+        return false;
+      }
+
+      if (draft.targetType === "admin_catalog_filter") {
+        if (typeof p.tuKhoa === "string") setTuKhoa(p.tuKhoa);
+        setFsDraftSummary(draft.summary || "FS đã lọc danh sách theo yêu cầu.");
+        return true;
+      }
+
+      setLoi("");
+      setThongBao("");
+      const targetItem =
+        p.mode === "edit" && p.targetId
+          ? danhSach.find((item) => item.id === p.targetId)
+          : null;
+
+      if (p.mode === "edit" && !targetItem) {
+        setLoi("Không tìm thấy mục cần chỉnh sửa trong danh sách.");
+        return true;
+      }
+
+      if (targetItem) {
+        const base = {};
+        cauHinh.truong.forEach((truong) => {
+          base[truong.name] = targetItem[truong.name] ?? "";
+        });
+        if (loai === "danh-muc") {
+          base.danhMucChaId = targetItem.danhMucChaId || "";
+        }
+        setDangSuaId(targetItem.id);
+        setForm({
+          ...cauHinh.formMacDinh,
+          ...base,
+          ...(p.ten != null ? { ten: p.ten } : {}),
+          ...(p.danhMucChaId != null ? { danhMucChaId: p.danhMucChaId } : {}),
+          ...(p.moTa != null ? { moTa: p.moTa } : {}),
+          ...(p.ma != null ? { ma: p.ma } : {}),
+          ...(p.tenHienThi != null ? { tenHienThi: p.tenHienThi } : {}),
+          ...(p.maHex != null ? { maHex: p.maHex } : {}),
+          ...(p.thuTuHienThi != null ? { thuTuHienThi: String(p.thuTuHienThi) } : {}),
+        });
+      } else {
+        setDangSuaId(null);
+        setForm({
+          ...cauHinh.formMacDinh,
+          ...(p.ten != null ? { ten: p.ten } : {}),
+          ...(p.danhMucChaId != null ? { danhMucChaId: p.danhMucChaId } : {}),
+          ...(p.moTa != null ? { moTa: p.moTa } : {}),
+          ...(p.ma != null ? { ma: p.ma } : {}),
+          ...(p.tenHienThi != null ? { tenHienThi: p.tenHienThi } : {}),
+          ...(p.maHex != null ? { maHex: p.maHex } : {}),
+          ...(p.thuTuHienThi != null ? { thuTuHienThi: String(p.thuTuHienThi) } : {}),
+        });
+      }
+      setHienForm(true);
+      setFsDraftSummary(draft.summary || "FS đã mở biểu mẫu và điền sẵn dữ liệu nháp.");
+      return true;
+    },
+  });
 
   useEffect(() => {
     const state = { alive: true };
@@ -575,6 +645,11 @@ export default function AdminCatalogPage({ loai }) {
           onClose={() => setThongBao("")}
         />
       )}
+
+      <FsDraftBanner
+        summary={fsDraftSummary}
+        onDismiss={() => setFsDraftSummary("")}
+      />
 
       {hienForm && (
         <section className="fs-fade-in bento-card p-6 md:p-8">

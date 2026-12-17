@@ -25,6 +25,8 @@ import { Reveal, Tilt3DCard } from "../../components/ui";
 import { layBaoCaoTongQuanAdmin } from "../../services/adminReportService";
 import { layThongBaoLoi } from "../../utils/apiError";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
+import FsDraftBanner from "../../components/agent/FsDraftBanner";
+import { useAiDraft } from "../../hooks/useAiAgent";
 
 const primaryModules = [
   {
@@ -172,6 +174,28 @@ function DashboardPage() {
   const [dangTai, setDangTai] = useState(true);
   const [loi, setLoi] = useState("");
   const [reloadTick, setReloadTick] = useState(0);
+  const [fsDraftSummary, setFsDraftSummary] = useState("");
+
+  useAiDraft({
+    mode: "admin",
+    targetTypes: ["admin_dashboard_filter"],
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      if (p.ky === "tuan" || p.ky === "thang" || p.ky === "nam") {
+        setKy(p.ky);
+      }
+      if (p.nam) setNam(Number(p.nam));
+      if (p.thang) setThang(Number(p.thang));
+      if (p.ngay) setNgay(String(p.ngay));
+      if (["all", "orders", "products", "inventory"].includes(p.nhomBaoCao)) {
+        setNhomBaoCao(p.nhomBaoCao);
+      }
+      if (p.chiSoBieuDoDon === "doanhThu" || p.chiSoBieuDoDon === "soDon") {
+        setChiSoBieuDoDon(p.chiSoBieuDoDon);
+      }
+      setFsDraftSummary(draft.summary || "FS đã áp dụng bộ lọc báo cáo quản trị.");
+    },
+  });
 
   const danhSachNam = useMemo(() => {
     const arr = [];
@@ -308,6 +332,10 @@ function DashboardPage() {
       </section>
 
       {/* REPORTING PERIOD TOOLBAR */}
+      <FsDraftBanner
+        summary={fsDraftSummary}
+        onDismiss={() => setFsDraftSummary("")}
+      />
       <section
         aria-labelledby="reports-heading"
         className="bento-card space-y-6 p-5 sm:p-6"

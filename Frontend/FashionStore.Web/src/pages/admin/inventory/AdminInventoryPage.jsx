@@ -15,6 +15,8 @@ import AlertBanner from "../../../components/common/AlertBanner";
 import StatusBadge from "../../../components/common/StatusBadge";
 import { layDanhSachTonKhoAdmin } from "../../../services/adminInventoryService";
 import { layThongBaoLoi } from "../../../utils/apiError";
+import FsDraftBanner from "../../../components/agent/FsDraftBanner";
+import { useAiDraft } from "../../../hooks/useAiAgent";
 
 function dinhDangNgay(ngay) {
   if (!ngay) return "—";
@@ -39,6 +41,24 @@ function AdminInventoryPage() {
   const [dangTai, setDangTai] = useState(true);
   const [loi, setLoi] = useState("");
   const [lanTaiLai, setLanTaiLai] = useState(0);
+  const [fsDraftSummary, setFsDraftSummary] = useState("");
+
+  useAiDraft({
+    mode: "admin",
+    targetTypes: ["admin_inventory_filter"],
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      if (typeof p.tuKhoa === "string") {
+        setTuKhoa(p.tuKhoa);
+        setTuKhoaApDung(p.tuKhoa.trim());
+      }
+      if (typeof p.conHang === "string") {
+        setConHang(p.conHang);
+      }
+      setTrang(1);
+      setFsDraftSummary(draft.summary || "FS đã áp dụng bộ lọc tồn kho.");
+    },
+  });
 
   useEffect(() => {
     const state = { alive: true };
@@ -172,6 +192,10 @@ function AdminInventoryPage() {
       </div>
 
       {/* FILTER */}
+      <FsDraftBanner
+        summary={fsDraftSummary}
+        onDismiss={() => setFsDraftSummary("")}
+      />
       <div className="bento-card p-5 md:p-6">
         <form
           onSubmit={xuLyTimKiem}

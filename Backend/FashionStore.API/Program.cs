@@ -259,6 +259,13 @@ builder.Services.Configure<EmailOptions>(
 builder.Services.AddHttpClient<IEmailService, EmailService>();
 builder.Services.AddScoped<IOtpService, OtpService>();
 
+builder.Services.AddMemoryCache();
+builder.Services.Configure<AiAgentOptions>(
+    builder.Configuration.GetSection("AiAgent")
+);
+builder.Services.AddScoped<IAiStorefrontCacheService, AiStorefrontCacheService>();
+builder.Services.AddHttpClient<IAiAgentService, AiAgentService>();
+
 
 // 9. BUILD APPLICATION
 

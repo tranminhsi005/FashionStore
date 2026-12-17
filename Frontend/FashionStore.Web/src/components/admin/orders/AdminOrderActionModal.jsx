@@ -2,6 +2,7 @@ import { useState } from "react";
 import Modal from "../../common/Modal";
 import Button from "../../common/Button";
 import AlertBanner from "../../common/AlertBanner";
+import FsDraftBanner from "../../agent/FsDraftBanner";
 import {
   capNhatTrangThaiDonHangAdmin,
   capNhatVanChuyenAdmin,
@@ -68,17 +69,24 @@ function OrderActionFormBody({
   donHang,
   loaiHanhDong,
   cauHinh,
+  initialDraft,
   onClose,
   onSuccess,
 }) {
-  const [ghiChu, setGhiChu] = useState("");
-  const [lyDoHuy, setLyDoHuy] = useState("");
+  const [ghiChu, setGhiChu] = useState(() => initialDraft?.ghiChu || "");
+  const [lyDoHuy, setLyDoHuy] = useState(() => initialDraft?.lyDoHuy || "");
   const [donViVanChuyen, setDonViVanChuyen] = useState(
-    () => donHang?.donViVanChuyen || "",
+    () => initialDraft?.donViVanChuyen || donHang?.donViVanChuyen || "",
   );
-  const [maVanDon, setMaVanDon] = useState(() => donHang?.maVanDon || "");
-  const [daThuDuTien, setDaThuDuTien] = useState(false);
-  const [maGiaoDichNganHang, setMaGiaoDichNganHang] = useState("");
+  const [maVanDon, setMaVanDon] = useState(
+    () => initialDraft?.maVanDon || donHang?.maVanDon || "",
+  );
+  const [daThuDuTien, setDaThuDuTien] = useState(() =>
+    Boolean(initialDraft?.daThuDuTien),
+  );
+  const [maGiaoDichNganHang, setMaGiaoDichNganHang] = useState(
+    () => initialDraft?.maGiaoDichNganHang || "",
+  );
   const [dangXuLy, setDangXuLy] = useState(false);
   const [loi, setLoi] = useState("");
 
@@ -213,6 +221,7 @@ function OrderActionFormBody({
       onSubmit={xuLyXacNhan}
       className="space-y-5"
     >
+      <FsDraftBanner summary={initialDraft?.summary} />
       <div className="rounded-2xl border border-line bg-surface-muted/80 p-4">
         <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
           Mã đơn hàng
@@ -369,6 +378,7 @@ function AdminOrderActionModal({
   onClose,
   donHang,
   loaiHanhDong,
+  initialDraft = null,
   onSuccess,
 }) {
   const cauHinh = cauHinhHanhDong[loaiHanhDong];
@@ -384,10 +394,11 @@ function AdminOrderActionModal({
     >
       {isOpen && (
         <OrderActionFormBody
-          key={`${donHang?.id || ""}-${loaiHanhDong}`}
+          key={`${donHang?.id || ""}-${loaiHanhDong}-${initialDraft?.id || "default"}`}
           donHang={donHang}
           loaiHanhDong={loaiHanhDong}
           cauHinh={cauHinh}
+          initialDraft={initialDraft}
           onClose={onClose}
           onSuccess={onSuccess}
         />

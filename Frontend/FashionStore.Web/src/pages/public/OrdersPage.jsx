@@ -16,6 +16,8 @@ import EmptyState from "../../components/common/EmptyState";
 import Pagination from "../../components/common/Pagination";
 import Skeleton from "../../components/common/Skeleton";
 import Button from "../../components/common/Button";
+import FsDraftBanner from "../../components/agent/FsDraftBanner";
+import { useAiDraft } from "../../hooks/useAiAgent";
 
 const CAC_TRANG_THAI = [
   { value: "", label: "Tất cả" },
@@ -36,6 +38,20 @@ export default function OrdersPage() {
   const [dangTai, setDangTai] = useState(true);
   const [loi, setLoi] = useState("");
   const [taiLai, setTaiLai] = useState(0);
+  const [fsDraftSummary, setFsDraftSummary] = useState("");
+
+  useAiDraft({
+    mode: "storefront",
+    targetTypes: ["storefront_orders_filter"],
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      if (typeof p.trangThai === "string") {
+        setTrangThai(p.trangThai);
+        setTrang(1);
+      }
+      setFsDraftSummary(draft.summary || "Đã lọc danh sách đơn hàng theo yêu cầu.");
+    },
+  });
 
   useEffect(() => {
     const state = { alive: true };
@@ -100,6 +116,12 @@ export default function OrdersPage() {
             {tongSoBanGhi} ĐƠN HÀNG
           </span>
         </div>
+
+        <FsDraftBanner
+          summary={fsDraftSummary}
+          onDismiss={() => setFsDraftSummary("")}
+          className="mb-6"
+        />
 
         {/* TACTILE STATUS PILL FILTER */}
         <div

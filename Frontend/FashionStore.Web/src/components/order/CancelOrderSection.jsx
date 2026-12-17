@@ -3,10 +3,16 @@ import { huyDonHang } from "../../services/orderService";
 import { layThongBaoLoi } from "../../utils/apiError";
 import AlertBanner from "../common/AlertBanner";
 import Button from "../common/Button";
+import FsDraftBanner from "../agent/FsDraftBanner";
 
-export default function CancelOrderSection({ donHangId, onHuyThanhCong }) {
-  const [hienForm, setHienForm] = useState(false);
-  const [lyDoHuy, setLyDoHuy] = useState("");
+export default function CancelOrderSection({
+  donHangId,
+  onHuyThanhCong,
+  initialCancelDraft = null,
+  onDismissDraft,
+}) {
+  const [hienForm, setHienForm] = useState(() => Boolean(initialCancelDraft));
+  const [lyDoHuy, setLyDoHuy] = useState(() => initialCancelDraft?.lyDoHuy || "");
   const [dangHuy, setDangHuy] = useState(false);
   const [loi, setLoi] = useState("");
 
@@ -82,6 +88,11 @@ export default function CancelOrderSection({ donHangId, onHuyThanhCong }) {
           onSubmit={xuLyHuyDon}
           className="fs-fade-in mt-5 overflow-hidden border-t border-line pt-5"
         >
+          <FsDraftBanner
+            summary={initialCancelDraft?.summary}
+            onDismiss={onDismissDraft}
+            className="mb-4"
+          />
           <label
             htmlFor="lyDoHuyDon"
             className="mb-1.5 block text-xs font-bold text-ink-secondary"

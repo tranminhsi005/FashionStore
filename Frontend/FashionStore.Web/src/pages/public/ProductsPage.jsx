@@ -24,6 +24,8 @@ import {
   layDanhSachMauSac,
 } from "../../services/productService";
 import { layThongBaoLoi } from "../../utils/apiError";
+import FsDraftBanner from "../../components/agent/FsDraftBanner";
+import { useAiDraft } from "../../hooks/useAiAgent";
 import {
   getProductsSnapshot,
   saveProductsSnapshot,
@@ -99,6 +101,41 @@ export default function ProductsPage() {
   const [giaDenNhap, setGiaDenNhap] = useState(
     () => initialSnapshot?.giaDenNhap || "",
   );
+  const [fsDraftSummary, setFsDraftSummary] = useState("");
+
+  useAiDraft({
+    mode: "storefront",
+    targetTypes: ["storefront_products_filter"],
+    onDraft: (draft) => {
+      const p = draft.payload || {};
+      const nextTuKhoa = p.tuKhoa != null ? String(p.tuKhoa) : "";
+      const nextGiaTu = p.giaTu != null ? String(p.giaTu) : "";
+      const nextGiaDen = p.giaDen != null ? String(p.giaDen) : "";
+
+      setTuKhoaNhap(nextTuKhoa);
+      setGiaTuNhap(nextGiaTu);
+      setGiaDenNhap(nextGiaDen);
+      setTrang(1);
+      setBoLoc({
+        tuKhoa: nextTuKhoa,
+        danhMucId: p.danhMucId ? String(p.danhMucId) : "",
+        thuongHieuId: p.thuongHieuId ? String(p.thuongHieuId) : "",
+        kichCoId: p.kichCoId ? String(p.kichCoId) : "",
+        mauSacId: p.mauSacId ? String(p.mauSacId) : "",
+        giaTu: nextGiaTu,
+        giaDen: nextGiaDen,
+        sapXep: p.sapXep ? String(p.sapXep) : "moi-nhat",
+      });
+
+      if (typeof p.coMoHinh3D === "boolean") {
+        const next = new URLSearchParams(searchParams);
+        if (p.coMoHinh3D) next.set("coMoHinh3D", "true");
+        else next.delete("coMoHinh3D");
+        setSearchParams(next, { replace: true });
+      }
+      setFsDraftSummary(draft.summary || "Đã áp dụng bộ lọc sản phẩm theo yêu cầu của bạn.");
+    },
+  });
 
   const boLocDaTaiRef = useRef(false);
 
@@ -490,6 +527,11 @@ export default function ProductsPage() {
           </div>
 
           {/* SEARCH BAR */}
+          <FsDraftBanner
+            summary={fsDraftSummary}
+            onDismiss={() => setFsDraftSummary("")}
+            className="mt-5"
+          />
           <form onSubmit={xuLyTimKiem} className="mt-6">
             <div className="flex flex-col gap-2.5 sm:flex-row">
               <div className="relative flex-1">
