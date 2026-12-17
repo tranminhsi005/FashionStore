@@ -9,6 +9,7 @@ using FashionStore.API.DTOs.AiAgent;
 using FashionStore.API.DTOs.Products;
 using FashionStore.API.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
 namespace FashionStore.API.Services
@@ -32,6 +33,7 @@ namespace FashionStore.API.Services
 
         private readonly HttpClient _httpClient;
         private readonly AiAgentOptions _options;
+        private readonly IMemoryCache _memoryCache;
         private readonly IAiStorefrontCacheService _storefrontCache;
         private readonly AppDbContext _context;
         private readonly ISanPhamService _sanPhamService;
@@ -50,6 +52,7 @@ namespace FashionStore.API.Services
         public AiAgentService(
             HttpClient httpClient,
             IOptions<AiAgentOptions> options,
+            IMemoryCache memoryCache,
             IAiStorefrontCacheService storefrontCache,
             AppDbContext context,
             ISanPhamService sanPhamService,
@@ -67,6 +70,7 @@ namespace FashionStore.API.Services
         {
             _httpClient = httpClient;
             _options = options.Value;
+            _memoryCache = memoryCache;
             _storefrontCache = storefrontCache;
             _context = context;
             _sanPhamService = sanPhamService;
@@ -334,9 +338,9 @@ namespace FashionStore.API.Services
             CancellationToken cancellationToken)
         {
             string baseUrl = (_options.BaseUrl ?? "https://generativelanguage.googleapis.com/v1beta").TrimEnd('/');
-            string model = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-2.5-flash" : _options.Model.Trim();
-            string endpoint = $"{baseUrl}/models/{Uri.EscapeDataString(model)}:generateContent";
+            string configuredModel = NormalizeModelName(_options.Model);
             string apiKey = _options.ApiKey.Trim().Trim('"', '\'');
+            string cacheKey = $"ai_agent_resolved_model_v1:{configuredModel}";
 
             var payload = new
             {
@@ -357,6 +361,76 @@ namespace FashionStore.API.Services
             };
 
             string json = JsonSerializer.Serialize(payload, JsonOptions);
+
+            string preferredModel = _memoryCache.TryGetValue(cacheKey, out string? cachedModel) &&
+                                    !string.IsNullOrWhiteSpace(cachedModel)
+                ? cachedModel
+                : configuredModel;
+
+            var attemptResult = await SendGenerateContentAsync(
+                baseUrl,
+                preferredModel,
+                apiKey,
+                json,
+                cancellationToken);
+
+            if (attemptResult.Document != null)
+            {
+                return attemptResult.Document;
+            }
+
+            if (attemptResult.StatusCode != HttpStatusCode.NotFound)
+            {
+                throw MapGeminiHttpError(attemptResult.StatusCode, attemptResult.Body, preferredModel);
+            }
+
+            _memoryCache.Remove(cacheKey);
+            _logger.LogWarning(
+                "Gemini model '{Model}' tra ve 404. Dang tu dong tim model kha dung tu /v1beta/models...",
+                preferredModel);
+
+            List<string> candidates = await DiscoverAvailableChatModelsAsync(baseUrl, apiKey, cancellationToken);
+            var tried = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { preferredModel };
+
+            foreach (string candidate in candidates.Where(c => !tried.Contains(c)).Take(4))
+            {
+                tried.Add(candidate);
+                var retryResult = await SendGenerateContentAsync(
+                    baseUrl,
+                    candidate,
+                    apiKey,
+                    json,
+                    cancellationToken);
+
+                if (retryResult.Document != null)
+                {
+                    _memoryCache.Set(cacheKey, candidate, TimeSpan.FromMinutes(30));
+                    _logger.LogInformation(
+                        "Gemini AI tu dong chon model kha dung: {Model} (thay cho {OldModel})",
+                        candidate,
+                        preferredModel);
+                    return retryResult.Document;
+                }
+
+                if (retryResult.StatusCode != HttpStatusCode.NotFound)
+                {
+                    throw MapGeminiHttpError(retryResult.StatusCode, retryResult.Body, candidate);
+                }
+            }
+
+            throw new AiAgentServiceException(
+                503,
+                $"Mô hình AI cấu hình ({string.Join(", ", tried)}) không tồn tại hoặc chưa được hỗ trợ cho khóa API hiện tại.");
+        }
+
+        private async Task<(JsonDocument? Document, HttpStatusCode StatusCode, string Body)> SendGenerateContentAsync(
+            string baseUrl,
+            string model,
+            string apiKey,
+            string json,
+            CancellationToken cancellationToken)
+        {
+            string endpoint = $"{baseUrl}/models/{Uri.EscapeDataString(model)}:generateContent";
             using var httpRequest = new HttpRequestMessage(HttpMethod.Post, endpoint)
             {
                 Content = new StringContent(json, Encoding.UTF8, "application/json"),
@@ -389,42 +463,17 @@ namespace FashionStore.API.Services
                 if (!response.IsSuccessStatusCode)
                 {
                     _logger.LogWarning(
-                        "Gemini API tra ve ma loi {StatusCode}: {Body}",
+                        "Gemini API ({Model}) tra ve ma loi {StatusCode}: {Body}",
+                        model,
                         (int)response.StatusCode,
                         TruncateForLog(responseBody));
 
-                    if (response.StatusCode == HttpStatusCode.TooManyRequests)
-                    {
-                        throw new AiAgentServiceException(429, "Trợ lý AI đang hết hạn mức hoặc nhận quá nhiều yêu cầu, bạn đợi vài giây rồi thử lại nhé.");
-                    }
-
-                    if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                    {
-                        throw new AiAgentServiceException(503, "Khóa API Gemini chưa được cấp quyền hoặc bị hạn chế.");
-                    }
-
-                    if (response.StatusCode == HttpStatusCode.BadRequest)
-                    {
-                        if (responseBody.Contains("API_KEY_INVALID", StringComparison.OrdinalIgnoreCase) ||
-                            responseBody.Contains("API key not valid", StringComparison.OrdinalIgnoreCase))
-                        {
-                            throw new AiAgentServiceException(503, "Khóa API Gemini (AiAgent:ApiKey) không hợp lệ. Vui lòng kiểm tra lại cấu hình.");
-                        }
-
-                        throw new AiAgentServiceException(502, "Yêu cầu gửi tới dịch vụ AI không hợp lệ (Gemini 400). Vui lòng kiểm tra log máy chủ.");
-                    }
-
-                    if (response.StatusCode == HttpStatusCode.NotFound)
-                    {
-                        throw new AiAgentServiceException(503, "Mô hình AI cấu hình (AiAgent:Model) không tồn tại hoặc không được hỗ trợ.");
-                    }
-
-                    throw new AiAgentServiceException(502, "Dịch vụ AI tạm thời gián đoạn, vui lòng thử lại sau.");
+                    return (null, response.StatusCode, responseBody);
                 }
 
                 try
                 {
-                    return JsonDocument.Parse(responseBody);
+                    return (JsonDocument.Parse(responseBody), response.StatusCode, string.Empty);
                 }
                 catch (JsonException ex)
                 {
@@ -432,6 +481,155 @@ namespace FashionStore.API.Services
                     throw new AiAgentServiceException(502, "Phản hồi từ dịch vụ AI không hợp lệ.");
                 }
             }
+        }
+
+        private AiAgentServiceException MapGeminiHttpError(
+            HttpStatusCode statusCode,
+            string responseBody,
+            string model)
+        {
+            if (statusCode == HttpStatusCode.TooManyRequests)
+            {
+                return new AiAgentServiceException(429, "Trợ lý AI đang hết hạn mức hoặc nhận quá nhiều yêu cầu, bạn đợi vài giây rồi thử lại nhé.");
+            }
+
+            if (statusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                return new AiAgentServiceException(503, "Khóa API Gemini chưa được cấp quyền hoặc bị hạn chế.");
+            }
+
+            if (statusCode == HttpStatusCode.BadRequest)
+            {
+                if (responseBody.Contains("API_KEY_INVALID", StringComparison.OrdinalIgnoreCase) ||
+                    responseBody.Contains("API key not valid", StringComparison.OrdinalIgnoreCase))
+                {
+                    return new AiAgentServiceException(503, "Khóa API Gemini (AiAgent:ApiKey) không hợp lệ. Vui lòng kiểm tra lại cấu hình.");
+                }
+
+                return new AiAgentServiceException(502, "Yêu cầu gửi tới dịch vụ AI không hợp lệ (Gemini 400). Vui lòng kiểm tra log máy chủ.");
+            }
+
+            if (statusCode == HttpStatusCode.NotFound)
+            {
+                return new AiAgentServiceException(503, $"Mô hình AI cấu hình ({model}) không tồn tại hoặc không được hỗ trợ.");
+            }
+
+            return new AiAgentServiceException(502, "Dịch vụ AI tạm thời gián đoạn, vui lòng thử lại sau.");
+        }
+
+        private async Task<List<string>> DiscoverAvailableChatModelsAsync(
+            string baseUrl,
+            string apiKey,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/models?pageSize=100");
+                req.Headers.Add("x-goog-api-key", apiKey);
+
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                cts.CancelAfter(TimeSpan.FromSeconds(10));
+
+                using HttpResponseMessage res = await _httpClient.SendAsync(req, cts.Token);
+                if (!res.IsSuccessStatusCode)
+                {
+                    return new List<string>();
+                }
+
+                string body = await res.Content.ReadAsStringAsync(cancellationToken);
+                using JsonDocument doc = JsonDocument.Parse(body);
+
+                if (!doc.RootElement.TryGetProperty("models", out JsonElement modelsArr) ||
+                    modelsArr.ValueKind != JsonValueKind.Array)
+                {
+                    return new List<string>();
+                }
+
+                string[] excludedTokens =
+                {
+                    "embedding", "imagen", "veo", "tts", "audio", "robotics",
+                    "computer-use", "deep-research", "aqa", "image", "live",
+                    "transcribe", "vision"
+                };
+
+                var ranked = new List<(string Name, int Score)>();
+
+                foreach (JsonElement item in modelsArr.EnumerateArray())
+                {
+                    string? rawName = item.TryGetProperty("name", out JsonElement nameEl)
+                        ? nameEl.GetString()
+                        : null;
+                    if (string.IsNullOrWhiteSpace(rawName)) continue;
+
+                    string cleanName = NormalizeModelName(rawName);
+                    if (!cleanName.StartsWith("gemini-", StringComparison.OrdinalIgnoreCase)) continue;
+
+                    if (excludedTokens.Any(tok => cleanName.Contains(tok, StringComparison.OrdinalIgnoreCase)))
+                        continue;
+
+                    bool supportsGenerateContent = item.TryGetProperty("supportedGenerationMethods", out JsonElement methodsEl) &&
+                        methodsEl.ValueKind == JsonValueKind.Array &&
+                        methodsEl.EnumerateArray().Any(m =>
+                            string.Equals(m.GetString(), "generateContent", StringComparison.OrdinalIgnoreCase));
+
+                    if (!supportsGenerateContent) continue;
+
+                    int score = ScoreGeminiModel(cleanName);
+                    ranked.Add((cleanName, score));
+                }
+
+                return ranked
+                    .OrderByDescending(x => x.Score)
+                    .ThenBy(x => x.Name.Length)
+                    .Select(x => x.Name)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Khong the lay danh sach models tu Gemini API.");
+                return new List<string>();
+            }
+        }
+
+        private static int ScoreGeminiModel(string name)
+        {
+            int score = 0;
+            if (name.Contains("flash", StringComparison.OrdinalIgnoreCase))
+            {
+                score += name.Contains("lite", StringComparison.OrdinalIgnoreCase) ? 800 : 1000;
+            }
+            else if (name.Contains("pro", StringComparison.OrdinalIgnoreCase))
+            {
+                score += 500;
+            }
+            else
+            {
+                score += 600;
+            }
+
+            Match verMatch = Regex.Match(name, @"gemini-(\d+)(?:\.(\d+))?", RegexOptions.IgnoreCase);
+            if (verMatch.Success && int.TryParse(verMatch.Groups[1].Value, out int major))
+            {
+                int minor = int.TryParse(verMatch.Groups[2].Value, out int m) ? m : 0;
+                score += major * 100 + minor * 10;
+            }
+
+            if (name.Contains("latest", StringComparison.OrdinalIgnoreCase)) score += 20;
+            if (name.Contains("preview", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("exp", StringComparison.OrdinalIgnoreCase)) score -= 10;
+
+            return score;
+        }
+
+        private static string NormalizeModelName(string? raw)
+        {
+            string s = (raw ?? string.Empty).Trim().Trim('"', '\'');
+            if (s.StartsWith("models/", StringComparison.OrdinalIgnoreCase))
+            {
+                s = s["models/".Length..];
+            }
+            return string.IsNullOrWhiteSpace(s) ? "gemini-2.5-flash" : s;
         }
 
         // =====================================================
