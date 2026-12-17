@@ -342,27 +342,6 @@ namespace FashionStore.API.Services
             string apiKey = _options.ApiKey.Trim().Trim('"', '\'');
             string resolvedCacheKey = $"ai_agent_resolved_model_v1:{configuredModel}";
 
-            var payload = new
-            {
-                systemInstruction = new
-                {
-                    parts = new[] { new { text = systemPrompt } },
-                },
-                contents,
-                tools = new[]
-                {
-                    new { functionDeclarations = tools },
-                },
-                generationConfig = new
-                {
-                    temperature = 0.2,
-                    maxOutputTokens = 2048,
-                },
-            };
-
-            string json = JsonSerializer.Serialize(payload, JsonOptions);
-
-            // Neu da phat hien model on dinh truoc do va chua bi cooldown thi uu tien dung ngay
             string? cachedResolved = _memoryCache.TryGetValue(resolvedCacheKey, out string? resolved) &&
                                      !string.IsNullOrWhiteSpace(resolved)
                 ? resolved
@@ -372,17 +351,22 @@ namespace FashionStore.API.Services
                 ? cachedResolved
                 : configuredModel;
 
-            var tried = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var triedModels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var triedFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             (bool TimedOut, HttpStatusCode StatusCode, string Body, string Model)? lastFailure = null;
 
-            if (!IsModelInCooldown(primaryModel))
+            string primaryFamily = GetModelFamilyKey(primaryModel);
+            if (!IsModelOrFamilyInCooldown(primaryModel, primaryFamily))
             {
-                tried.Add(primaryModel);
+                triedModels.Add(primaryModel);
+                triedFamilies.Add(primaryFamily);
+
+                string primaryJson = BuildGenerateContentPayloadJson(systemPrompt, contents, tools, primaryModel);
                 var firstAttempt = await SendGenerateContentAsync(
                     baseUrl,
                     primaryModel,
                     apiKey,
-                    json,
+                    primaryJson,
                     cancellationToken);
 
                 if (firstAttempt.Document != null)
@@ -395,28 +379,44 @@ namespace FashionStore.API.Services
                     throw MapGeminiHttpError(firstAttempt.StatusCode, firstAttempt.Body, primaryModel);
                 }
 
-                MarkModelCooldown(primaryModel, firstAttempt.StatusCode);
+                MarkModelCooldown(primaryModel, primaryFamily, firstAttempt.StatusCode);
                 _memoryCache.Remove(resolvedCacheKey);
                 lastFailure = (firstAttempt.TimedOut, firstAttempt.StatusCode, firstAttempt.Body, primaryModel);
 
                 _logger.LogWarning(
-                    "Gemini model '{Model}' gap su co (timeout={TimedOut}, status={StatusCode}). Dang chuyen sang model du phong...",
+                    "Gemini model '{Model}' (family '{Family}') gap su co (timeout={TimedOut}, status={StatusCode}). Dang chuyen sang ho model du phong...",
                     primaryModel,
+                    primaryFamily,
                     firstAttempt.TimedOut,
                     (int)firstAttempt.StatusCode);
             }
 
             List<string> candidates = await DiscoverAvailableChatModelsAsync(baseUrl, apiKey, cancellationToken);
 
-            // Thu toi da 2 model du phong tiep theo chua bi cooldown (tong thoi gian <= ~45s)
-            foreach (string candidate in candidates.Where(c => !tried.Contains(c) && !IsModelInCooldown(c)).Take(2))
+            // Chon toi da 1 dai dien cho moi ho model khac nhau, thu toi da 3 ho du phong
+            var fallbackCandidates = new List<string>();
+            foreach (string candidate in candidates)
             {
-                tried.Add(candidate);
+                if (triedModels.Contains(candidate)) continue;
+                string family = GetModelFamilyKey(candidate);
+                if (triedFamilies.Contains(family) || IsModelOrFamilyInCooldown(candidate, family)) continue;
+
+                triedFamilies.Add(family);
+                fallbackCandidates.Add(candidate);
+                if (fallbackCandidates.Count >= 3) break;
+            }
+
+            foreach (string candidate in fallbackCandidates)
+            {
+                triedModels.Add(candidate);
+                string candidateFamily = GetModelFamilyKey(candidate);
+                string candidateJson = BuildGenerateContentPayloadJson(systemPrompt, contents, tools, candidate);
+
                 var retryResult = await SendGenerateContentAsync(
                     baseUrl,
                     candidate,
                     apiKey,
-                    json,
+                    candidateJson,
                     cancellationToken);
 
                 if (retryResult.Document != null)
@@ -433,7 +433,7 @@ namespace FashionStore.API.Services
                     throw MapGeminiHttpError(retryResult.StatusCode, retryResult.Body, candidate);
                 }
 
-                MarkModelCooldown(candidate, retryResult.StatusCode);
+                MarkModelCooldown(candidate, candidateFamily, retryResult.StatusCode);
                 lastFailure = (retryResult.TimedOut, retryResult.StatusCode, retryResult.Body, candidate);
             }
 
@@ -452,21 +452,78 @@ namespace FashionStore.API.Services
 
             throw new AiAgentServiceException(
                 503,
-                $"Không tìm thấy mô hình AI khả dụng (đã kiểm tra: {string.Join(", ", tried)}).");
+                $"Không tìm thấy mô hình AI khả dụng (đã kiểm tra: {string.Join(", ", triedModels)}).");
         }
 
-        private bool IsModelInCooldown(string model)
+        private string BuildGenerateContentPayloadJson(
+            string systemPrompt,
+            List<object> contents,
+            object[] tools,
+            string model)
         {
-            return _memoryCache.TryGetValue($"ai_agent_model_cooldown:{model.ToLowerInvariant()}", out _);
+            object generationConfig = SupportsZeroThinkingBudget(model)
+                ? new
+                {
+                    temperature = 0.2,
+                    maxOutputTokens = 2048,
+                    thinkingConfig = new
+                    {
+                        thinkingBudget = 0,
+                    },
+                }
+                : new
+                {
+                    temperature = 0.2,
+                    maxOutputTokens = 2048,
+                };
+
+            var payload = new
+            {
+                systemInstruction = new
+                {
+                    parts = new[] { new { text = systemPrompt } },
+                },
+                contents,
+                tools = new[]
+                {
+                    new { functionDeclarations = tools },
+                },
+                generationConfig,
+            };
+
+            return JsonSerializer.Serialize(payload, JsonOptions);
         }
 
-        private void MarkModelCooldown(string model, HttpStatusCode statusCode)
+        private static bool SupportsZeroThinkingBudget(string model)
         {
-            TimeSpan duration = statusCode == HttpStatusCode.NotFound
+            return model.Contains("2.5-flash", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string GetModelFamilyKey(string model)
+        {
+            string s = NormalizeModelName(model).ToLowerInvariant();
+            s = Regex.Replace(s, @"-(latest|\d{3}|preview.*|exp.*)$", string.Empty);
+            return s;
+        }
+
+        private bool IsModelOrFamilyInCooldown(string model, string family)
+        {
+            return _memoryCache.TryGetValue($"ai_agent_model_cooldown:{model.ToLowerInvariant()}", out _) ||
+                   _memoryCache.TryGetValue($"ai_agent_family_cooldown:{family}", out _);
+        }
+
+        private void MarkModelCooldown(string model, string family, HttpStatusCode statusCode)
+        {
+            TimeSpan modelDuration = statusCode == HttpStatusCode.NotFound
                 ? TimeSpan.FromMinutes(30)
-                : TimeSpan.FromMinutes(2);
+                : TimeSpan.FromSeconds(90);
 
-            _memoryCache.Set($"ai_agent_model_cooldown:{model.ToLowerInvariant()}", true, duration);
+            _memoryCache.Set($"ai_agent_model_cooldown:{model.ToLowerInvariant()}", true, modelDuration);
+
+            if (statusCode != HttpStatusCode.NotFound)
+            {
+                _memoryCache.Set($"ai_agent_family_cooldown:{family}", true, TimeSpan.FromSeconds(90));
+            }
         }
 
         private static bool IsFailoverStatus(bool timedOut, HttpStatusCode statusCode)
@@ -493,7 +550,7 @@ namespace FashionStore.API.Services
             };
             httpRequest.Headers.Add("x-goog-api-key", apiKey);
 
-            int perAttemptSeconds = Math.Clamp(_options.TimeoutSeconds > 0 ? Math.Min(_options.TimeoutSeconds, 16) : 15, 10, 20);
+            int perAttemptSeconds = Math.Clamp(_options.TimeoutSeconds > 0 ? Math.Min(_options.TimeoutSeconds, 12) : 12, 10, 14);
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeoutCts.CancelAfter(TimeSpan.FromSeconds(perAttemptSeconds));
 
@@ -698,6 +755,9 @@ namespace FashionStore.API.Services
                 score += major * 20 + minor * 2;
             }
 
+            if (name.Contains("3.5-flash", StringComparison.OrdinalIgnoreCase)) score += 200;
+            else if (name.Contains("3-flash", StringComparison.OrdinalIgnoreCase)) score += 120;
+
             if (name.Contains("latest", StringComparison.OrdinalIgnoreCase)) score += 10;
 
             return score;
@@ -710,7 +770,7 @@ namespace FashionStore.API.Services
             {
                 s = s["models/".Length..];
             }
-            return string.IsNullOrWhiteSpace(s) ? "gemini-2.5-flash" : s;
+            return string.IsNullOrWhiteSpace(s) ? "gemini-3.5-flash-preview" : s;
         }
 
         // =====================================================

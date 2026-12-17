@@ -255,7 +255,7 @@ stateDiagram-v2
 | `Email__Host` / `Port` / `Username` / `Password` | Chỉ khi `Provider=Smtp` | `smtp.gmail.com` / `587` | Dùng App Password 16 ký tự nếu dùng Gmail SMTP |
 | `VietQr__MaNganHang`, `SoTaiKhoan`, `ChuTaiKhoan` | Có | `VCB` / `1060862045` / `TRAN MINH SI` | Cấu hình tạo mã QR thanh toán VietQR |
 | `AiAgent__ApiKey` | **Có (AI FS)** | `AIza...` | Google Gemini API Key dùng cho trợ lý AI FS (truyền qua header `x-goog-api-key`) |
-| `AiAgent__Model` / `CacheMinutes` | Tùy chọn | `gemini-2.5-flash` / `5` | Model Gemini và thời gian cache (phút) dữ liệu phổ biến trên Storefront |
+| `AiAgent__Model` / `CacheMinutes` | Tùy chọn | `gemini-3.5-flash-preview` / `5` | Model Gemini và thời gian cache (phút) dữ liệu phổ biến trên Storefront |
 | `Cors__AllowedOrigins__0`... | Tùy chọn | `https://fashionstore-6aw.pages.dev` | Bổ sung ngoài wildcard `*.pages.dev` và `localhost` |
 
 ### 6.2 Biến môi trường Frontend (Cloudflare Pages / `.env`)
