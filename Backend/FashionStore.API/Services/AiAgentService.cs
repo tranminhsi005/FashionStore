@@ -340,7 +340,7 @@ namespace FashionStore.API.Services
             string baseUrl = (_options.BaseUrl ?? "https://generativelanguage.googleapis.com/v1beta").TrimEnd('/');
             string configuredModel = NormalizeModelName(_options.Model);
             string apiKey = _options.ApiKey.Trim().Trim('"', '\'');
-            string cacheKey = $"ai_agent_resolved_model_v1:{configuredModel}";
+            string resolvedCacheKey = $"ai_agent_resolved_model_v1:{configuredModel}";
 
             var payload = new
             {
@@ -356,43 +356,60 @@ namespace FashionStore.API.Services
                 generationConfig = new
                 {
                     temperature = 0.2,
-                    maxOutputTokens = 4096,
+                    maxOutputTokens = 2048,
                 },
             };
 
             string json = JsonSerializer.Serialize(payload, JsonOptions);
 
-            string preferredModel = _memoryCache.TryGetValue(cacheKey, out string? cachedModel) &&
-                                    !string.IsNullOrWhiteSpace(cachedModel)
-                ? cachedModel
+            // Neu da phat hien model on dinh truoc do va chua bi cooldown thi uu tien dung ngay
+            string? cachedResolved = _memoryCache.TryGetValue(resolvedCacheKey, out string? resolved) &&
+                                     !string.IsNullOrWhiteSpace(resolved)
+                ? resolved
+                : null;
+
+            string primaryModel = !string.IsNullOrWhiteSpace(cachedResolved)
+                ? cachedResolved
                 : configuredModel;
 
-            var attemptResult = await SendGenerateContentAsync(
-                baseUrl,
-                preferredModel,
-                apiKey,
-                json,
-                cancellationToken);
+            var tried = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            (bool TimedOut, HttpStatusCode StatusCode, string Body, string Model)? lastFailure = null;
 
-            if (attemptResult.Document != null)
+            if (!IsModelInCooldown(primaryModel))
             {
-                return attemptResult.Document;
-            }
+                tried.Add(primaryModel);
+                var firstAttempt = await SendGenerateContentAsync(
+                    baseUrl,
+                    primaryModel,
+                    apiKey,
+                    json,
+                    cancellationToken);
 
-            if (attemptResult.StatusCode != HttpStatusCode.NotFound)
-            {
-                throw MapGeminiHttpError(attemptResult.StatusCode, attemptResult.Body, preferredModel);
-            }
+                if (firstAttempt.Document != null)
+                {
+                    return firstAttempt.Document;
+                }
 
-            _memoryCache.Remove(cacheKey);
-            _logger.LogWarning(
-                "Gemini model '{Model}' tra ve 404. Dang tu dong tim model kha dung tu /v1beta/models...",
-                preferredModel);
+                if (!IsFailoverStatus(firstAttempt.TimedOut, firstAttempt.StatusCode))
+                {
+                    throw MapGeminiHttpError(firstAttempt.StatusCode, firstAttempt.Body, primaryModel);
+                }
+
+                MarkModelCooldown(primaryModel, firstAttempt.StatusCode);
+                _memoryCache.Remove(resolvedCacheKey);
+                lastFailure = (firstAttempt.TimedOut, firstAttempt.StatusCode, firstAttempt.Body, primaryModel);
+
+                _logger.LogWarning(
+                    "Gemini model '{Model}' gap su co (timeout={TimedOut}, status={StatusCode}). Dang chuyen sang model du phong...",
+                    primaryModel,
+                    firstAttempt.TimedOut,
+                    (int)firstAttempt.StatusCode);
+            }
 
             List<string> candidates = await DiscoverAvailableChatModelsAsync(baseUrl, apiKey, cancellationToken);
-            var tried = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { preferredModel };
 
-            foreach (string candidate in candidates.Where(c => !tried.Contains(c)).Take(4))
+            // Thu toi da 2 model du phong tiep theo chua bi cooldown (tong thoi gian <= ~45s)
+            foreach (string candidate in candidates.Where(c => !tried.Contains(c) && !IsModelInCooldown(c)).Take(2))
             {
                 tried.Add(candidate);
                 var retryResult = await SendGenerateContentAsync(
@@ -404,26 +421,65 @@ namespace FashionStore.API.Services
 
                 if (retryResult.Document != null)
                 {
-                    _memoryCache.Set(cacheKey, candidate, TimeSpan.FromMinutes(30));
+                    _memoryCache.Set(resolvedCacheKey, candidate, TimeSpan.FromMinutes(30));
                     _logger.LogInformation(
-                        "Gemini AI tu dong chon model kha dung: {Model} (thay cho {OldModel})",
-                        candidate,
-                        preferredModel);
+                        "Gemini AI tu dong chuyen sang model kha dung: {Model}",
+                        candidate);
                     return retryResult.Document;
                 }
 
-                if (retryResult.StatusCode != HttpStatusCode.NotFound)
+                if (!IsFailoverStatus(retryResult.TimedOut, retryResult.StatusCode))
                 {
                     throw MapGeminiHttpError(retryResult.StatusCode, retryResult.Body, candidate);
                 }
+
+                MarkModelCooldown(candidate, retryResult.StatusCode);
+                lastFailure = (retryResult.TimedOut, retryResult.StatusCode, retryResult.Body, candidate);
+            }
+
+            if (lastFailure.HasValue)
+            {
+                if (lastFailure.Value.TimedOut)
+                {
+                    throw new AiAgentServiceException(504, "Trợ lý AI FS phản hồi quá lâu. Vui lòng thử lại sau vài giây.");
+                }
+
+                throw MapGeminiHttpError(
+                    lastFailure.Value.StatusCode,
+                    lastFailure.Value.Body,
+                    lastFailure.Value.Model);
             }
 
             throw new AiAgentServiceException(
                 503,
-                $"Mô hình AI cấu hình ({string.Join(", ", tried)}) không tồn tại hoặc chưa được hỗ trợ cho khóa API hiện tại.");
+                $"Không tìm thấy mô hình AI khả dụng (đã kiểm tra: {string.Join(", ", tried)}).");
         }
 
-        private async Task<(JsonDocument? Document, HttpStatusCode StatusCode, string Body)> SendGenerateContentAsync(
+        private bool IsModelInCooldown(string model)
+        {
+            return _memoryCache.TryGetValue($"ai_agent_model_cooldown:{model.ToLowerInvariant()}", out _);
+        }
+
+        private void MarkModelCooldown(string model, HttpStatusCode statusCode)
+        {
+            TimeSpan duration = statusCode == HttpStatusCode.NotFound
+                ? TimeSpan.FromMinutes(30)
+                : TimeSpan.FromMinutes(2);
+
+            _memoryCache.Set($"ai_agent_model_cooldown:{model.ToLowerInvariant()}", true, duration);
+        }
+
+        private static bool IsFailoverStatus(bool timedOut, HttpStatusCode statusCode)
+        {
+            return timedOut ||
+                   statusCode == HttpStatusCode.NotFound ||
+                   statusCode == HttpStatusCode.ServiceUnavailable ||
+                   statusCode == HttpStatusCode.InternalServerError ||
+                   statusCode == HttpStatusCode.BadGateway ||
+                   statusCode == HttpStatusCode.TooManyRequests;
+        }
+
+        private async Task<(JsonDocument? Document, HttpStatusCode StatusCode, string Body, bool TimedOut)> SendGenerateContentAsync(
             string baseUrl,
             string model,
             string apiKey,
@@ -437,9 +493,9 @@ namespace FashionStore.API.Services
             };
             httpRequest.Headers.Add("x-goog-api-key", apiKey);
 
-            int timeoutSeconds = Math.Clamp(_options.TimeoutSeconds, 10, 60);
+            int perAttemptSeconds = Math.Clamp(_options.TimeoutSeconds > 0 ? Math.Min(_options.TimeoutSeconds, 16) : 15, 10, 20);
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeoutCts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(perAttemptSeconds));
 
             HttpResponseMessage response;
             try
@@ -448,12 +504,13 @@ namespace FashionStore.API.Services
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                throw new AiAgentServiceException(504, "Trợ lý AI FS phản hồi quá lâu. Vui lòng thử lại.");
+                _logger.LogWarning("Gemini API ({Model}) vuot qua {Seconds}s timeout.", model, perAttemptSeconds);
+                return (null, HttpStatusCode.GatewayTimeout, string.Empty, true);
             }
             catch (HttpRequestException ex)
             {
-                _logger.LogWarning(ex, "Khong the ket noi toi Gemini API.");
-                throw new AiAgentServiceException(502, "Không thể kết nối tới dịch vụ AI lúc này.");
+                _logger.LogWarning(ex, "Khong the ket noi toi Gemini API ({Model}).", model);
+                return (null, HttpStatusCode.BadGateway, ex.Message, false);
             }
 
             using (response)
@@ -468,12 +525,12 @@ namespace FashionStore.API.Services
                         (int)response.StatusCode,
                         TruncateForLog(responseBody));
 
-                    return (null, response.StatusCode, responseBody);
+                    return (null, response.StatusCode, responseBody, false);
                 }
 
                 try
                 {
-                    return (JsonDocument.Parse(responseBody), response.StatusCode, string.Empty);
+                    return (JsonDocument.Parse(responseBody), response.StatusCode, string.Empty, false);
                 }
                 catch (JsonException ex)
                 {
@@ -514,6 +571,11 @@ namespace FashionStore.API.Services
                 return new AiAgentServiceException(503, $"Mô hình AI cấu hình ({model}) không tồn tại hoặc không được hỗ trợ.");
             }
 
+            if (statusCode == HttpStatusCode.ServiceUnavailable)
+            {
+                return new AiAgentServiceException(503, "Máy chủ Gemini AI đang quá tải tạm thời, bạn thử gửi lại sau vài giây nhé.");
+            }
+
             return new AiAgentServiceException(502, "Dịch vụ AI tạm thời gián đoạn, vui lòng thử lại sau.");
         }
 
@@ -522,6 +584,14 @@ namespace FashionStore.API.Services
             string apiKey,
             CancellationToken cancellationToken)
         {
+            const string discoveredCacheKey = "ai_agent_discovered_models_v1";
+            if (_memoryCache.TryGetValue(discoveredCacheKey, out List<string>? cachedList) &&
+                cachedList != null &&
+                cachedList.Count > 0)
+            {
+                return cachedList;
+            }
+
             try
             {
                 using var req = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/models?pageSize=100");
@@ -578,12 +648,19 @@ namespace FashionStore.API.Services
                     ranked.Add((cleanName, score));
                 }
 
-                return ranked
+                List<string> result = ranked
                     .OrderByDescending(x => x.Score)
                     .ThenBy(x => x.Name.Length)
                     .Select(x => x.Name)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
+
+                if (result.Count > 0)
+                {
+                    _memoryCache.Set(discoveredCacheKey, result, TimeSpan.FromMinutes(30));
+                }
+
+                return result;
             }
             catch (Exception ex)
             {
@@ -594,30 +671,34 @@ namespace FashionStore.API.Services
 
         private static int ScoreGeminiModel(string name)
         {
-            int score = 0;
+            bool isUnstable =
+                name.Contains("preview", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("exp", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("thinking", StringComparison.OrdinalIgnoreCase);
+
+            int score;
             if (name.Contains("flash", StringComparison.OrdinalIgnoreCase))
             {
-                score += name.Contains("lite", StringComparison.OrdinalIgnoreCase) ? 800 : 1000;
+                bool isLite = name.Contains("lite", StringComparison.OrdinalIgnoreCase);
+                score = isUnstable ? 850 : (isLite ? 1250 : 1300);
             }
             else if (name.Contains("pro", StringComparison.OrdinalIgnoreCase))
             {
-                score += 500;
+                score = isUnstable ? 400 : 600;
             }
             else
             {
-                score += 600;
+                score = isUnstable ? 350 : 700;
             }
 
             Match verMatch = Regex.Match(name, @"gemini-(\d+)(?:\.(\d+))?", RegexOptions.IgnoreCase);
             if (verMatch.Success && int.TryParse(verMatch.Groups[1].Value, out int major))
             {
                 int minor = int.TryParse(verMatch.Groups[2].Value, out int m) ? m : 0;
-                score += major * 100 + minor * 10;
+                score += major * 20 + minor * 2;
             }
 
-            if (name.Contains("latest", StringComparison.OrdinalIgnoreCase)) score += 20;
-            if (name.Contains("preview", StringComparison.OrdinalIgnoreCase) ||
-                name.Contains("exp", StringComparison.OrdinalIgnoreCase)) score -= 10;
+            if (name.Contains("latest", StringComparison.OrdinalIgnoreCase)) score += 10;
 
             return score;
         }

@@ -8,7 +8,7 @@ export async function guiTinNhanStorefront({ message, history, currentRoute }) {
       history,
       currentRoute,
     },
-    { timeout: 35000 },
+    { timeout: 48000 },
   );
 
   return response.data?.data;
@@ -22,7 +22,7 @@ export async function guiTinNhanAdmin({ message, history, currentRoute }) {
       history,
       currentRoute,
     },
-    { timeout: 35000 },
+    { timeout: 48000 },
   );
 
   return response.data?.data;

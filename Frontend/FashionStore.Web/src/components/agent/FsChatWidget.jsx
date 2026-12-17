@@ -26,11 +26,25 @@ const SUGGESTIONS_ADMIN = [
   "Mở bản nháp tạo sản phẩm mới",
 ];
 
+function renderInlineFormatting(line) {
+  const parts = String(line).split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return part;
+  });
+}
+
 function renderSafeMessageLines(text) {
   const lines = String(text || "").split(/\r?\n/);
   return lines.map((line, idx) => (
     <p key={idx} className={idx > 0 ? "mt-1.5" : ""}>
-      {line}
+      {renderInlineFormatting(line)}
     </p>
   ));
 }
