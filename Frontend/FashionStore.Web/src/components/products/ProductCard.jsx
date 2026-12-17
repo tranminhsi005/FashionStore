@@ -73,10 +73,7 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
   return (
     <>
       <Tilt3DCard maxTilt={5} className="rounded-bento">
-        <article
-          style={{ transformStyle: "preserve-3d" }}
-          className="group flex h-full flex-col rounded-bento border border-[#0A1A3C]/10 bg-white/85 p-3 shadow-card backdrop-blur-sm transition-all duration-300 hover:border-[#FF5B1A]/35 hover:shadow-elevated"
-        >
+        <article className="group flex h-full flex-col rounded-bento border border-[#0A1A3C]/10 bg-white p-3 shadow-card transition-[border-color,box-shadow] duration-200 hover:border-[#FF5B1A]/35 hover:shadow-elevated">
           <Link
             ref={imageBoxRef}
             to={`/san-pham/${sanPham.slug}`}
@@ -127,28 +124,25 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
                 </span>
               )}
               {sanPham.coMoHinh3D && (
-                <span className="fs-glass inline-flex items-center gap-1 rounded-pill px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0A1A3C]">
+                <span className="inline-flex items-center gap-1 rounded-pill border border-[#0A1A3C]/12 bg-white/95 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0A1A3C] shadow-subtle">
                   <Box size={11} className="text-[#FF5B1A]" aria-hidden="true" />
                   3D
                 </span>
               )}
               {!sanPham.conHang && (
-                <span className="rounded-pill border border-line bg-[#FAFAF8]/90 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted backdrop-blur-sm">
+                <span className="rounded-pill border border-line bg-[#FAFAF8]/95 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
                   HẾT HÀNG
                 </span>
               )}
             </div>
 
-            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-1.5 rounded-pill bg-[#0A1A3C]/85 py-2 text-xs font-semibold text-[#FAFAF8] opacity-0 shadow-subtle backdrop-blur-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-center gap-1.5 rounded-pill bg-[#0A1A3C]/92 py-2 text-xs font-semibold text-[#FAFAF8] opacity-0 shadow-subtle transition-[opacity,transform] duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
               <span>Xem chi tiết</span>
               <ArrowUpRight size={14} aria-hidden="true" />
             </div>
           </Link>
 
-          <div
-            style={{ transform: "translateZ(12px)" }}
-            className="flex flex-1 flex-col px-2 pt-3.5 pb-1.5"
-          >
+          <div className="flex flex-1 flex-col px-2 pt-3.5 pb-1.5">
             <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
               <span className="truncate">
                 {sanPham.tenThuongHieu || "FashionStore"}

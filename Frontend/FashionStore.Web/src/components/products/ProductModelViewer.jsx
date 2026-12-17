@@ -226,9 +226,11 @@ export default function ProductModelViewer({
     const effectState = {
       cancelled: false,
       isDragging: false,
+      inView: true,
       animationFrameId: 0,
     };
     let resizeObserver = null;
+    let viewObserver = null;
     let renderer = null;
     let controls = null;
     let envRenderTarget = null;
@@ -253,7 +255,7 @@ export default function ProductModelViewer({
         alpha: true,
         powerPreference: "high-performance",
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(initialWidth, initialHeight);
       const activePreset =
         STUDIO_PRESETS[presetRef.current] || STUDIO_PRESETS.studio;
@@ -298,7 +300,7 @@ export default function ProductModelViewer({
       );
       keyLight.position.set(3, 5.5, 4.5);
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(2048, 2048);
+      keyLight.shadow.mapSize.set(1024, 1024);
       keyLight.shadow.camera.left = -2.5;
       keyLight.shadow.camera.right = 2.5;
       keyLight.shadow.camera.top = 2.8;
@@ -532,12 +534,33 @@ export default function ProductModelViewer({
       resizeObserver.observe(mount);
 
       const animate = () => {
-        if (effectState.cancelled) return;
+        if (effectState.cancelled || !effectState.inView) {
+          effectState.animationFrameId = 0;
+          return;
+        }
         effectState.animationFrameId = requestAnimationFrame(animate);
         controls.autoRotate = !effectState.isDragging && autoRotateRef.current;
         controls.update();
         renderer.render(scene, camera);
       };
+
+      if (typeof IntersectionObserver !== "undefined") {
+        viewObserver = new IntersectionObserver(
+          (entries) => {
+            effectState.inView = Boolean(entries[0]?.isIntersecting);
+            if (
+              effectState.inView &&
+              !effectState.cancelled &&
+              !effectState.animationFrameId
+            ) {
+              effectState.animationFrameId = requestAnimationFrame(animate);
+            }
+          },
+          { rootMargin: "100px 0px" },
+        );
+        viewObserver.observe(mount);
+      }
+
       effectState.animationFrameId = requestAnimationFrame(animate);
     } catch {
       Promise.resolve().then(() => {
@@ -559,6 +582,7 @@ export default function ProductModelViewer({
       if (effectState.animationFrameId) {
         cancelAnimationFrame(effectState.animationFrameId);
       }
+      if (viewObserver) viewObserver.disconnect();
       if (resizeObserver) resizeObserver.disconnect();
       if (controls) controls.dispose();
       if (modelRoot) donDepObject3D(modelRoot);

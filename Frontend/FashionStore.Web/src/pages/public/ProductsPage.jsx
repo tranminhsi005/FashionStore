@@ -628,7 +628,7 @@ export default function ProductsPage() {
           {/* PRODUCT LIST */}
           <section aria-label="Danh sách sản phẩm">
             {/* TOOLBAR */}
-            <div className="fs-glass mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card px-4 py-3.5 sm:px-5">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-[#0A1A3C]/10 bg-white/95 px-4 py-3.5 shadow-subtle sm:px-5">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
@@ -765,7 +765,7 @@ export default function ProductsPage() {
             {!dangTai && !loi && sanPhams.length > 0 && cheDoHienThi === "grid" && (
               <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
                 {sanPhams.map((sp, index) => (
-                  <div key={sp.id} className="h-full">
+                  <div key={sp.id} className="h-full [contain:layout_style]">
                     <ProductCard
                       sanPham={sp}
                       loadMode={

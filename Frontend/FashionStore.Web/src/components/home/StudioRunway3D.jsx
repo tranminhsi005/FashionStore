@@ -108,6 +108,9 @@ export default function StudioRunway3D({
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [loadedModels, setLoadedModels] = useState(false);
+  const [shouldLoadModels, setShouldLoadModels] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  );
   const [webglFailed, setWebglFailed] = useState(false);
 
   const runwayItems = useMemo(() => {
@@ -188,12 +191,11 @@ export default function StudioRunway3D({
       return undefined;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.enabled = false;
     renderer.setClearColor(0xffffff, 0);
 
     const canvas = renderer.domElement;
@@ -220,18 +222,7 @@ export default function StudioRunway3D({
 
     const key = new THREE.DirectionalLight(0xffffff, 2.4);
     key.position.set(3, 5.5, 4.5);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    const sc = key.shadow.camera;
-    sc.left = -3;
-    sc.right = 3;
-    sc.top = 4;
-    sc.bottom = -2;
-    sc.near = 0.5;
-    sc.far = 16;
-    key.shadow.bias = -0.0004;
-    key.shadow.normalBias = 0.02;
-    key.shadow.radius = 5;
+    key.castShadow = false;
 
     const rim = new THREE.DirectionalLight(0xff5b1a, 2.6);
     rim.position.set(-4, 3, -4);
@@ -241,13 +232,6 @@ export default function StudioRunway3D({
 
     rig.add(key, key.target, rim, rim.target, fill, fill.target);
     scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c4dd, 0.55));
-
-    const floorGeo = new THREE.PlaneGeometry(60, 60);
-    const floorMat = new THREE.ShadowMaterial({ opacity: 0.24 });
-    const floor = new THREE.Mesh(floorGeo, floorMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
 
     const tGlow = createRadialFloorTexture("rgba(255,91,26,0.34)");
     const tBlob = createRadialFloorTexture("rgba(10,26,60,0.38)");
@@ -262,6 +246,9 @@ export default function StudioRunway3D({
       pS: 0,
       curIdx: 0,
       rafId: 0,
+      secTop: 0,
+      secSpan: 1,
+      lastFov: 30,
     };
 
     const api = {
@@ -277,6 +264,11 @@ export default function StudioRunway3D({
     };
     sceneApiRef.current = api;
 
+    const measureSection = () => {
+      animState.secTop = sec.getBoundingClientRect().top + window.scrollY;
+      animState.secSpan = Math.max(1, sec.offsetHeight - window.innerHeight);
+    };
+
     const syncSize = () => {
       const w = stg.clientWidth || window.innerWidth;
       const h = stg.clientHeight || window.innerHeight;
@@ -284,9 +276,16 @@ export default function StudioRunway3D({
       renderer.setSize(w, h, false);
       cam.aspect = w / h;
       cam.updateProjectionMatrix();
+      measureSection();
     };
     syncSize();
     window.addEventListener("resize", syncSize);
+
+    let resizeObserver = null;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(measureSection);
+      resizeObserver.observe(sec);
+    }
 
     const onPointerDown = (e) => {
       dragRef.current.down = true;
@@ -303,10 +302,9 @@ export default function StudioRunway3D({
         return;
       }
 
-      const r = sec.getBoundingClientRect();
       const tg = Math.min(
         1,
-        Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)),
+        Math.max(0, (window.scrollY - animState.secTop) / animState.secSpan),
       );
       animState.pS = rm ? tg : animState.pS + (tg - animState.pS) * 0.09;
 
@@ -343,8 +341,12 @@ export default function StudioRunway3D({
       );
       cam.lookAt(P.x, P.y, P.z);
       cam.rotateZ(Math.sin(tf * Math.PI) * 0.07);
-      cam.fov = 30 + Math.sin(tf * Math.PI) * 7;
-      cam.updateProjectionMatrix();
+      const nextFov = 30 + Math.sin(tf * Math.PI) * 7;
+      if (Math.abs(nextFov - animState.lastFov) > 0.01) {
+        cam.fov = nextFov;
+        animState.lastFov = nextFov;
+        cam.updateProjectionMatrix();
+      }
 
       rig.position.set(P.x, 0, P.z);
       key.target.position.set(P.x, 0, P.z);
@@ -359,6 +361,13 @@ export default function StudioRunway3D({
       for (let j = 0; j < N; j += 1) {
         const m = stList[j];
         if (!m) continue;
+        const isNear = Math.abs(j - animState.curIdx) <= 1;
+        if (m.root) m.root.visible = isNear;
+        if (m.gl) m.gl.visible = isNear;
+        if (m.bm) m.bm.visible = isNear;
+        if (m.rg) m.rg.visible = isNear;
+        if (!isNear) continue;
+
         const on = j === animState.curIdx ? 1 : 0;
         m.act += (on - m.act) * 0.08;
         m.spin *= 0.94;
@@ -396,17 +405,33 @@ export default function StudioRunway3D({
     );
     observer.observe(sec);
 
+    const preloadObserver =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              if (entries[0]?.isIntersecting) {
+                setShouldLoadModels(true);
+                preloadObserver.disconnect();
+              }
+            },
+            { rootMargin: "120% 0px" },
+          )
+        : null;
+    if (preloadObserver) {
+      preloadObserver.observe(sec);
+    }
+
     return () => {
       animState.cancelled = true;
       sceneApiRef.current = null;
       cancelAnimationFrame(animState.rafId);
       observer.disconnect();
+      if (preloadObserver) preloadObserver.disconnect();
+      if (resizeObserver) resizeObserver.disconnect();
       window.removeEventListener("resize", syncSize);
       canvas.removeEventListener("pointerdown", onPointerDown);
 
       disposeObjectTree(modelsGroup);
-      floorGeo.dispose();
-      floorMat.dispose();
       tGlow.dispose();
       tBlob.dispose();
       envTarget.dispose();
@@ -430,13 +455,13 @@ export default function StudioRunway3D({
       disposeObjectTree(child);
     }
 
-    if (isLoadingProducts || runwayItems.length === 0) {
+    if (!shouldLoadModels || isLoadingProducts || runwayItems.length === 0) {
       api.stations = [];
       Promise.resolve().then(() => setLoadedModels(false));
       return undefined;
     }
 
-    const loadState = { cancelled: false, done: 0 };
+    const loadState = { cancelled: false };
     const N = runwayItems.length;
     const stations = new Array(N).fill(null);
     api.stations = stations;
@@ -450,23 +475,18 @@ export default function StudioRunway3D({
     const loader = new GLTFLoader();
     loader.setCrossOrigin("anonymous");
 
-    const markDone = () => {
-      if (loadState.cancelled) return;
-      loadState.done += 1;
-      if (loadState.done >= N) {
-        setLoadedModels(true);
-      }
-    };
-
-    runwayItems.forEach((cfg, idx) => {
-      window.setTimeout(() => {
-        if (loadState.cancelled || !sceneApiRef.current) return;
-
+    const loadOneStation = (cfg, idx) =>
+      new Promise((resolve) => {
+        if (loadState.cancelled || !sceneApiRef.current) {
+          resolve();
+          return;
+        }
         loader.load(
           cfg.duongDanMoHinh3D,
           (gltf) => {
             if (loadState.cancelled || !sceneApiRef.current) {
               disposeObjectTree(gltf.scene);
+              resolve();
               return;
             }
             const o = gltf.scene;
@@ -474,7 +494,7 @@ export default function StudioRunway3D({
             const sz = bx.getSize(new THREE.Vector3());
             const ct = bx.getCenter(new THREE.Vector3());
             o.position.set(-ct.x, -bx.min.y, -ct.z);
-            tuneStudioGarmentMaterials(o, 8);
+            tuneStudioGarmentMaterials(o, 4, false);
 
             const gp = new THREE.Group();
             gp.add(o);
@@ -521,26 +541,53 @@ export default function StudioRunway3D({
               opacity: 0.4,
             });
             const rg = new THREE.Mesh(
-              new THREE.RingGeometry(cfg.r * 0.97, cfg.r, 72),
+              new THREE.RingGeometry(cfg.r * 0.97, cfg.r, 56),
               rmMat,
             );
             rg.rotation.x = -Math.PI / 2;
             rg.position.set(cfg.x, 0.008, cfg.z);
             api.modelsGroup.add(rg);
 
-            stations[idx] = { gp, s, gm, rm: rmMat, spin: 0, act: 0 };
-            markDone();
+            const isNear = Math.abs(idx - api.animState.curIdx) <= 1;
+            root.visible = isNear;
+            gl.visible = isNear;
+            bm.visible = isNear;
+            rg.visible = isNear;
+
+            stations[idx] = { root, gp, gl, bm, rg, s, gm, rm: rmMat, spin: 0, act: 0 };
+            if (idx === 0 && !loadState.cancelled) {
+              setLoadedModels(true);
+            }
+            resolve();
           },
           undefined,
-          markDone,
+          () => resolve(),
         );
-      }, idx * 100);
-    });
+      });
+
+    const loadSequential = async () => {
+      for (let idx = 0; idx < N; idx += 1) {
+        if (loadState.cancelled || !sceneApiRef.current) return;
+        await loadOneStation(runwayItems[idx], idx);
+        if (loadState.cancelled) return;
+        if (idx === 0) {
+          setLoadedModels(true);
+        }
+        if (idx < N - 1) {
+          await new Promise((r) => window.setTimeout(r, 80));
+        }
+      }
+      if (!loadState.cancelled) {
+        setLoadedModels(true);
+      }
+    };
+
+    loadSequential();
 
     return () => {
       loadState.cancelled = true;
     };
-  }, [runwayItems, runwayUrlsKey, isLoadingProducts]);
+  }, [runwayItems, runwayUrlsKey, isLoadingProducts, shouldLoadModels]);
 
   function handlePointerMove(e) {
     pointerRef.current.mx = e.clientX / window.innerWidth - 0.5;
@@ -559,6 +606,7 @@ export default function StudioRunway3D({
   }
 
   function jumpToStation(index) {
+    setShouldLoadModels(true);
     const sec = sectionRef.current;
     if (!sec || runwayItems.length === 0) return;
     const top = window.scrollY + sec.getBoundingClientRect().top;
@@ -620,7 +668,7 @@ export default function StudioRunway3D({
         )}
 
         {/* Top-left Hint Pill */}
-        <p className="pointer-events-none absolute top-[92px] left-[4vw] z-10 rounded-[22px] border border-[#0A1A3C]/14 bg-white/55 px-4.5 py-2.5 text-sm text-[#0A1A3C] backdrop-blur-[18px] backdrop-saturate-150">
+        <p className="pointer-events-none absolute top-[92px] left-[4vw] z-10 rounded-[22px] border border-[#0A1A3C]/12 bg-[#FAFAF8]/94 px-4.5 py-2.5 text-sm text-[#0A1A3C] shadow-elevated">
           Thử đồ 3D: kéo để xoay, cuộn để đi tiếp
         </p>
 
@@ -637,7 +685,7 @@ export default function StudioRunway3D({
         {/* Bottom-left Active Garment Card */}
         {currentItem && (
           <div
-            className="absolute left-[4vw] z-10 w-[min(340px,92vw)] rounded-[22px] border border-[#0A1A3C]/16 bg-white/55 p-5 text-[#0A1A3C] backdrop-blur-[18px] backdrop-saturate-150 transition-opacity duration-350"
+            className="absolute left-[4vw] z-10 w-[min(340px,92vw)] rounded-[22px] border border-[#0A1A3C]/12 bg-[#FAFAF8]/94 p-5 text-[#0A1A3C] shadow-elevated transition-opacity duration-350"
             style={{ bottom: "calc(4svh + env(safe-area-inset-bottom, 0px))" }}
           >
             <Link
@@ -717,7 +765,7 @@ export default function StudioRunway3D({
         {/* Center Loading Pill */}
         {!webglFailed && (
           <div
-            className={`pointer-events-none absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-[22px] border border-[#0A1A3C]/14 bg-white/60 px-6 py-3.5 text-sm text-[#0A1A3C] backdrop-blur-[18px] backdrop-saturate-150 transition-opacity duration-500 ${
+            className={`pointer-events-none absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-[22px] border border-[#0A1A3C]/12 bg-[#FAFAF8]/94 px-6 py-3.5 text-sm text-[#0A1A3C] shadow-elevated transition-opacity duration-500 ${
               loadedModels ? "opacity-0" : "opacity-100"
             }`}
           >

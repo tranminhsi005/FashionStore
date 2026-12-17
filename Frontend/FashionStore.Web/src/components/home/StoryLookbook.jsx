@@ -132,10 +132,11 @@ export default function StoryLookbook({
     const qy = frame ? gsap.quickTo(frame, "rotationY", { duration: 0.8, ease: "power3" }) : null;
     const qx = frame ? gsap.quickTo(frame, "rotationX", { duration: 0.8, ease: "power3" }) : null;
 
-    const rafState = { id: 0 };
+    const rafState = { id: 0, inView: true };
 
     const updateOnScroll = () => {
       rafState.id = 0;
+      if (!rafState.inView) return;
       const r = section.getBoundingClientRect();
       const span = Math.max(1, r.height - window.innerHeight);
       const p = Math.min(0.999, Math.max(0, -r.top / span));
@@ -151,14 +152,30 @@ export default function StoryLookbook({
     };
 
     const schedule = () => {
+      if (!rafState.inView) return;
       if (!rafState.id) rafState.id = requestAnimationFrame(updateOnScroll);
     };
+
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              rafState.inView = Boolean(entries[0]?.isIntersecting);
+              if (rafState.inView) schedule();
+            },
+            { rootMargin: "150px 0px" },
+          )
+        : null;
+    if (observer) {
+      observer.observe(section);
+    }
 
     updateOnScroll();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule, { passive: true });
 
     return () => {
+      if (observer) observer.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       if (rafState.id) cancelAnimationFrame(rafState.id);

@@ -27,13 +27,60 @@ export default function CustomCursor() {
       vy: 0,
       lastTime: performance.now(),
       rafId: 0,
+      shown: false,
       activeMagnetic: null,
     };
 
     const setShown = (visible) => {
+      if (spring.shown === visible) return;
+      spring.shown = visible;
       cur.classList.toggle("on", visible);
       badge.classList.toggle("on", visible);
       docEl.classList.toggle("hc", visible);
+    };
+
+    const tickSpring = (now) => {
+      const dt = Math.min(0.033, Math.max(0, (now - spring.lastTime) / 1000));
+      spring.lastTime = now;
+
+      if (rm) {
+        spring.fx = spring.tx;
+        spring.fy = spring.ty;
+        spring.vx = 0;
+        spring.vy = 0;
+      } else {
+        spring.vx += (-500 * (spring.fx - spring.tx) - 50 * spring.vx) * dt;
+        spring.vy += (-500 * (spring.fy - spring.ty) - 50 * spring.vy) * dt;
+        spring.fx += spring.vx * dt;
+        spring.fy += spring.vy * dt;
+      }
+
+      const settled =
+        rm ||
+        (Math.abs(spring.fx - spring.tx) < 0.25 &&
+          Math.abs(spring.fy - spring.ty) < 0.25 &&
+          Math.abs(spring.vx) < 0.5 &&
+          Math.abs(spring.vy) < 0.5);
+
+      if (settled) {
+        spring.fx = spring.tx;
+        spring.fy = spring.ty;
+        spring.vx = 0;
+        spring.vy = 0;
+        badge.style.transform = `translate3d(${spring.fx}px, ${spring.fy}px, 0)`;
+        spring.rafId = 0;
+        return;
+      }
+
+      badge.style.transform = `translate3d(${spring.fx}px, ${spring.fy}px, 0)`;
+      spring.rafId = requestAnimationFrame(tickSpring);
+    };
+
+    const scheduleTick = () => {
+      if (!spring.rafId) {
+        spring.lastTime = performance.now();
+        spring.rafId = requestAnimationFrame(tickSpring);
+      }
     };
 
     const resetMagnetic = (el) => {
@@ -54,6 +101,7 @@ export default function CustomCursor() {
       spring.tx = e.clientX + 16;
       spring.ty = e.clientY + 20;
       setShown(true);
+      scheduleTick();
 
       if (rm) return;
 
@@ -89,25 +137,6 @@ export default function CustomCursor() {
       }
     };
 
-    const tickSpring = (now) => {
-      const dt = Math.min(0.033, Math.max(0, (now - spring.lastTime) / 1000));
-      spring.lastTime = now;
-
-      if (rm) {
-        spring.fx = spring.tx;
-        spring.fy = spring.ty;
-      } else {
-        spring.vx += (-500 * (spring.fx - spring.tx) - 50 * spring.vx) * dt;
-        spring.vy += (-500 * (spring.fy - spring.ty) - 50 * spring.vy) * dt;
-        spring.fx += spring.vx * dt;
-        spring.fy += spring.vy * dt;
-      }
-
-      badge.style.transform = `translate3d(${spring.fx}px, ${spring.fy}px, 0)`;
-      spring.rafId = requestAnimationFrame(tickSpring);
-    };
-
-    spring.rafId = requestAnimationFrame(tickSpring);
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     docEl.addEventListener("mouseleave", handleLeave);
     window.addEventListener("blur", handleLeave);

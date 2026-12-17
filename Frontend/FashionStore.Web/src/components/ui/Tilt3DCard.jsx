@@ -14,6 +14,7 @@ export default function Tilt3DCard({
 }) {
   const cardRef = useRef(null);
   const frameRef = useRef(null);
+  const rectRef = useRef(null);
 
   useEffect(() => {
     return () => {
@@ -22,6 +23,10 @@ export default function Tilt3DCard({
       }
     };
   }, []);
+
+  function handlePointerEnter() {
+    rectRef.current = cardRef.current?.getBoundingClientRect() || null;
+  }
 
   function handlePointerMove(event) {
     if (event.pointerType === "touch") return;
@@ -44,7 +49,8 @@ export default function Tilt3DCard({
 
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = null;
-      const rect = element.getBoundingClientRect();
+      const rect = rectRef.current || element.getBoundingClientRect();
+      rectRef.current = rect;
       if (!rect.width || !rect.height) return;
 
       const px = (clientX - rect.left) / rect.width;
@@ -56,6 +62,7 @@ export default function Tilt3DCard({
   }
 
   function handlePointerLeave() {
+    rectRef.current = null;
     if (frameRef.current !== null) {
       cancelAnimationFrame(frameRef.current);
       frameRef.current = null;
@@ -70,9 +77,9 @@ export default function Tilt3DCard({
     <div style={{ perspective: `${perspective}px` }} className="h-full">
       <div
         ref={cardRef}
+        onPointerEnter={handlePointerEnter}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        style={{ transformStyle: "preserve-3d" }}
         className={`fs-tilt-card relative h-full ${className}`}
         {...rest}
       >

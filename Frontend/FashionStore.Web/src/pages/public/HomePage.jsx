@@ -207,7 +207,7 @@ function HomePage() {
           );
       }
 
-      // Outlined Marquee + velocity timeScale + ticker damped skewX
+      // Outlined Marquee + velocity timeScale + ticker damped skewX (pause when offscreen)
       let tickerFn = null;
       if (marqueeInnerRef.current && marqueeRef.current) {
         const mqTween = gsap.to(marqueeInnerRef.current, {
@@ -216,12 +216,17 @@ function HomePage() {
           ease: "none",
           repeat: -1,
         });
-        const state = { sk: 0 };
+        const state = { sk: 0, visible: true, lastAppliedSk: 0 };
 
         ScrollTrigger.create({
           trigger: marqueeRef.current,
           start: "top bottom",
           end: "bottom top",
+          onToggle: (self) => {
+            state.visible = self.isActive;
+            if (self.isActive) mqTween.play();
+            else mqTween.pause();
+          },
           onUpdate: (s) => {
             const v = s.getVelocity();
             state.sk = Math.max(-14, Math.min(14, v / -120));
@@ -230,10 +235,26 @@ function HomePage() {
         });
 
         tickerFn = () => {
+          if (!state.visible) return;
           state.sk *= 0.92;
-          mqTween.timeScale(mqTween.timeScale() + (1 - mqTween.timeScale()) * 0.08);
+          const ts = mqTween.timeScale();
+          if (Math.abs(ts - 1) > 0.01) {
+            mqTween.timeScale(ts + (1 - ts) * 0.08);
+          } else if (ts !== 1) {
+            mqTween.timeScale(1);
+          }
+
+          if (Math.abs(state.sk) < 0.02) {
+            if (state.lastAppliedSk !== 0 && marqueeInnerRef.current) {
+              gsap.set(marqueeInnerRef.current, { skewX: 0 });
+              state.lastAppliedSk = 0;
+            }
+            return;
+          }
+
           if (marqueeInnerRef.current) {
             gsap.set(marqueeInnerRef.current, { skewX: state.sk });
+            state.lastAppliedSk = state.sk;
           }
         };
         gsap.ticker.add(tickerFn);

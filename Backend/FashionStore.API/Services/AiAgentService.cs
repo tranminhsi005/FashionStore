@@ -87,23 +87,39 @@ namespace FashionStore.API.Services
             _logger = logger;
         }
 
-        public Task<AiChatResponseDto> ChatStorefrontAsync(
+        public async Task<AiChatResponseDto> ChatStorefrontAsync(
             AiChatRequestDto request,
             Guid? khachHangId,
             CancellationToken cancellationToken)
         {
+            string? popularDigest = null;
+            bool usedCachedSnapshot = false;
+            try
+            {
+                AiStorefrontPopularSnapshotDto snapshot =
+                    await _storefrontCache.LaySnapshotCongKhaiAsync(cancellationToken);
+                popularDigest = BuildCompactPopularDigest(snapshot);
+                usedCachedSnapshot = !string.IsNullOrWhiteSpace(popularDigest);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Khong the nap nhanh snapshot cache storefront cho prompt.");
+            }
+
             DateTimeOffset nowVn = DateTimeOffset.UtcNow.ToOffset(VnOffset);
             string systemPrompt = AiSystemPrompts.BuildStorefrontSystemPrompt(
                 khachHangId.HasValue,
                 request.CurrentRoute,
-                nowVn);
+                nowVn,
+                popularDigest);
 
-            return RunGeminiAgentLoopAsync(
+            return await RunGeminiAgentLoopAsync(
                 isAdmin: false,
                 systemPrompt: systemPrompt,
                 tools: AiToolDefinitions.GetStorefrontTools(),
                 request: request,
                 userId: khachHangId,
+                initialUsedCachedPopularData: usedCachedSnapshot,
                 cancellationToken: cancellationToken);
         }
 
@@ -123,6 +139,7 @@ namespace FashionStore.API.Services
                 tools: AiToolDefinitions.GetAdminTools(),
                 request: request,
                 userId: adminId,
+                initialUsedCachedPopularData: false,
                 cancellationToken: cancellationToken);
         }
 
@@ -132,6 +149,7 @@ namespace FashionStore.API.Services
             object[] tools,
             AiChatRequestDto request,
             Guid? userId,
+            bool initialUsedCachedPopularData,
             CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(_options.ApiKey))
@@ -154,7 +172,10 @@ namespace FashionStore.API.Services
 
             var contents = BuildInitialContents(request.History, userMessage);
             var actions = new List<AiUiActionDto>();
-            var state = new AgentExecutionState();
+            var state = new AgentExecutionState
+            {
+                UsedCachedPopularData = initialUsedCachedPopularData,
+            };
 
             int maxRounds = Math.Clamp(_options.MaxToolRounds, 1, 8);
             string finalReply = string.Empty;
@@ -222,6 +243,7 @@ namespace FashionStore.API.Services
                     break;
                 }
 
+                int actionsBefore = actions.Count;
                 var functionResponseParts = new List<object>();
                 foreach (var (fnName, fnArgs) in functionCalls)
                 {
@@ -240,6 +262,16 @@ namespace FashionStore.API.Services
                             }
                         }
                     });
+                }
+
+                // Tiet kiem 1 vong Gemini HTTP neu luot nay chi gom UI action thuan da thanh cong va model da kem cau tra loi
+                bool allPureUiActions = functionCalls.All(c => IsPureUiActionTool(c.Name));
+                if (allPureUiActions &&
+                    actions.Count >= actionsBefore + functionCalls.Count &&
+                    textParts.Count > 0)
+                {
+                    finalReply = string.Join("\n\n", textParts).Trim();
+                    break;
                 }
 
                 contents.Add(new
@@ -275,7 +307,7 @@ namespace FashionStore.API.Services
             string currentMessage)
         {
             var mergedTurns = new List<(string Role, List<string> Texts)>();
-            int maxHistory = Math.Clamp(_options.MaxHistoryMessages, 0, 20);
+            int maxHistory = Math.Clamp(_options.MaxHistoryMessages, 0, 10);
 
             if (history != null && maxHistory > 0)
             {
@@ -297,9 +329,9 @@ namespace FashionStore.API.Services
                     }
 
                     string text = item.Content.Trim();
-                    if (text.Length > 2000)
+                    if (text.Length > 600)
                     {
-                        text = text[..2000];
+                        text = text[..600];
                     }
 
                     if (mergedTurns.Count > 0 && mergedTurns[^1].Role == role)
@@ -369,6 +401,18 @@ namespace FashionStore.API.Services
                     primaryJson,
                     cancellationToken);
 
+                if (firstAttempt.Document == null && ShouldRetryWithoutThinkingConfig(firstAttempt.StatusCode, firstAttempt.Body))
+                {
+                    MarkNoThinkingConfig(primaryModel);
+                    string plainJson = BuildGenerateContentPayloadJson(systemPrompt, contents, tools, primaryModel);
+                    firstAttempt = await SendGenerateContentAsync(
+                        baseUrl,
+                        primaryModel,
+                        apiKey,
+                        plainJson,
+                        cancellationToken);
+                }
+
                 if (firstAttempt.Document != null)
                 {
                     return firstAttempt.Document;
@@ -419,6 +463,18 @@ namespace FashionStore.API.Services
                     candidateJson,
                     cancellationToken);
 
+                if (retryResult.Document == null && ShouldRetryWithoutThinkingConfig(retryResult.StatusCode, retryResult.Body))
+                {
+                    MarkNoThinkingConfig(candidate);
+                    string plainCandidateJson = BuildGenerateContentPayloadJson(systemPrompt, contents, tools, candidate);
+                    retryResult = await SendGenerateContentAsync(
+                        baseUrl,
+                        candidate,
+                        apiKey,
+                        plainCandidateJson,
+                        cancellationToken);
+                }
+
                 if (retryResult.Document != null)
                 {
                     _memoryCache.Set(resolvedCacheKey, candidate, TimeSpan.FromMinutes(30));
@@ -461,20 +517,18 @@ namespace FashionStore.API.Services
             object[] tools,
             string model)
         {
-            object generationConfig = SupportsZeroThinkingBudget(model)
+            object? thinkingConfig = BuildThinkingConfig(model);
+            object generationConfig = thinkingConfig != null
                 ? new
                 {
                     temperature = 0.2,
-                    maxOutputTokens = 2048,
-                    thinkingConfig = new
-                    {
-                        thinkingBudget = 0,
-                    },
+                    maxOutputTokens = 1024,
+                    thinkingConfig,
                 }
                 : new
                 {
                     temperature = 0.2,
-                    maxOutputTokens = 2048,
+                    maxOutputTokens = 1024,
                 };
 
             var payload = new
@@ -494,9 +548,111 @@ namespace FashionStore.API.Services
             return JsonSerializer.Serialize(payload, JsonOptions);
         }
 
-        private static bool SupportsZeroThinkingBudget(string model)
+        private object? BuildThinkingConfig(string model)
         {
-            return model.Contains("2.5-flash", StringComparison.OrdinalIgnoreCase);
+            string normalized = NormalizeModelName(model).ToLowerInvariant();
+            if (_memoryCache.TryGetValue($"ai_agent_no_thinking_cfg:{normalized}", out _))
+            {
+                return null;
+            }
+
+            if ((normalized.Contains("gemini-3", StringComparison.Ordinal) ||
+                 normalized.Contains("3.5-flash", StringComparison.Ordinal)) &&
+                normalized.Contains("flash", StringComparison.Ordinal))
+            {
+                return new { thinkingLevel = "minimal" };
+            }
+
+            if (normalized.Contains("2.5-flash", StringComparison.Ordinal))
+            {
+                return new { thinkingBudget = 0 };
+            }
+
+            return null;
+        }
+
+        private void MarkNoThinkingConfig(string model)
+        {
+            string normalized = NormalizeModelName(model).ToLowerInvariant();
+            _memoryCache.Set($"ai_agent_no_thinking_cfg:{normalized}", true, TimeSpan.FromHours(6));
+        }
+
+        private static bool ShouldRetryWithoutThinkingConfig(HttpStatusCode statusCode, string body)
+        {
+            if (statusCode != HttpStatusCode.BadRequest || string.IsNullOrWhiteSpace(body))
+            {
+                return false;
+            }
+
+            return body.Contains("thinkingConfig", StringComparison.OrdinalIgnoreCase) ||
+                   body.Contains("thinkingLevel", StringComparison.OrdinalIgnoreCase) ||
+                   body.Contains("thinkingBudget", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsPureUiActionTool(string toolName)
+        {
+            return toolName is "dieu_huong_khach_hang" or
+                "dien_ban_nhap_khach_hang" or
+                "admin_dieu_huong_trang" or
+                "admin_dien_ban_nhap";
+        }
+
+        private static string BuildCompactPopularDigest(AiStorefrontPopularSnapshotDto snapshot)
+        {
+            var sb = new StringBuilder();
+            if (snapshot.DanhMucs.Count > 0)
+            {
+                sb.Append("Danh mục: ")
+                  .Append(string.Join(", ", snapshot.DanhMucs.Take(12).Select(x => $"{x.Ten} [{x.Id}]")))
+                  .AppendLine();
+            }
+
+            if (snapshot.ThuongHieus.Count > 0)
+            {
+                sb.Append("Thương hiệu: ")
+                  .Append(string.Join(", ", snapshot.ThuongHieus.Take(12).Select(x => $"{x.Ten} [{x.Id}]")))
+                  .AppendLine();
+            }
+
+            if (snapshot.MauSacs.Count > 0)
+            {
+                sb.Append("Màu: ")
+                  .Append(string.Join(", ", snapshot.MauSacs.Take(15).Select(x => x.Ten)))
+                  .AppendLine();
+            }
+
+            if (snapshot.KichCos.Count > 0)
+            {
+                sb.Append("Size: ")
+                  .Append(string.Join(", ", snapshot.KichCos.Take(12).Select(x => x.Ten)))
+                  .AppendLine();
+            }
+
+            AppendProductDigestGroup(sb, "Bán chạy", snapshot.BanChayNhat.Take(5));
+            AppendProductDigestGroup(sb, "Nổi bật/Hot", snapshot.NoiBatHot.Take(5));
+            AppendProductDigestGroup(sb, "Mới về", snapshot.MoiNhat.Take(5));
+            return sb.ToString().Trim();
+        }
+
+        private static void AppendProductDigestGroup(
+            StringBuilder sb,
+            string title,
+            IEnumerable<AiPublicProductSummaryDto> items)
+        {
+            var list = items.ToList();
+            if (list.Count == 0) return;
+
+            sb.Append(title).Append(": ");
+            sb.Append(string.Join(" ; ", list.Select(p =>
+            {
+                string gia = p.GiaThapNhat == p.GiaCaoNhat
+                    ? $"{p.GiaThapNhat:N0}đ"
+                    : $"{p.GiaThapNhat:N0}-{p.GiaCaoNhat:N0}đ";
+                string tag3D = p.CoMoHinh3D ? "3D" : "2D";
+                string stock = p.ConHang ? "Còn" : "Hết";
+                return $"{p.Ten} (slug:{p.Slug}, {gia}, {tag3D}, {stock})";
+            })));
+            sb.AppendLine();
         }
 
         private static string GetModelFamilyKey(string model)

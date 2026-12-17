@@ -41,13 +41,35 @@ function MainLayout() {
       resizeObserver: null,
     };
 
-    const updateProgressBar = () => {
+    const progressState = {
+      maxScroll: Math.max(0, document.documentElement.scrollHeight - window.innerHeight),
+      progressRafId: 0,
+      saveTimerId: 0,
+    };
+
+    const applyProgressBar = () => {
+      progressState.progressRafId = 0;
       const bar = progressBarRef.current;
       if (!bar) return;
-      const docEl = document.documentElement;
-      const maxScroll = docEl.scrollHeight - window.innerHeight;
-      const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100)) : 0;
-      bar.style.width = `${pct}%`;
+      const ratio =
+        progressState.maxScroll > 0
+          ? Math.min(1, Math.max(0, window.scrollY / progressState.maxScroll))
+          : 0;
+      bar.style.transform = `scaleX(${ratio})`;
+    };
+
+    const scheduleProgressBar = () => {
+      if (!progressState.progressRafId) {
+        progressState.progressRafId = requestAnimationFrame(applyProgressBar);
+      }
+    };
+
+    const measureMaxScroll = () => {
+      progressState.maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      scheduleProgressBar();
     };
 
     const stopRestoring = () => {
@@ -68,14 +90,25 @@ function MainLayout() {
     };
 
     const handleScroll = () => {
-      updateProgressBar();
+      scheduleProgressBar();
       if (restoreState.active) return;
-      saveScrollPosition(locationKey, routeKey, window.scrollY);
+      if (progressState.saveTimerId) {
+        clearTimeout(progressState.saveTimerId);
+      }
+      progressState.saveTimerId = setTimeout(() => {
+        progressState.saveTimerId = 0;
+        saveScrollPosition(locationKey, routeKey, window.scrollY);
+      }, 180);
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", updateProgressBar, { passive: true });
-    updateProgressBar();
+    window.addEventListener("resize", measureMaxScroll, { passive: true });
+    let docResizeObserver = null;
+    if (typeof ResizeObserver !== "undefined") {
+      docResizeObserver = new ResizeObserver(measureMaxScroll);
+      docResizeObserver.observe(document.documentElement);
+    }
+    applyProgressBar();
 
     const cancelOnUserInput = () => {
       stopRestoring();
@@ -95,7 +128,7 @@ function MainLayout() {
         const applyTargetScroll = () => {
           if (!restoreState.active) return;
           window.scrollTo({ top: targetY, left: 0, behavior: "instant" });
-          updateProgressBar();
+          measureMaxScroll();
         };
 
         applyTargetScroll();
@@ -142,14 +175,23 @@ function MainLayout() {
       isFirstRenderRef.current = false;
     } else if (window.scrollY > 0) {
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-      updateProgressBar();
+      applyProgressBar();
     }
 
     return () => {
       const leavingY = window.scrollY;
       stopRestoring();
+      if (progressState.progressRafId) {
+        cancelAnimationFrame(progressState.progressRafId);
+      }
+      if (progressState.saveTimerId) {
+        clearTimeout(progressState.saveTimerId);
+      }
+      if (docResizeObserver) {
+        docResizeObserver.disconnect();
+      }
       window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", updateProgressBar);
+      window.removeEventListener("resize", measureMaxScroll);
       window.removeEventListener("wheel", cancelOnUserInput);
       window.removeEventListener("touchstart", cancelOnUserInput);
       window.removeEventListener("pointerdown", cancelOnUserInput);

@@ -114,22 +114,42 @@ export default function FsFoxMascot({
       return undefined;
     }
 
+    const el = rootRef.current;
+    if (!el) return undefined;
+
     const track = {
       sector: -1,
       pointer: null,
+      cx: 0,
+      cy: 0,
+      hasCenter: false,
+      rafId: 0,
+    };
+
+    const measureCenter = () => {
+      const box = el.getBoundingClientRect();
+      if (!box.width && !box.height) return;
+      track.cx = box.left + box.width / 2;
+      track.cy = box.top + box.height / 2;
+      track.hasCenter = true;
     };
 
     const aim = () => {
-      const el = rootRef.current;
-      if (!el || !track.pointer) return;
+      track.rafId = 0;
+      if (!track.pointer) return;
+      if (!track.hasCenter) {
+        measureCenter();
+      }
+      if (!track.hasCenter) return;
 
-      const box = el.getBoundingClientRect();
-      const dx = track.pointer.x - (box.left + box.width / 2);
-      const dy = track.pointer.y - (box.top + box.height / 2);
+      const dx = track.pointer.x - track.cx;
+      const dy = track.pointer.y - track.cy;
 
       if (Math.hypot(dx, dy) < DEAD_ZONE) {
-        track.sector = -1;
-        setDirection("center");
+        if (track.sector !== -1) {
+          track.sector = -1;
+          setDirection("center");
+        }
         return;
       }
 
@@ -149,15 +169,26 @@ export default function FsFoxMascot({
 
     const onPointerMove = (event) => {
       track.pointer = { x: event.clientX, y: event.clientY };
-      aim();
+      if (!track.rafId) {
+        track.rafId = requestAnimationFrame(aim);
+      }
     };
 
+    measureCenter();
+    let resizeObserver = null;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(measureCenter);
+      resizeObserver.observe(el);
+    }
+
     window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("scroll", aim, { passive: true });
+    window.addEventListener("resize", measureCenter, { passive: true });
 
     return () => {
+      if (track.rafId) cancelAnimationFrame(track.rafId);
+      if (resizeObserver) resizeObserver.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("scroll", aim);
+      window.removeEventListener("resize", measureCenter);
     };
   }, []);
 

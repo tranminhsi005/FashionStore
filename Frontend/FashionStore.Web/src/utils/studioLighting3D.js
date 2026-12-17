@@ -64,12 +64,16 @@ export function createRadialFloorTexture(colorZero) {
   return tex;
 }
 
-export function tuneStudioGarmentMaterials(root, maxAniso = 8) {
+export function tuneStudioGarmentMaterials(
+  root,
+  maxAniso = 4,
+  enableShadows = true,
+) {
   if (!root) return;
   root.traverse((node) => {
     if (!node.isMesh) return;
-    node.castShadow = true;
-    node.receiveShadow = true;
+    node.castShadow = enableShadows;
+    node.receiveShadow = enableShadows;
 
     const mats = Array.isArray(node.material) ? node.material : [node.material];
     for (const mat of mats) {
