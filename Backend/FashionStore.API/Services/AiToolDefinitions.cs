@@ -63,22 +63,12 @@ namespace FashionStore.API.Services
                 new
                 {
                     name = "xem_gio_hang_cua_toi",
-                    description = "Đọc giỏ hàng hiện tại của khách hàng đang đăng nhập (danh sách sản phẩm, màu/size, số lượng, tổng tiền).",
-                    parameters = new
-                    {
-                        type = "OBJECT",
-                        properties = new Dictionary<string, object>()
-                    }
+                    description = "Đọc giỏ hàng hiện tại của khách hàng đang đăng nhập (danh sách sản phẩm, màu/size, số lượng, tổng tiền)."
                 },
                 new
                 {
                     name = "xem_dia_chi_cua_toi",
-                    description = "Đọc sổ địa chỉ giao hàng của khách hàng đang đăng nhập.",
-                    parameters = new
-                    {
-                        type = "OBJECT",
-                        properties = new Dictionary<string, object>()
-                    }
+                    description = "Đọc sổ địa chỉ giao hàng của khách hàng đang đăng nhập."
                 },
                 new
                 {

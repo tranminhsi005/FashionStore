@@ -270,7 +270,7 @@ namespace FashionStore.API.Services
             List<AiChatHistoryItemDto>? history,
             string currentMessage)
         {
-            var contents = new List<object>();
+            var mergedTurns = new List<(string Role, List<string> Texts)>();
             int maxHistory = Math.Clamp(_options.MaxHistoryMessages, 0, 20);
 
             if (history != null && maxHistory > 0)
@@ -286,27 +286,45 @@ namespace FashionStore.API.Services
                         ? "model"
                         : "user";
 
+                    // Gemini yeu cau hoi thoai bat dau bang luot user
+                    if (mergedTurns.Count == 0 && role == "model")
+                    {
+                        continue;
+                    }
+
                     string text = item.Content.Trim();
                     if (text.Length > 2000)
                     {
                         text = text[..2000];
                     }
 
-                    contents.Add(new
+                    if (mergedTurns.Count > 0 && mergedTurns[^1].Role == role)
                     {
-                        role,
-                        parts = new[] { new { text } },
-                    });
+                        mergedTurns[^1].Texts.Add(text);
+                    }
+                    else
+                    {
+                        mergedTurns.Add((role, new List<string> { text }));
+                    }
                 }
             }
 
-            contents.Add(new
+            if (mergedTurns.Count > 0 && mergedTurns[^1].Role == "user")
             {
-                role = "user",
-                parts = new[] { new { text = currentMessage } },
-            });
+                mergedTurns[^1].Texts.Add(currentMessage);
+            }
+            else
+            {
+                mergedTurns.Add(("user", new List<string> { currentMessage }));
+            }
 
-            return contents;
+            return mergedTurns
+                .Select(turn => (object)new
+                {
+                    role = turn.Role,
+                    parts = new[] { new { text = string.Join("\n", turn.Texts) } },
+                })
+                .ToList();
         }
 
         private async Task<JsonDocument> CallGeminiAsync(
@@ -318,22 +336,23 @@ namespace FashionStore.API.Services
             string baseUrl = (_options.BaseUrl ?? "https://generativelanguage.googleapis.com/v1beta").TrimEnd('/');
             string model = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-2.5-flash" : _options.Model.Trim();
             string endpoint = $"{baseUrl}/models/{Uri.EscapeDataString(model)}:generateContent";
+            string apiKey = _options.ApiKey.Trim().Trim('"', '\'');
 
             var payload = new
             {
-                system_instruction = new
+                systemInstruction = new
                 {
                     parts = new[] { new { text = systemPrompt } },
                 },
                 contents,
                 tools = new[]
                 {
-                    new { function_declarations = tools },
+                    new { functionDeclarations = tools },
                 },
                 generationConfig = new
                 {
                     temperature = 0.2,
-                    maxOutputTokens = 1400,
+                    maxOutputTokens = 4096,
                 },
             };
 
@@ -342,7 +361,7 @@ namespace FashionStore.API.Services
             {
                 Content = new StringContent(json, Encoding.UTF8, "application/json"),
             };
-            httpRequest.Headers.Add("x-goog-api-key", _options.ApiKey.Trim());
+            httpRequest.Headers.Add("x-goog-api-key", apiKey);
 
             int timeoutSeconds = Math.Clamp(_options.TimeoutSeconds, 10, 60);
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -376,12 +395,28 @@ namespace FashionStore.API.Services
 
                     if (response.StatusCode == HttpStatusCode.TooManyRequests)
                     {
-                        throw new AiAgentServiceException(429, "Trợ lý AI đang nhận nhiều yêu cầu, bạn đợi vài giây rồi thử lại nhé.");
+                        throw new AiAgentServiceException(429, "Trợ lý AI đang hết hạn mức hoặc nhận quá nhiều yêu cầu, bạn đợi vài giây rồi thử lại nhé.");
                     }
 
                     if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
                     {
-                        throw new AiAgentServiceException(503, "Khóa API Gemini chưa hợp lệ hoặc chưa được cấp quyền.");
+                        throw new AiAgentServiceException(503, "Khóa API Gemini chưa được cấp quyền hoặc bị hạn chế.");
+                    }
+
+                    if (response.StatusCode == HttpStatusCode.BadRequest)
+                    {
+                        if (responseBody.Contains("API_KEY_INVALID", StringComparison.OrdinalIgnoreCase) ||
+                            responseBody.Contains("API key not valid", StringComparison.OrdinalIgnoreCase))
+                        {
+                            throw new AiAgentServiceException(503, "Khóa API Gemini (AiAgent:ApiKey) không hợp lệ. Vui lòng kiểm tra lại cấu hình.");
+                        }
+
+                        throw new AiAgentServiceException(502, "Yêu cầu gửi tới dịch vụ AI không hợp lệ (Gemini 400). Vui lòng kiểm tra log máy chủ.");
+                    }
+
+                    if (response.StatusCode == HttpStatusCode.NotFound)
+                    {
+                        throw new AiAgentServiceException(503, "Mô hình AI cấu hình (AiAgent:Model) không tồn tại hoặc không được hỗ trợ.");
                     }
 
                     throw new AiAgentServiceException(502, "Dịch vụ AI tạm thời gián đoạn, vui lòng thử lại sau.");
