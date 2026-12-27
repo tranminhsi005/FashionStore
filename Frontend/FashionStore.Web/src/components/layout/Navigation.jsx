@@ -2,7 +2,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 
 const navigationItems = [
   { label: "Phối đồ", to: "/#story", hashId: "story", isAnchor: true },
-  { label: "Thử đồ 3D", to: "/#studio", hashId: "studio", isAnchor: true },
+  { label: "Mẫu 3D mới", to: "/#studio", hashId: "studio", isAnchor: true },
   { label: "Bộ sưu tập", to: "/san-pham" },
 ];
 
