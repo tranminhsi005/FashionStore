@@ -7,13 +7,13 @@ import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { prefersReducedMotion } from "../../utils/reducedMotion";
 import {
   STUDIO_ENV_INTENSITY,
+  STUDIO_EXPOSURE,
   createFloorPlaneMesh,
   createRadialFloorTexture,
   createStudioEnvironment,
   createStudioLights,
   createStudioWebGLRenderer,
   disposeObjectTree,
-  syncFrontalStudioLights,
   tuneStudioGarmentMaterials,
 } from "../../utils/studioLighting3D";
 
@@ -158,7 +158,10 @@ export default function StudioRunway3D({
     const rm = prefersReducedMotion();
     let renderer;
     try {
-      renderer = createStudioWebGLRenderer({ exposure: 0.82, shadowMap: false });
+      renderer = createStudioWebGLRenderer({
+        exposure: STUDIO_EXPOSURE,
+        shadowMap: true,
+      });
     } catch {
       Promise.resolve().then(() => setWebglFailed(true));
       return undefined;
@@ -181,18 +184,8 @@ export default function StudioRunway3D({
     scene.environment = envTarget.texture;
     scene.environmentIntensity = STUDIO_ENV_INTENSITY;
 
-    const lights = createStudioLights();
-    const { hemiLight, keyLight, rimLight, fillLight } = lights;
-    scene.add(
-      hemiLight,
-      keyLight,
-      keyLight.target,
-      rimLight,
-      rimLight.target,
-      fillLight,
-      fillLight.target,
-    );
-    const focusTarget = new THREE.Vector3();
+    const { lightRig } = createStudioLights({ castShadow: true });
+    scene.add(lightRig);
 
     const tGlow = createRadialFloorTexture("rgba(255,91,26,0.34)");
     const tBlob = createRadialFloorTexture("rgba(10,26,60,0.38)");
@@ -309,7 +302,7 @@ export default function StudioRunway3D({
         cam.updateProjectionMatrix();
       }
 
-      syncFrontalStudioLights(lights, cam, focusTarget.set(P.x, P.y, P.z));
+      lightRig.position.set(P.x, 0, P.z);
 
       if (!dragRef.current.down) {
         dragRef.current.dr *= 0.93;
@@ -449,7 +442,7 @@ export default function StudioRunway3D({
             const sz = bx.getSize(new THREE.Vector3());
             const ct = bx.getCenter(new THREE.Vector3());
             o.position.set(-ct.x, -bx.min.y, -ct.z);
-            tuneStudioGarmentMaterials(o, 4, false);
+            tuneStudioGarmentMaterials(o, 4, true);
 
             const gp = new THREE.Group();
             gp.add(o);

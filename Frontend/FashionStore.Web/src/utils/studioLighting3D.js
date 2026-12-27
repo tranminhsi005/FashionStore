@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+THREE.ColorManagement.enabled = false;
+
 export const TEXTURE_KEYS = [
   "map",
   "normalMap",
@@ -33,16 +35,13 @@ export function disposeObjectTree(root) {
   });
 }
 
-export const STUDIO_ENV_INTENSITY = 0.45;
-
-const WORLD_UP = new THREE.Vector3(0, 1, 0);
-const _toCam = new THREE.Vector3();
-const _forward = new THREE.Vector3();
-const _right = new THREE.Vector3();
+export const STUDIO_ENV_INTENSITY = 0.84;
+export const STUDIO_EXPOSURE = 0.98;
+export const STUDIO_SHADOW_OPACITY = 0.2;
 
 export function createStudioWebGLRenderer({
-  exposure = 0.82,
-  shadowMap = false,
+  exposure = STUDIO_EXPOSURE,
+  shadowMap = true,
 } = {}) {
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -51,11 +50,11 @@ export function createStudioWebGLRenderer({
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = exposure;
   renderer.shadowMap.enabled = shadowMap;
   if (shadowMap) {
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   }
   renderer.domElement.style.display = "block";
   renderer.domElement.style.width = "100%";
@@ -63,100 +62,39 @@ export function createStudioWebGLRenderer({
   return renderer;
 }
 
-export function createStudioLights({
-  hemiIntensity = 0.38,
-  keyColor = 0xffffff,
-  keyIntensity = 1.15,
-  rimColor = 0xfff5ec,
-  rimIntensity = 0.32,
-  fillColor = 0xf0f4ff,
-  fillIntensity = 0.35,
-  castShadow = false,
-} = {}) {
-  const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x9aa4b8, hemiIntensity);
+export function createStudioLights({ castShadow = true } = {}) {
+  const lightRig = new THREE.Group();
 
-  const keyLight = new THREE.DirectionalLight(keyColor, keyIntensity);
-  keyLight.position.set(0.35, 1.4, 4.2);
-  keyLight.castShadow = castShadow;
+  function addLight(color, intensity, x, y, z) {
+    const l = new THREE.DirectionalLight(color, intensity);
+    l.position.set(x, y, z);
+    l.target.position.set(0, 0.9, 0);
+    lightRig.add(l, l.target);
+    return l;
+  }
+
+  const keyLight = addLight("#fff4e8", 0.92 * Math.PI, -1.84, 3.0, 2.62);
+  const fillLight = addLight("#dfe8ff", 0.38 * Math.PI, 3.0, 1.4, 2.5);
+  const rimRightLight = addLight("#ffffff", 0.6 * Math.PI, 2.2, 2.6, -2.6);
+  const rimLeftLight = addLight("#ffffff", 0.36 * Math.PI, -2.6, 1.8, -2.2);
+
   if (castShadow) {
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.camera.left = -2.5;
-    keyLight.shadow.camera.right = 2.5;
-    keyLight.shadow.camera.top = 2.8;
-    keyLight.shadow.camera.bottom = -2.2;
-    keyLight.shadow.camera.near = 0.5;
-    keyLight.shadow.camera.far = 16;
-    keyLight.shadow.bias = -0.0004;
-    keyLight.shadow.normalBias = 0.02;
-    keyLight.shadow.radius = 5;
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    Object.assign(keyLight.shadow.camera, {
+      left: -1.3,
+      right: 1.3,
+      top: 1.4,
+      bottom: -1.4,
+      near: 0.5,
+      far: 9,
+    });
+    keyLight.shadow.bias = -0.0002;
+    keyLight.shadow.normalBias = 0.018;
+    keyLight.shadow.radius = 4;
   }
 
-  const rimLight = new THREE.DirectionalLight(rimColor, rimIntensity);
-  rimLight.position.set(0, 2.0, -3.2);
-
-  const fillLight = new THREE.DirectionalLight(fillColor, fillIntensity);
-  fillLight.position.set(-2.8, 0.6, 2.2);
-
-  return { hemiLight, keyLight, rimLight, fillLight };
-}
-
-// Keep key/fill/rim aligned to the active camera angle so rotating the model
-// or orbiting around it always illuminates the visible face evenly from the front.
-export function syncFrontalStudioLights(lights, camera, target) {
-  if (!lights || !camera) return;
-  const { keyLight, fillLight, rimLight } = lights;
-  const tx = target?.x ?? 0;
-  const ty = target?.y ?? 0;
-  const tz = target?.z ?? 0;
-
-  _toCam.set(camera.position.x - tx, camera.position.y - ty, camera.position.z - tz);
-  if (_toCam.lengthSq() < 1e-4) {
-    _toCam.set(0, 0, 1);
-  }
-
-  _forward.set(_toCam.x, 0, _toCam.z);
-  if (_forward.lengthSq() < 1e-4) {
-    _forward.set(0, 0, 1);
-  } else {
-    _forward.normalize();
-  }
-
-  _right.crossVectors(WORLD_UP, _forward);
-  if (_right.lengthSq() < 1e-4) {
-    _right.set(1, 0, 0);
-  } else {
-    _right.normalize();
-  }
-
-  if (keyLight) {
-    keyLight.position.set(
-      tx + _forward.x * 4.2 + _right.x * 0.35,
-      ty + 1.4,
-      tz + _forward.z * 4.2 + _right.z * 0.35,
-    );
-    keyLight.target.position.set(tx, ty, tz);
-    keyLight.target.updateMatrixWorld();
-  }
-
-  if (fillLight) {
-    fillLight.position.set(
-      tx + _forward.x * 2.2 - _right.x * 2.8,
-      ty + 0.6,
-      tz + _forward.z * 2.2 - _right.z * 2.8,
-    );
-    fillLight.target.position.set(tx, ty, tz);
-    fillLight.target.updateMatrixWorld();
-  }
-
-  if (rimLight) {
-    rimLight.position.set(
-      tx - _forward.x * 3.2,
-      ty + 2.0,
-      tz - _forward.z * 3.2,
-    );
-    rimLight.target.position.set(tx, ty, tz);
-    rimLight.target.updateMatrixWorld();
-  }
+  return { lightRig, keyLight, fillLight, rimRightLight, rimLeftLight };
 }
 
 export function createFloorPlaneMesh(geometry, material, y, x = 0, z = 0) {
@@ -168,39 +106,40 @@ export function createFloorPlaneMesh(geometry, material, y, x = 0, z = 0) {
 
 export function createStudioEnvironment(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
-  const boxGeo = new THREE.BoxGeometry(26, 16, 26);
-  const boxMat = new THREE.MeshBasicMaterial({
-    color: 0x8c96a8,
+  const sphereGeo = new THREE.SphereGeometry(10);
+  const sphereMat = new THREE.MeshBasicMaterial({
+    color: "#5d5b60",
     side: THREE.BackSide,
   });
-  envScene.add(new THREE.Mesh(boxGeo, boxMat));
+  envScene.add(new THREE.Mesh(sphereGeo, sphereMat));
 
-  const tempGeos = [boxGeo];
-  const tempMats = [boxMat];
+  const tempGeos = [sphereGeo];
+  const tempMats = [sphereMat];
 
-  const addPanel = (w, h, x, y, z, hex, boost) => {
+  // [rộng, cao, x, y, z, độ sáng]
+  for (const [w, h, x, y, z, i] of [
+    [5, 5, -4, 3, 4, 3],
+    [1.2, 6, 5, 1.5, 1, 2.2],
+    [5, 3, 0, 6, 0, 2.4],
+    [1, 5, -3, 2, -5, 2],
+    [8, 8, 0, -4, 0, 0.7],
+  ]) {
     const geo = new THREE.PlaneGeometry(w, h);
     const mat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(hex).multiplyScalar(boost),
+      color: new THREE.Color(i, i, i),
       side: THREE.DoubleSide,
     });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(x, y, z);
-    mesh.lookAt(0, 0, 0);
-    envScene.add(mesh);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.lookAt(0, 0, 0);
+    envScene.add(m);
     tempGeos.push(geo);
     tempMats.push(mat);
-  };
+  }
 
-  addPanel(10, 6, 0, 7.5, 2, 0xffffff, 1.35);
-  addPanel(5, 8, 7, 2, 5, 0xf8f9fc, 1.1);
-  addPanel(5, 8, -7, 2, 5, 0xf4f6fb, 0.95);
-  addPanel(8, 4, 0, 1.5, -10, 0xd8e0ee, 0.7);
-
-  const envRenderTarget = pmrem.fromScene(envScene, 0.03);
+  const envRenderTarget = pmrem.fromScene(envScene, 0.04);
 
   tempGeos.forEach((g) => g.dispose());
   tempMats.forEach((m) => m.dispose());
@@ -245,12 +184,13 @@ export function tuneStudioGarmentMaterials(
     for (const mat of mats) {
       if (!mat) continue;
       mat.side = THREE.DoubleSide;
-      if ("envMapIntensity" in mat) {
-        mat.envMapIntensity = STUDIO_ENV_INTENSITY;
+      if ("metalness" in mat) {
+        mat.metalness = 0.6;
       }
-      if (typeof mat.metalness === "number") {
-        mat.metalness = Math.min(mat.metalness, 0.25);
+      if (mat.normalScale && typeof mat.normalScale.set === "function") {
+        mat.normalScale.set(0.85, 0.85);
       }
+      mat.shadowSide = THREE.DoubleSide;
       for (const key of [
         "map",
         "normalMap",
