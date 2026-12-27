@@ -1,16 +1,10 @@
-﻿
 namespace FashionStore.API.Services
 {
-    public class HuyDonHangServiceException : Exception
+    public class HuyDonHangServiceException : AppServiceException
     {
-        public int StatusCode { get; }
-
-        public HuyDonHangServiceException(
-            int statusCode,
-            string message
-        ) : base(message)
+        public HuyDonHangServiceException(int statusCode, string message)
+            : base(statusCode, message)
         {
-            StatusCode = statusCode;
         }
     }
 }

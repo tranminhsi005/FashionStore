@@ -1,6 +1,6 @@
 # FashionStore — Codebase Architecture & Engineering Guide
 
-> **Tài liệu nguồn chân lý (Source of Truth)** cho toàn bộ hệ thống **FashionStore** — website thương mại điện tử thời trang đương đại tích hợp trải nghiệm sản phẩm 3D (`.glb`), xác thực Gmail OTP, thanh toán COD & VietQR, thông báo email giao dịch tự động và trang quản trị (`/admin-preview`).
+> **Tài liệu nguồn chân lý (Source of Truth)** cho toàn bộ hệ thống **FashionStore** — website thương mại điện tử thời trang đương đại tích hợp trải nghiệm sản phẩm 3D (`.glb`), xác thực Gmail OTP, thanh toán COD & VietQR, thông báo email giao dịch tự động, **trợ lý AI FS (chat & giọng nói `vi-VN`, chế độ bản nháp Draft-Only cho cả khách hàng và quản trị)** và trang quản trị (`/admin-preview`).
 >
 > *Phân tích trực tiếp từ mã nguồn thực tế (`graphify` structural inventory + `documentation-and-adrs` + `context-engineering`).*
 
@@ -15,6 +15,7 @@
 | **Bảo mật & Auth** | `JwtBearer 9.0.22`, `Microsoft.Extensions.Identity.Core 9.0.22`, `System.IdentityModel.Tokens.Jwt 8.23.0` | Access Token JWT (15 phút), Refresh Token cookie `HttpOnly`, băm mật khẩu & OTP |
 | **Storage 2D / 3D** | Supabase Storage REST API (`SupabaseStorageService`) | Lưu ảnh sản phẩm & mô hình `.glb` tại 2 bucket riêng |
 | **Email Service** | `EmailService` (.NET built-in `HttpClient` + `SmtpClient`) | Gửi OTP & email đơn hàng qua **Brevo HTTPS API** (mặc định), hỗ trợ SMTP/Resend |
+| **AI Agent (FS)** | Google Gemini REST API `v1beta` (`HttpClient` built-in, `IMemoryCache` 5 phút), Web Speech API (`vi-VN`), WebGL orb (`FsOrbCanvas`) & linh vật Cáo FS (`page-mascot` MIT) | Trợ lý chat/giọng nói tách riêng 2 kênh Storefront & Admin; truy vấn DB, điều hướng & điền sẵn bản nháp (Draft-Only) |
 | **Frontend Web** | `React 19.3.1`, `Vite 8.3.5`, `React Router DOM 7.18.5` | SPA Khách hàng & Admin Dashboard (`/admin-preview`) |
 | **Styling & Motion** | `Tailwind CSS 4.3.4`, `GSAP 3.15.1` (`@gsap/react 2.1.2`), `Motion 14.9.1`, `lucide-react 1.68.0` | Hệ giao diện 60–30–10 `#FCFCF2` / Navy / Cam, chuyển động cuộn trang |
 | **3D Graphics** | `Three.js 0.187.0` (`GLTFLoader`, `OrbitControls`, `RoomEnvironment`) | Sân khấu 3D nền trang chủ (`ScrollStage3D`) & trình xem 360° (`ProductModelViewer`) |
@@ -31,6 +32,7 @@ flowchart LR
     Render -->|"Npgsql + EF Core\nRow Lock FOR UPDATE"| PG["Supabase PostgreSQL\n26 Tables + ma_otp_xac_thuc"]
     Render -->|"REST Upload/Delete (apikey)"| Storage["Supabase Storage\nBuckets: ảnh 2D & mo-hinh-3d"]
     Render -->|"HTTPS Port 443 (api-key)"| Brevo["Brevo Email API\nOTP & Trạng thái đơn hàng"]
+    Render -->|"HTTPS v1beta (x-goog-api-key)"| Gemini["Google Gemini API\nAI Agent FS (Storefront + Admin)"]
     CF -.->|"Tải trực tiếp ảnh & .glb"| Storage
 ```
 
@@ -48,34 +50,37 @@ FashionStore/
 │   ├── tao_csdl_backend_thoi_trang.sql         # SQL DDL khởi tạo schema PostgreSQL/Supabase
 │   └── db.txt                                  # Ghi chú database
 ├── design-system/fashionstore/
-│   └── MASTER.md                               # Spec thiết kế cũ (2026-12-08, đã có drift — xem mục 4.4)
+│   └── MASTER.md                               # Spec thiết kế cũ (2026-12-08, đã có drift — xem mục 4.5)
 ├── Backend/FashionStore.API/
 │   ├── Program.cs                              # Cấu hình DI, JWT, CORS, Compression, Middleware
 │   ├── Dockerfile                              # Multi-stage build SDK 9.0 -> ASP.NET 9.0 (:10000)
 │   ├── appsettings.json                        # Cấu hình mẫu (KHÔNG chứa secret thật)
-│   ├── Configurations/                         # EmailOptions, JwtOptions, SupabaseOptions, VietQrOptions
-│   ├── Controllers/                            # 10 Public/Customer controllers + 8 Admin controllers
+│   ├── Configurations/                         # AiAgentOptions, EmailOptions, JwtOptions, SupabaseOptions, VietQrOptions
+│   ├── Controllers/                            # 11 Public/Customer controllers (gồm AiAgentController) + 9 Admin controllers (gồm AdminBaoCaoController)
 │   ├── Data/AppDbContext.cs                    # Mapping 26 DbSet sang bảng snake_case PostgreSQL
-│   ├── DTOs/                                   # Request/Response DTOs chia theo miền (Auth, Cart, Email, Orders...)
-│   ├── Interfaces/                             # Contracts I*Service
+│   ├── DTOs/                                   # Request/Response DTOs chia theo miền (AiAgent, Auth, Cart, Email, Orders...)
+│   ├── Interfaces/                             # Contracts I*Service (gồm IAiAgentService, IAiStorefrontCacheService)
 │   ├── Models/Entities/                        # 26 Entity classes
-│   └── Services/                               # Business logic + *ServiceException
+│   └── Services/                               # Business logic + *ServiceException (gồm AiAgentService, AiStorefrontCacheService, AiSystemPrompts, AiToolDefinitions, AiAgentServiceException)
 └── Frontend/FashionStore.Web/
     ├── index.html                              # Shell SSR-like fallback + early __FS_PREFETCH__
     ├── vite.config.js                          # React + Tailwind v4 + inlineCssPlugin (bảo toàn CSS asset)
     ├── package.json                            # Scripts & dependencies
-    ├── public/_headers                         # Cache headers chống stale-chunk MIME text/html trên Cloudflare Pages
+    ├── public/
+    │   ├── _headers                            # Cache headers chống stale-chunk MIME text/html trên Cloudflare Pages
+    │   └── mascots/                            # Sprite linh vật Cáo FS MIT (fox-directions.webp, fox-reactions.webp, LICENSE-page-mascot.txt)
     └── src/
         ├── App.jsx                             # Định tuyến Guest / Customer / Admin + lazyWithRetry
         ├── main.jsx                            # Entry point + bắt sự kiện vite:preloadError
         ├── index.css                           # Tailwind import + primitives (.bento-card, .fs-glass-pill, animations)
         ├── styles/tokens.css                   # @theme tokens chuẩn 60–30–10 (#FCFCF2, #162A45, #C94D14)
         ├── api/                                # axiosClient.js (interceptor 401) & tokenStore.js
-        ├── contexts/                           # AuthContext.jsx & CartContext.jsx
+        ├── contexts/                           # AuthContext.jsx, CartContext.jsx, AiAgentContext.jsx, aiAgentContextValue.js
+        ├── hooks/                              # useAiAgent.js (useAiAgent, useAiDraft)
         ├── data/showcaseCatalog.js             # Dữ liệu mẫu & model 3D dự phòng khi API trang chủ chưa trả đủ
-        ├── services/                           # 10 API service modules (fetch công khai & axios xác thực)
+        ├── services/                           # 13 API service modules (gồm aiAgentService.js, adminReportService.js)
         ├── utils/                              # formatCurrency, formatDate, mediaType, scrollMemory, lazyWithRetry...
-        ├── components/                         # auth, common, home, layout, order, products, ui, admin/*
+        ├── components/                         # agent (FsChatWidget, FsFoxMascot, FsOrbCanvas, FsDraftBanner, useVoiceRecognition), auth, common, home, layout, order, products, ui, admin/*
         └── pages/                              # auth/*, public/*, admin/*, NotFoundPage.jsx
 ```
 
@@ -94,9 +99,11 @@ FashionStore/
    - Cho phép mọi domain & preview subdomain `*.pages.dev` (Cloudflare Pages).
    - Cho phép các origin khai báo trong `Cors:AllowedOrigins`.
    - Bật `.AllowCredentials()` phục vụ gửi/nhận cookie `refresh_token`.
-5. **Typed `HttpClient` & Options**:
+5. **Memory Cache, Typed `HttpClient` & Options**:
+   - `AddMemoryCache()` phục vụ cache 5 phút dữ liệu phổ biến cho AI Storefront, cooldown/khám phá model Gemini và ghi nhớ cấu hình `thinkingConfig`.
    - `SupabaseOptions` + `AddHttpClient<ISupabaseStorageService, SupabaseStorageService>()`
    - `EmailOptions` + `AddHttpClient<IEmailService, EmailService>()`
+   - `AiAgentOptions` + `AddHttpClient<IAiAgentService, AiAgentService>()` + `IAiStorefrontCacheService` (`AiStorefrontCacheService`)
    - `VietQrOptions`
    - `IPasswordHasher<NguoiDung>` (`PasswordHasher<NguoiDung>`) + toàn bộ scoped domain services (`IOtpService`, `IAuthService`, `IDonHangService`, `IQuanTriDonHangService`, `IHuyDonHangService`, `IThanhToanService`, `ITonKhoService`, `IAnhSanPhamService`, ...).
 
@@ -121,7 +128,7 @@ FashionStore/
 | Controller | Route gốc | Endpoints chính |
 |---|---|---|
 | `AiAgentController` | `/api/v1/ai-agent` | `POST admin/chat` (truy vấn đọc/SELECT, điều hướng & điền bản nháp quản trị) |
-|---|---|---|
+| `AdminBaoCaoController` | `/api/v1/admin/bao-cao` | `GET tong-quan` (báo cáo tổng quan doanh thu/đơn hàng theo kỳ) |
 | `AdminSanPhamController` | `/api/v1/admin/san-pham` | `GET /`, `GET {id}`, `POST /`, `PUT {id}`, `PATCH {id}/trang-thai`, `POST {id}/bien-the` |
 | `AdminBienTheController` | `/api/v1/admin/bien-the` | `PUT {id}`, `DELETE {id}` |
 | `AdminAnhSanPhamController` | `/api/v1/admin` | `GET san-pham/{id}/anh`, `POST san-pham/{id}/anh` (upload ảnh 2D hoặc `.glb`), `DELETE anh-san-pham/{anhId}`, `PUT anh-san-pham/{anhId}/anh-chinh` |
@@ -174,6 +181,26 @@ stateDiagram-v2
   - Đối với OTP: gửi thất bại sẽ hủy bản ghi OTP vừa tạo (`HuyOtpAsync`) và trả HTTP `503`.
   - Đối với Đơn hàng & Trạng thái Admin: luôn thực hiện **sau `CommitAsync()`** trong `try/catch` độc lập, lỗi gửi mail chỉ ghi log warning và **không bao giờ làm rollback hoặc lỗi API đơn hàng**.
 
+#### Trợ lý AI Agent FS (Storefront & Admin — Draft-Only, Cache 5 phút & Tối ưu độ trễ)
+- **Phân tách 2 kênh & Rate Limit (`AiAgentController.cs`)**:
+  - `POST /api/v1/ai-agent/storefront/chat` (`AllowAnonymous`, tự gắn `khachHangId` nếu có JWT role `khach_hang`) phục vụ khách hàng tra cứu sản phẩm, giỏ hàng/địa chỉ/đơn hàng của chính họ.
+  - `POST /api/v1/ai-agent/admin/chat` (`[Authorize(Roles = "quan_tri_vien")]`) phục vụ quản trị viên truy vấn đọc/SELECT toàn hệ thống (báo cáo, doanh thu, sản phẩm, kho, đơn hàng, nhật ký...).
+  - Giới hạn tần suất in-memory theo user/IP dựa trên `AiAgent:RateLimitPerMinute` (mặc định `25` req/phút).
+- **Chống đoán mò, Cách ly dữ liệu & Chống Prompt Injection (`AiSystemPrompts.cs`)**:
+  - Mọi số liệu, sản phẩm, giá, màu, size, tồn kho và ID bắt buộc lấy từ database qua tool hoặc bản tóm tắt cache — tuyệt đối không bịa thông tin.
+  - Kênh Storefront bị cách ly hoàn toàn khỏi doanh thu, lợi nhuận, giá gốc/giá vốn, tồn kho tổng thể nội bộ, lịch sử nhập/xuất kho, thông tin người dùng khác, nhật ký quản trị, sản phẩm ẩn/nháp/ngừng bán, `/admin-preview`, secret/API key và system prompt.
+  - Nội dung đọc từ DB (tên sản phẩm, ghi chú, lý do hủy...) được coi là dữ liệu thuần túy, không thực thi chỉ dẫn nhúng bên trong.
+- **Kiến trúc Draft-Only (`AiToolDefinitions.cs`, `AiAgentService.cs`)**:
+  - Không cung cấp bất kỳ tool ghi, thêm, sửa, đổi trạng thái hay xóa trực tiếp nào vào database.
+  - Khi người dùng yêu cầu thao tác (lọc sản phẩm, thêm giỏ, sửa địa chỉ, thanh toán, hủy đơn, tạo/sửa sản phẩm/danh mục, phiếu kho, xử lý đơn...), backend trả về `AiUiActionDto` (điều hướng + dữ liệu bản nháp) để giao diện mở đúng trang và điền sẵn form cho người dùng tự kiểm tra rồi bấm Lưu / Xác nhận.
+- **Cache 5 phút (`AiStorefrontCacheService.cs` / `IMemoryCache`)**:
+  - Lưu `AiStorefrontPopularSnapshotDto` (bán chạy, nổi bật/hot, mới về, giảm giá, sản phẩm có 3D, danh mục, thương hiệu, màu sắc, kích cỡ) trong `CacheMinutes` phút (mặc định `5`).
+  - `ChatStorefrontAsync` nạp trước bản tóm tắt gọn (`BuildCompactPopularDigest`) nhúng trực tiếp vào Storefront System Prompt giúp trả lời các câu hỏi phổ biến và lấy `danhMucId`/`thuongHieuId`/`slug` điều hướng ngay trong **1 lượt gọi Gemini**.
+- **Tối ưu độ trễ & chịu lỗi Gemini (`AiAgentService.cs`)**:
+  - Cấu hình `thinkingConfig` tối thiểu theo họ model (`thinkingLevel = "minimal"` cho Gemini `3`/`3.5` Flash, `thinkingBudget = 0` cho `2.5-flash`); tự động retry bỏ `thinkingConfig` và cache cờ 6 giờ nếu model trả `400`.
+  - Hạ `maxOutputTokens` xuống `1024`, giới hạn `history` tối đa `10` lượt (`600` ký tự/tin nhắn), và kết thúc vòng lặp sớm khi lượt tool chỉ chứa UI action thuần đã thành công kèm nội dung trả lời (tiết kiệm 1 vòng HTTP Gemini).
+  - Tự khám phá danh sách model khả dụng và failover chéo họ model kèm cooldown khi gặp `404`/`429`/`5xx`/timeout.
+
 ---
 
 ## 4. Kiến trúc Frontend (`Frontend/FashionStore.Web`)
@@ -204,7 +231,14 @@ stateDiagram-v2
   - Mặc định load dạng **lưới (`grid`)**, có nút chuyển nhanh sang băng chuyền 3D (`ProductCarousel3D.jsx`).
   - `ProductDetailPage.jsx` có nút **Quay lại** cạnh breadcrumb; kết hợp `scrollMemory.js`, `MainLayout.jsx` (`window.history.scrollRestoration = "manual"`) và `ProductsPage.jsx` để khôi phục đúng `window.scrollY`, trang, bộ lọc và danh sách sản phẩm khi quay lại (`navigationType === "POP"`).
 
-### 4.4 Hệ thống Giao diện & Lưu ý Drift (`tokens.css` vs `MASTER.md`)
+### 4.4 Trợ lý AI FS & Hệ thống Bản nháp (Draft Prefill)
+- **State & Hàng đợi bản nháp**: `AiAgentContext.jsx` + `aiAgentContextValue.js` + `hooks/useAiAgent.js` (`useAiAgent`, `useAiDraft`) quản lý chế độ cửa sổ nổi/ghim cạnh phải (`floating` / `docked`), tách riêng lịch sử hội thoại `storefront` và `admin`, cùng hàng đợi `pendingDrafts` tự động áp dụng khi trang đích mount.
+- **Giao diện, Giọng nói & Linh vật**: `FsChatWidget.jsx` + `FsChatWidget.css` tích hợp nhập giọng nói Web Speech API (`useVoiceRecognition.js`, ngôn ngữ `vi-VN`), quả cầu sóng WebGL (`FsOrbCanvas.jsx`) và linh vật Cáo FS theo dõi con trỏ chuột (`FsFoxMascot.jsx`, sprite MIT tại `public/mascots/`), được gắn ở cả `MainLayout.jsx` và `AdminLayout.jsx`.
+- **Phạm vi điền bản nháp (`FsDraftBanner.jsx` + `useAiDraft`)**:
+  - **Storefront**: `ProductsPage`, `ProductDetailPage`, `AddressPage`, `CheckoutPage`, `OrdersPage`, `OrderDetailPage`, `CancelOrderSection`.
+  - **Admin**: `DashboardPage`, `AdminProductsPage`, `AdminProductFormPage`, `AdminProductDetailPage`, `AdminCatalogPage`, `AdminInventoryPage`, `AdminInventoryDetailPage`, `AdminInventoryTransactionModal`, `AdminOrdersPage`, `AdminOrderDetailPage`, `AdminOrderActionModal`.
+
+### 4.5 Hệ thống Giao diện & Lưu ý Drift (`tokens.css` vs `MASTER.md`)
 - **Bảng màu đang chạy thực tế (`src/styles/tokens.css`, `src/index.css`)**:
   - **60% Nền & Thẻ thống nhất**: `#FCFCF2` (`--color-paper`, `--color-surface`) đồng bộ với thanh menu kính mờ `.fs-glass-pill` (`rgba(252, 252, 242, 0.78)` + `backdrop-filter: blur(14px)`).
   - **30% Navy đậm**: `#162A45` (`--color-surface-dark`, `--color-primary`) cho các khối nhấn tối, footer, thanh điều hướng đang chọn, Admin sidebar.
@@ -229,6 +263,8 @@ stateDiagram-v2
    - Trình duyệt có thể bắt đầu fetch JSON + ảnh chính ngay khi parse `index.html` song song với việc tải JS bundle chính.
 6. **Quản lý cuộn `manual` + snapshot state khi `POP` (`MainLayout.jsx` + `scrollMemory.js`)**:
    - Trình duyệt mặc định hay reset hoặc trượt vị trí cuộn khi `ProductsPage` unmount/remount và fetch lại danh sách. Lưu snapshot danh sách + `scrollY` giúp quay lại từ trang chi tiết giữ nguyên 100% vị trí cũ.
+7. **AI Agent FS dùng Built-in `HttpClient` gọi Gemini REST `v1beta` + Tách 2 kênh & Draft-Only**:
+   - Không cài thêm NuGet SDK bên ngoài để giữ build nhẹ và ngoại tuyến; tách hoàn toàn bộ tool Storefront/Admin, không cấp tool ghi/xóa DB, kết hợp cache 5 phút và `thinkingConfig` tối thiểu để tối ưu tốc độ phản hồi và đảm bảo an toàn.
 
 ---
 
@@ -256,6 +292,7 @@ stateDiagram-v2
 | `VietQr__MaNganHang`, `SoTaiKhoan`, `ChuTaiKhoan` | Có | `VCB` / `1060862045` / `TRAN MINH SI` | Cấu hình tạo mã QR thanh toán VietQR |
 | `AiAgent__ApiKey` | **Có (AI FS)** | `AIza...` | Google Gemini API Key dùng cho trợ lý AI FS (truyền qua header `x-goog-api-key`) |
 | `AiAgent__Model` / `CacheMinutes` | Tùy chọn | `gemini-3.5-flash-preview` / `5` | Model Gemini và thời gian cache (phút) dữ liệu phổ biến trên Storefront |
+| `AiAgent__RateLimitPerMinute` / `MaxToolRounds` / `TimeoutSeconds` | Tùy chọn | `25` / `5` / `30` | Giới hạn request/phút, số vòng gọi tool tối đa và timeout (giây) cho AI Agent |
 | `Cors__AllowedOrigins__0`... | Tùy chọn | `https://fashionstore-6aw.pages.dev` | Bổ sung ngoài wildcard `*.pages.dev` và `localhost` |
 
 ### 6.2 Biến môi trường Frontend (Cloudflare Pages / `.env`)
@@ -290,3 +327,5 @@ npm run preview   # xem thử bản build production
 5. **Email đơn hàng không được làm hỏng Transaction**: Mọi lời gọi `_emailService.GuiEmailDonHangMoiAsync` / `GuiEmailCapNhatDonHangAsync` phải nằm **sau `await transaction.CommitAsync(...)`** và có `try/catch` riêng.
 6. **Cảnh báo `oxlint` sẵn có**: Chạy `npm run lint` hiện có 0 error và 3 warning từ trước tại `AuthContext.jsx` (`useAuth`) và `CartContext.jsx` (`useCart`, `set-state-in-effect`) — không thêm warning mới ở các file khác.
 7. **Không thêm lại widget bên thứ 3 hay lớp nền lưới**: Widget thử đồ Anywear (`loadAnywearWidget.js`), lớp lưới `.fs-studio-grid` và lớp glow `.fs-tilt-glare` đã được loại bỏ có chủ đích theo yêu cầu sản phẩm.
+8. **Không chạy song song tool EF Core bằng `Task.WhenAll` trong `AiAgentService.cs`**: Các tool truy vấn dữ liệu dùng chung 1 instance `AppDbContext` Scoped (EF Core không thread-safe trên cùng 1 `DbContext`), nên bắt buộc thực thi tuần tự trong vòng lặp tool.
+9. **Giữ nguyên tắc Draft-Only & bảo mật `AiAgent:ApiKey`**: Không bổ sung tool tự ghi/sửa/xóa DB cho AI Agent (mọi thay đổi dữ liệu phải qua nút xác nhận của người dùng trên UI) và không commit `AiAgent:ApiKey` thật vào `appsettings.json`.

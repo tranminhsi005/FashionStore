@@ -5,8 +5,6 @@ import {
   ArrowRight,
   Box,
   Image as ImageIcon,
-  Minus,
-  Plus,
   ShoppingBag,
   ImageOff,
   Sparkles,
@@ -21,6 +19,12 @@ import {
   layAnh2DChinh,
   tachMediaSanPham,
 } from "../../utils/mediaType";
+import {
+  chonPhanLoaiPhuHop,
+  timBienTheDangChon,
+  tinhGioiHanSoLuong,
+  trichXuatPhanLoai,
+} from "../../utils/productVariants";
 import { useAuth } from "../../contexts/AuthContext";
 import { useCart } from "../../contexts/CartContext";
 import AlertBanner from "../../components/common/AlertBanner";
@@ -28,6 +32,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import Button from "../../components/common/Button";
 import Skeleton from "../../components/common/Skeleton";
 import ChunkErrorBoundary from "../../components/common/ChunkErrorBoundary";
+import QuantityStepper from "../../components/products/QuantityStepper";
 import FsDraftBanner from "../../components/agent/FsDraftBanner";
 import { useAiDraft } from "../../hooks/useAiAgent";
 import { lazyWithRetry } from "../../utils/lazyWithRetry";
@@ -77,9 +82,14 @@ export default function ProductDetailPage() {
     enabled: daCoChiTietDayDuReady && !dangTai,
     onDraft: (draft) => {
       const p = draft.payload || {};
-      if (p.cheDoXem === "3d" && (sanPham?.anhSanPhams || []).some((a) =>
-        a.loaiMedia === "mo_hinh_3d" || String(a.duongDanAnh || "").toLowerCase().includes(".glb")
-      )) {
+      if (
+        p.cheDoXem === "3d" &&
+        (sanPham?.anhSanPhams || []).some(
+          (a) =>
+            a.loaiMedia === "mo_hinh_3d" ||
+            String(a.duongDanAnh || "").toLowerCase().includes(".glb"),
+        )
+      ) {
         setCheDoXem("3d");
       }
 
@@ -98,7 +108,9 @@ export default function ProductDetailPage() {
 
       if (draft.targetType === "storefront_add_to_cart") {
         if (!daDangNhap) {
-          setLoiGioHang("Vui lòng đăng nhập tài khoản khách hàng để thêm vào giỏ hoặc mua ngay.");
+          setLoiGioHang(
+            "Vui lòng đăng nhập tài khoản khách hàng để thêm vào giỏ hoặc mua ngay.",
+          );
         } else if (!coVaiTro("khach_hang")) {
           setLoiGioHang("Chỉ tài khoản khách hàng mới được sử dụng giỏ hàng.");
         } else {
@@ -166,86 +178,31 @@ export default function ProductDetailPage() {
   const bienThes = daCoChiTietDayDu ? sanPham.bienThes || [] : [];
   const anhSanPhams = daCoChiTietDayDu ? sanPham.anhSanPhams || [] : [];
 
-  const kichCos = [];
-  bienThes.forEach((bienThe) => {
-    if (!bienThe.kichCoId) return;
-    if (!kichCos.some((kc) => kc.id === bienThe.kichCoId)) {
-      kichCos.push({
-        id: bienThe.kichCoId,
-        ten: bienThe.tenKichCo,
-        conHang: bienThes.some(
-          (item) => item.kichCoId === bienThe.kichCoId && item.conHang,
-        ),
-      });
-    }
+  const { kichCos, mauSacs } = trichXuatPhanLoai(bienThes, {
+    kiemTraTon: false,
   });
-
-  const mauSacs = [];
-  bienThes.forEach((bienThe) => {
-    if (!bienThe.mauSacId) return;
-    if (!mauSacs.some((ms) => ms.id === bienThe.mauSacId)) {
-      mauSacs.push({
-        id: bienThe.mauSacId,
-        ten: bienThe.tenMauSac,
-        maHex: bienThe.maHex,
-        conHang: bienThes.some(
-          (item) => item.mauSacId === bienThe.mauSacId && item.conHang,
-        ),
-      });
-    }
-  });
-
-  const bienTheDangChon = bienThes.find((bienThe) => {
-    const dungKichCo = kichCos.length === 0 || bienThe.kichCoId === kichCoId;
-    const dungMauSac = mauSacs.length === 0 || bienThe.mauSacId === mauSacId;
-    return dungKichCo && dungMauSac;
-  });
-
-  const soLuongTonBienThe =
-    bienTheDangChon?.conHang && typeof bienTheDangChon.soLuongTon === "number"
-      ? Math.max(0, bienTheDangChon.soLuongTon)
-      : 0;
-
-  const soLuongDaTrongGio = bienTheDangChon
-    ? Number(
-        gioHang?.items?.find(
-          (item) => item.bienTheSanPhamId === bienTheDangChon.id,
-        )?.soLuong || 0,
-      )
-    : 0;
-
-  const coThongTinTon =
-    typeof bienTheDangChon?.soLuongTon === "number" && bienTheDangChon.conHang;
-
-  const soLuongConCoTheThem = !bienTheDangChon?.conHang
-    ? 0
-    : coThongTinTon
-      ? Math.max(0, soLuongTonBienThe - soLuongDaTrongGio)
-      : 99;
-
-  const soLuongHienThi =
-    soLuongThem === ""
-      ? ""
-      : soLuongConCoTheThem > 0
-        ? Math.min(Math.max(1, Number(soLuongThem) || 1), soLuongConCoTheThem)
-        : 1;
+  const bienTheDangChon = timBienTheDangChon(
+    bienThes,
+    kichCos,
+    mauSacs,
+    kichCoId,
+    mauSacId,
+  );
+  const { soLuongConCoTheThem, soLuongHienThi } = tinhGioiHanSoLuong(
+    bienTheDangChon,
+    gioHang,
+    soLuongThem,
+  );
 
   function chonKichCo(id) {
     setKichCoId(id);
     setSoLuongThem(1);
     setLoiGioHang("");
     setThongBaoGioHang("");
-    const bienThesTheoKichCo = bienThes.filter((bt) => bt.kichCoId === id);
-    const bienTheTheoMau = bienThesTheoKichCo.find(
-      (bt) => bt.mauSacId === mauSacId && bt.conHang,
-    );
-    const bienTheMacDinh =
-      bienTheTheoMau ||
-      bienThesTheoKichCo.find((bt) => bt.conHang) ||
-      bienThesTheoKichCo[0];
-
-    if (bienTheMacDinh) {
-      setMauSacId(bienTheMacDinh.mauSacId || null);
+    if (bienThes.some((bt) => bt.kichCoId === id)) {
+      setMauSacId(
+        chonPhanLoaiPhuHop(bienThes, "kichCoId", id, "mauSacId", mauSacId),
+      );
     }
   }
 
@@ -254,17 +211,10 @@ export default function ProductDetailPage() {
     setSoLuongThem(1);
     setLoiGioHang("");
     setThongBaoGioHang("");
-    const bienThesTheoMau = bienThes.filter((bt) => bt.mauSacId === id);
-    const bienTheTheoKichCo = bienThesTheoMau.find(
-      (bt) => bt.kichCoId === kichCoId && bt.conHang,
-    );
-    const bienTheMacDinh =
-      bienTheTheoKichCo ||
-      bienThesTheoMau.find((bt) => bt.conHang) ||
-      bienThesTheoMau[0];
-
-    if (bienTheMacDinh) {
-      setKichCoId(bienTheMacDinh.kichCoId || null);
+    if (bienThes.some((bt) => bt.mauSacId === id)) {
+      setKichCoId(
+        chonPhanLoaiPhuHop(bienThes, "mauSacId", id, "kichCoId", kichCoId),
+      );
     }
   }
 
@@ -366,14 +316,12 @@ export default function ProductDetailPage() {
     );
   }
 
-  let hienThiGia = "";
-  if (bienTheDangChon) {
-    hienThiGia = dinhDangTienVietNam(bienTheDangChon.giaBan);
-  } else if (sanPhamHienThi.giaThapNhat === sanPhamHienThi.giaCaoNhat) {
-    hienThiGia = dinhDangTienVietNam(sanPhamHienThi.giaThapNhat);
-  } else {
-    hienThiGia = `${dinhDangTienVietNam(sanPhamHienThi.giaThapNhat)} – ${dinhDangTienVietNam(sanPhamHienThi.giaCaoNhat)}`;
-  }
+  // Keep null/undefined price rendering as "Liên hệ" (differs from dinhDangKhoangGia which coerces null to 0).
+  const hienThiGia = bienTheDangChon
+    ? dinhDangTienVietNam(bienTheDangChon.giaBan)
+    : sanPhamHienThi.giaThapNhat === sanPhamHienThi.giaCaoNhat
+      ? dinhDangTienVietNam(sanPhamHienThi.giaThapNhat)
+      : `${dinhDangTienVietNam(sanPhamHienThi.giaThapNhat)} – ${dinhDangTienVietNam(sanPhamHienThi.giaCaoNhat)}`;
 
   const tenMauDangChon = mauSacs.find((ms) => ms.id === mauSacId)?.ten;
   const { danhSachAnh2D, danhSachMoHinh3D } = tachMediaSanPham(anhSanPhams);
@@ -748,72 +696,14 @@ export default function ProductDetailPage() {
               >
                 Số lượng
               </label>
-              <div className="inline-flex items-center rounded-pill border border-line-strong bg-surface p-0.5">
-                <button
-                  type="button"
-                  aria-label="Giảm số lượng"
-                  disabled={
-                    soLuongConCoTheThem <= 0 || Number(soLuongHienThi || 1) <= 1
-                  }
-                  onClick={() =>
-                    setSoLuongThem((prev) => Math.max(1, Number(prev || 1) - 1))
-                  }
-                  className="fs-tactile grid h-9.5 w-9.5 place-items-center rounded-full text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
-                >
-                  <Minus size={15} aria-hidden="true" />
-                </button>
-                <input
-                  id="soLuongThem"
-                  type="number"
-                  min="1"
-                  max={Math.max(1, soLuongConCoTheThem)}
-                  step="1"
-                  disabled={soLuongConCoTheThem <= 0}
-                  value={soLuongHienThi}
-                  onChange={(event) => {
-                    const giaTri = event.target.value;
-                    if (giaTri === "") {
-                      setSoLuongThem("");
-                      return;
-                    }
-                    const soLuong = Number(giaTri);
-                    if (Number.isInteger(soLuong) && soLuong >= 1) {
-                      setSoLuongThem(
-                        soLuongConCoTheThem > 0
-                          ? Math.min(soLuong, soLuongConCoTheThem)
-                          : 1,
-                      );
-                    }
-                  }}
-                  onBlur={() => {
-                    if (soLuongThem === "" || Number(soLuongThem) < 1) {
-                      setSoLuongThem(1);
-                    } else if (
-                      soLuongConCoTheThem > 0 &&
-                      Number(soLuongThem) > soLuongConCoTheThem
-                    ) {
-                      setSoLuongThem(soLuongConCoTheThem);
-                    }
-                  }}
-                  className="h-9.5 w-14 bg-transparent text-center font-mono text-sm font-bold text-ink outline-none tabular-nums disabled:opacity-40"
-                />
-                <button
-                  type="button"
-                  aria-label="Tăng số lượng"
-                  disabled={
-                    soLuongConCoTheThem <= 0 ||
-                    Number(soLuongHienThi || 1) >= soLuongConCoTheThem
-                  }
-                  onClick={() =>
-                    setSoLuongThem((prev) =>
-                      Math.min(soLuongConCoTheThem, Number(prev || 1) + 1),
-                    )
-                  }
-                  className="fs-tactile grid h-9.5 w-9.5 place-items-center rounded-full text-ink-secondary hover:bg-surface-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
-                >
-                  <Plus size={15} aria-hidden="true" />
-                </button>
-              </div>
+              <QuantityStepper
+                id="soLuongThem"
+                value={soLuongHienThi}
+                rawValue={soLuongThem}
+                max={soLuongConCoTheThem}
+                onChange={setSoLuongThem}
+                size="md"
+              />
 
               {bienTheDangChon?.conHang && soLuongConCoTheThem === 0 && (
                 <p className="mt-2 text-xs text-muted">

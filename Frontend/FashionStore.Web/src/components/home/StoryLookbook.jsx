@@ -4,8 +4,33 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layAnh2DChinh } from "../../utils/mediaType";
+import { prefersReducedMotion } from "../../utils/reducedMotion";
 
 gsap.registerPlugin(ScrollTrigger);
+
+const FLOATING_TAGS = [
+  {
+    label: "Mới 2026",
+    className:
+      "pointer-events-none absolute top-[24%] left-[3vw] z-[3] rounded-[22px] border px-4.5 py-2.5 text-sm font-medium backdrop-blur-[18px] backdrop-saturate-150 transition-colors duration-500 sm:top-[27%] sm:left-[7vw]",
+    y: -85,
+    rotation: -6,
+  },
+  {
+    label: "Size S đến XL",
+    className:
+      "pointer-events-none absolute top-[62%] right-[3vw] z-[3] rounded-[22px] border px-4.5 py-2.5 text-sm font-medium backdrop-blur-[18px] backdrop-saturate-150 transition-colors duration-500 sm:top-[24%] sm:right-[8vw]",
+    y: 95,
+    rotation: 6,
+  },
+  {
+    label: "Đổi trả 30 ngày",
+    className:
+      "pointer-events-none absolute right-[9vw] bottom-[17%] z-[3] hidden rounded-[22px] border px-4.5 py-2.5 text-sm font-medium backdrop-blur-[18px] backdrop-saturate-150 transition-colors duration-500 md:inline-block",
+    y: -75,
+    rotation: 4,
+  },
+];
 
 const STORY_CHAPTERS = [
   {
@@ -56,9 +81,7 @@ export default function StoryLookbook({
   const innerRef = useRef(null);
   const wordRef = useRef(null);
   const infoRef = useRef(null);
-  const ft1Ref = useRef(null);
-  const ft2Ref = useRef(null);
-  const ft3Ref = useRef(null);
+  const floatTagRefs = useRef([]);
 
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -77,18 +100,13 @@ export default function StoryLookbook({
     });
   }, [products]);
 
-  // Continuous infinite horizontal float on .ft tags + scrubbed vertical drift
+  // Continuous infinite horizontal float on floating tags + scrubbed vertical drift
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section) return undefined;
-
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return undefined;
+    if (!section || prefersReducedMotion()) return undefined;
 
     const ctx = gsap.context(() => {
-      const floatEls = [ft1Ref.current, ft2Ref.current, ft3Ref.current].filter(Boolean);
+      const floatEls = floatTagRefs.current.filter(Boolean);
       if (floatEls.length > 0) {
         gsap.to(floatEls, {
           x: "+=14",
@@ -108,9 +126,12 @@ export default function StoryLookbook({
           scrub: 1,
         },
       });
-      if (ft1Ref.current) fl.to(ft1Ref.current, { y: -85, rotation: -6, ease: "none" }, 0);
-      if (ft2Ref.current) fl.to(ft2Ref.current, { y: 95, rotation: 6, ease: "none" }, 0);
-      if (ft3Ref.current) fl.to(ft3Ref.current, { y: -75, rotation: 4, ease: "none" }, 0);
+      FLOATING_TAGS.forEach((tag, idx) => {
+        const el = floatTagRefs.current[idx];
+        if (el) {
+          fl.to(el, { y: tag.y, rotation: tag.rotation, ease: "none" }, 0);
+        }
+      });
     }, sectionRef);
 
     return () => ctx.revert();
@@ -122,9 +143,7 @@ export default function StoryLookbook({
     const frame = frameRef.current;
     if (!section) return undefined;
 
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefersReduced = prefersReducedMotion();
 
     if (frame) {
       gsap.set(frame, { transformPerspective: 1200 });
@@ -184,10 +203,7 @@ export default function StoryLookbook({
 
   // Scene-transition choreography: split backdrop chars + inner arch flip + info card flip
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return undefined;
+    if (prefersReducedMotion()) return undefined;
 
     const ctx = gsap.context(() => {
       if (wordRef.current) {
@@ -247,6 +263,9 @@ export default function StoryLookbook({
   }
 
   const current = slides[activeIndex] || slides[0];
+  const floatTagTone = current.isDark
+    ? "border-white/35 bg-white/10 shadow-[0_0_24px_rgba(255,91,26,0.25)]"
+    : "border-[#0A1A3C]/16 bg-white/55";
 
   return (
     <section
@@ -265,38 +284,17 @@ export default function StoryLookbook({
         }}
       >
         {/* 3 Floating Glass Tags */}
-        <span
-          ref={ft1Ref}
-          className={`pointer-events-none absolute top-[24%] left-[3vw] z-[3] rounded-[22px] border px-4.5 py-2.5 text-sm font-medium backdrop-blur-[18px] backdrop-saturate-150 transition-colors duration-500 sm:top-[27%] sm:left-[7vw] ${
-            current.isDark
-              ? "border-white/35 bg-white/10 shadow-[0_0_24px_rgba(255,91,26,0.25)]"
-              : "border-[#0A1A3C]/16 bg-white/55"
-          }`}
-        >
-          Mới 2026
-        </span>
-
-        <span
-          ref={ft2Ref}
-          className={`pointer-events-none absolute top-[62%] right-[3vw] z-[3] rounded-[22px] border px-4.5 py-2.5 text-sm font-medium backdrop-blur-[18px] backdrop-saturate-150 transition-colors duration-500 sm:top-[24%] sm:right-[8vw] ${
-            current.isDark
-              ? "border-white/35 bg-white/10 shadow-[0_0_24px_rgba(255,91,26,0.25)]"
-              : "border-[#0A1A3C]/16 bg-white/55"
-          }`}
-        >
-          Size S đến XL
-        </span>
-
-        <span
-          ref={ft3Ref}
-          className={`pointer-events-none absolute right-[9vw] bottom-[17%] z-[3] hidden rounded-[22px] border px-4.5 py-2.5 text-sm font-medium backdrop-blur-[18px] backdrop-saturate-150 transition-colors duration-500 md:inline-block ${
-            current.isDark
-              ? "border-white/35 bg-white/10 shadow-[0_0_24px_rgba(255,91,26,0.25)]"
-              : "border-[#0A1A3C]/16 bg-white/55"
-          }`}
-        >
-          Đổi trả 30 ngày
-        </span>
+        {FLOATING_TAGS.map((tag, idx) => (
+          <span
+            key={tag.label}
+            ref={(el) => {
+              floatTagRefs.current[idx] = el;
+            }}
+            className={`${tag.className} ${floatTagTone}`}
+          >
+            {tag.label}
+          </span>
+        ))}
 
         {/* Top-left hint */}
         <p className="pointer-events-none absolute top-[92px] left-[4vw] z-10 text-sm opacity-70">
@@ -395,9 +393,7 @@ export default function StoryLookbook({
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <strong className="text-[17px] tabular-nums">
-              {current.price !== null
-                ? dinhDangTienVietNam(current.price)
-                : "Liên hệ"}
+              {dinhDangTienVietNam(current.price)}
             </strong>
             <div className="flex items-center gap-1.5">
               {onQuickAdd && (

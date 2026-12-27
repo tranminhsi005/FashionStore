@@ -11,6 +11,14 @@ import {
 import { useCart } from "../../contexts/CartContext";
 import { layDanhSachDiaChi } from "../../services/addressService";
 import { taoDonHang } from "../../services/orderService";
+import {
+  docMucGioHangDaChon,
+  laMucGioHangCoTheMua,
+  layHoacTaoKhoaThanhToan,
+  xoaKhoaThanhToan,
+  xoaMucGioHangDaChon,
+} from "../../utils/checkoutSession";
+import { dinhDangDiaChiDayDu } from "../../utils/formatAddress";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layThongBaoLoi } from "../../utils/apiError";
 import Loading from "../../components/common/Loading";
@@ -21,40 +29,15 @@ import Button from "../../components/common/Button";
 import FsDraftBanner from "../../components/agent/FsDraftBanner";
 import { useAiDraft } from "../../hooks/useAiAgent";
 
-const STORAGE_SELECTED_KEY = "fashionstore_selected_cart_ids";
-
-function docDanhSachIdDuocChon(stateIds) {
-  if (Array.isArray(stateIds)) {
-    return stateIds;
-  }
-  try {
-    const raw = sessionStorage.getItem(STORAGE_SELECTED_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function taoKhoaIdempotent() {
-  if (crypto.randomUUID) {
-    return crypto.randomUUID();
-  }
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (kyTu) => {
-    const ngauNhien = Math.floor(Math.random() * 16);
-    const giaTri = kyTu === "x" ? ngauNhien : (ngauNhien & 0x3) | 0x8;
-    return giaTri.toString(16);
-  });
-}
-
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { gioHang, dangTaiGioHang, taiGioHang } = useCart();
 
   const [danhSachIdDuocChon] = useState(() =>
-    docDanhSachIdDuocChon(location.state?.selectedCartItemIds),
+    Array.isArray(location.state?.selectedCartItemIds)
+      ? location.state.selectedCartItemIds
+      : docMucGioHangDaChon(),
   );
 
   const [danhSachDiaChi, setDanhSachDiaChi] = useState([]);
@@ -75,15 +58,20 @@ export default function CheckoutPage() {
       if (p.diaChiId && danhSachDiaChi.some((dc) => dc.id === p.diaChiId)) {
         setDiaChiDuocChon(p.diaChiId);
       }
-      if (p.phuongThucThanhToan === "cod" || p.phuongThucThanhToan === "chuyen_khoan") {
+      if (
+        p.phuongThucThanhToan === "cod" ||
+        p.phuongThucThanhToan === "chuyen_khoan"
+      ) {
         setPhuongThucThanhToan(p.phuongThucThanhToan);
-        sessionStorage.removeItem("fashionstore_checkout_key");
+        xoaKhoaThanhToan();
         khoaIdempotentRef.current = null;
       }
       if (typeof p.ghiChuKhachHang === "string") {
         setGhiChuKhachHang(p.ghiChuKhachHang);
       }
-      setFsDraftSummary(draft.summary || "FS đã chọn sẵn thông tin thanh toán nháp.");
+      setFsDraftSummary(
+        draft.summary || "FS đã chọn sẵn thông tin thanh toán nháp.",
+      );
     },
   });
 
@@ -136,16 +124,13 @@ export default function CheckoutPage() {
 
   const diaChiHienTai = danhSachDiaChi.find((dc) => dc.id === diaChiDuocChon);
   const coSanPhamKhongTheMua = sanPhamDatHang.some(
-    (item) =>
-      !item.conTheMua ||
-      item.soLuongTon <= 0 ||
-      item.soLuong > item.soLuongTon,
+    (item) => !laMucGioHangCoTheMua(item),
   );
 
   function xuLyChonPhuongThuc(phuongThuc) {
     if (phuongThuc === phuongThucThanhToan) return;
     setPhuongThucThanhToan(phuongThuc);
-    sessionStorage.removeItem("fashionstore_checkout_key");
+    xoaKhoaThanhToan();
     khoaIdempotentRef.current = null;
   }
 
@@ -173,12 +158,7 @@ export default function CheckoutPage() {
     }
 
     if (!khoaIdempotentRef.current) {
-      const khoaDaLuu = sessionStorage.getItem("fashionstore_checkout_key");
-      khoaIdempotentRef.current = khoaDaLuu || taoKhoaIdempotent();
-      sessionStorage.setItem(
-        "fashionstore_checkout_key",
-        khoaIdempotentRef.current,
-      );
+      khoaIdempotentRef.current = layHoacTaoKhoaThanhToan();
     }
 
     setDangDatHang(true);
@@ -192,8 +172,8 @@ export default function CheckoutPage() {
         gioHangChiTietIds: sanPhamDatHang.map((item) => item.id),
       });
 
-      sessionStorage.removeItem("fashionstore_checkout_key");
-      sessionStorage.removeItem(STORAGE_SELECTED_KEY);
+      xoaKhoaThanhToan();
+      xoaMucGioHangDaChon();
       khoaIdempotentRef.current = null;
 
       if (!donHang || !donHang.id) {
@@ -380,9 +360,7 @@ export default function CheckoutPage() {
                               )}
                             </div>
                             <p className="mt-1.5 text-sm text-ink-secondary">
-                              {diaChi.diaChiChiTiet}, {diaChi.phuongXa},{" "}
-                              {diaChi.quanHuyen && `${diaChi.quanHuyen}, `}
-                              {diaChi.tinhThanh}
+                              {dinhDangDiaChiDayDu(diaChi)}
                             </p>
                           </div>
                         </div>
@@ -543,9 +521,7 @@ export default function CheckoutPage() {
                     <p className="mt-0.5 text-xs text-muted">
                       {[item.tenKichCo, item.tenMauSac].filter(Boolean).join(" / ")}
                     </p>
-                    {(!item.conTheMua ||
-                      item.soLuongTon <= 0 ||
-                      item.soLuong > item.soLuongTon) && (
+                    {!laMucGioHangCoTheMua(item) && (
                       <span className="mt-1 inline-block rounded-pill bg-danger-bg px-2 py-0.5 text-[11px] font-semibold text-danger">
                         {item.soLuongTon <= 0
                           ? "Tạm hết hàng"

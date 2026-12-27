@@ -4,23 +4,16 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { SHOWCASE_FALLBACK_ITEMS } from "../../data/showcaseCatalog";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
+import { prefersReducedMotion } from "../../utils/reducedMotion";
 import {
+  createFloorPlaneMesh,
   createRadialFloorTexture,
   createStudioEnvironment,
+  createStudioLights,
+  createStudioWebGLRenderer,
+  disposeObjectTree,
   tuneStudioGarmentMaterials,
 } from "../../utils/studioLighting3D";
-
-const TEXTURE_KEYS = [
-  "map",
-  "normalMap",
-  "roughnessMap",
-  "metalnessMap",
-  "aoMap",
-  "emissiveMap",
-  "alphaMap",
-  "bumpMap",
-  "lightMap",
-];
 
 const CAMERA_POSES = [
   { h: 1.62, y: 0, f0: 1.0, f1: 1.18, d0: 4.9, d1: 3.4, a0: -0.5, a1: 0.35, c0: 0.3, c1: 0.1, r: 0.7 },
@@ -32,25 +25,11 @@ const CAMERA_POSES = [
 
 const FALLBACK_WORDS = ["NAVY", "XÁM", "ĐÊM", "NÂU", "TRẮNG"];
 
-function disposeObjectTree(root) {
-  if (!root) return;
-  root.traverse((obj) => {
-    if (obj.geometry) {
-      obj.geometry.dispose();
-    }
-    if (obj.material) {
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const mat of mats) {
-        if (!mat) continue;
-        for (const key of TEXTURE_KEYS) {
-          if (mat[key] && typeof mat[key].dispose === "function") {
-            mat[key].dispose();
-          }
-        }
-        mat.dispose();
-      }
-    }
-  });
+function setStationVisibility(station, visible) {
+  if (station.root) station.root.visible = visible;
+  if (station.gl) station.gl.visible = visible;
+  if (station.bm) station.bm.visible = visible;
+  if (station.rg) station.rg.visible = visible;
 }
 
 function getBackdropKeyword(item, idx) {
@@ -161,49 +140,32 @@ export default function StudioRunway3D({
   useEffect(() => {
     if (prevActiveRef.current === activeIndex) return;
     prevActiveRef.current = activeIndex;
-    const rm =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const api = sceneApiRef.current;
-    const target = api?.stations?.[activeIndex];
-    if (target && !rm) {
+    const target = sceneApiRef.current?.stations?.[activeIndex];
+    if (target && !prefersReducedMotion()) {
       target.spin = Math.PI * 1.4;
     }
   }, [activeIndex]);
 
-  // Initialize Three.js WebGL context ONCE on mount (fixes context-loss null precision errors)
+  // Initialize Three.js WebGL context once on mount (avoids context-loss null precision errors)
   useEffect(() => {
     const sec = sectionRef.current;
     const stg = stageRef.current;
     const host = canvasHostRef.current;
     if (!sec || !stg || !host) return undefined;
 
-    const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const rm = prefersReducedMotion();
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        alpha: true,
-        powerPreference: "high-performance",
-      });
+      renderer = createStudioWebGLRenderer({ exposure: 1.05, shadowMap: false });
     } catch {
       Promise.resolve().then(() => setWebglFailed(true));
       return undefined;
     }
-
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
-    renderer.shadowMap.enabled = false;
     renderer.setClearColor(0xffffff, 0);
 
     const canvas = renderer.domElement;
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", "Mô hình 3D các set đồ, kéo ngang để xoay");
-    canvas.style.display = "block";
-    canvas.style.width = "100%";
-    canvas.style.height = "100%";
     canvas.style.cursor = "grab";
     canvas.style.touchAction = "pan-y";
     host.appendChild(canvas);
@@ -220,18 +182,16 @@ export default function StudioRunway3D({
     const rig = new THREE.Group();
     scene.add(rig);
 
-    const key = new THREE.DirectionalLight(0xffffff, 2.4);
-    key.position.set(3, 5.5, 4.5);
-    key.castShadow = false;
-
-    const rim = new THREE.DirectionalLight(0xff5b1a, 2.6);
-    rim.position.set(-4, 3, -4);
-
-    const fill = new THREE.DirectionalLight(0x6f8fe8, 0.9);
-    fill.position.set(4.5, 1.5, -3);
-
-    rig.add(key, key.target, rim, rim.target, fill, fill.target);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c4dd, 0.55));
+    const { hemiLight, keyLight, rimLight, fillLight } = createStudioLights();
+    rig.add(
+      keyLight,
+      keyLight.target,
+      rimLight,
+      rimLight.target,
+      fillLight,
+      fillLight.target,
+    );
+    scene.add(hemiLight);
 
     const tGlow = createRadialFloorTexture("rgba(255,91,26,0.34)");
     const tBlob = createRadialFloorTexture("rgba(10,26,60,0.38)");
@@ -349,9 +309,9 @@ export default function StudioRunway3D({
       }
 
       rig.position.set(P.x, 0, P.z);
-      key.target.position.set(P.x, 0, P.z);
-      rim.target.position.set(P.x, 0, P.z);
-      fill.target.position.set(P.x, 0, P.z);
+      keyLight.target.position.set(P.x, 0, P.z);
+      rimLight.target.position.set(P.x, 0, P.z);
+      fillLight.target.position.set(P.x, 0, P.z);
 
       if (!dragRef.current.down) {
         dragRef.current.dr *= 0.93;
@@ -362,10 +322,7 @@ export default function StudioRunway3D({
         const m = stList[j];
         if (!m) continue;
         const isNear = Math.abs(j - animState.curIdx) <= 1;
-        if (m.root) m.root.visible = isNear;
-        if (m.gl) m.gl.visible = isNear;
-        if (m.bm) m.bm.visible = isNear;
-        if (m.rg) m.rg.visible = isNear;
+        setStationVisibility(m, isNear);
         if (!isNear) continue;
 
         const on = j === animState.curIdx ? 1 : 0;
@@ -513,15 +470,16 @@ export default function StudioRunway3D({
               depthWrite: false,
               opacity: 0.5,
             });
-            const gl = new THREE.Mesh(
+            const gl = createFloorPlaneMesh(
               new THREE.PlaneGeometry(cfg.r * 3.6, cfg.r * 3.6),
               gm,
+              0.004,
+              cfg.x,
+              cfg.z,
             );
-            gl.rotation.x = -Math.PI / 2;
-            gl.position.set(cfg.x, 0.004, cfg.z);
             api.modelsGroup.add(gl);
 
-            const bm = new THREE.Mesh(
+            const bm = createFloorPlaneMesh(
               new THREE.PlaneGeometry(cfg.r * 2, cfg.r * 2),
               new THREE.MeshBasicMaterial({
                 map: api.tBlob,
@@ -529,9 +487,10 @@ export default function StudioRunway3D({
                 depthWrite: false,
                 opacity: cfg.y ? 0.5 : 0.9,
               }),
+              0.006,
+              cfg.x,
+              cfg.z,
             );
-            bm.rotation.x = -Math.PI / 2;
-            bm.position.set(cfg.x, 0.006, cfg.z);
             api.modelsGroup.add(bm);
 
             const rmMat = new THREE.MeshBasicMaterial({
@@ -540,21 +499,32 @@ export default function StudioRunway3D({
               depthWrite: false,
               opacity: 0.4,
             });
-            const rg = new THREE.Mesh(
+            const rg = createFloorPlaneMesh(
               new THREE.RingGeometry(cfg.r * 0.97, cfg.r, 56),
               rmMat,
+              0.008,
+              cfg.x,
+              cfg.z,
             );
-            rg.rotation.x = -Math.PI / 2;
-            rg.position.set(cfg.x, 0.008, cfg.z);
             api.modelsGroup.add(rg);
 
-            const isNear = Math.abs(idx - api.animState.curIdx) <= 1;
-            root.visible = isNear;
-            gl.visible = isNear;
-            bm.visible = isNear;
-            rg.visible = isNear;
-
-            stations[idx] = { root, gp, gl, bm, rg, s, gm, rm: rmMat, spin: 0, act: 0 };
+            const station = {
+              root,
+              gp,
+              gl,
+              bm,
+              rg,
+              s,
+              gm,
+              rm: rmMat,
+              spin: 0,
+              act: 0,
+            };
+            setStationVisibility(
+              station,
+              Math.abs(idx - api.animState.curIdx) <= 1,
+            );
+            stations[idx] = station;
             if (idx === 0 && !loadState.cancelled) {
               setLoadedModels(true);
             }
@@ -705,9 +675,7 @@ export default function StudioRunway3D({
             </p>
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <strong className="text-[17px] tabular-nums">
-                {currentItem.giaThapNhat != null
-                  ? dinhDangTienVietNam(currentItem.giaThapNhat)
-                  : "Liên hệ"}
+                {dinhDangTienVietNam(currentItem.giaThapNhat)}
               </strong>
               <div className="flex items-center gap-1.5">
                 {onQuickAdd && (

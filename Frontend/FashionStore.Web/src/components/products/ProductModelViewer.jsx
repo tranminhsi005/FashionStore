@@ -3,10 +3,15 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import {
+  createFloorPlaneMesh,
   createRadialFloorTexture,
   createStudioEnvironment,
+  createStudioLights,
+  createStudioWebGLRenderer,
+  disposeObjectTree,
   tuneStudioGarmentMaterials,
 } from "../../utils/studioLighting3D";
+import { prefersReducedMotion } from "../../utils/reducedMotion";
 import {
   AlertTriangle,
   Maximize2,
@@ -68,37 +73,17 @@ const STUDIO_PRESETS = {
   },
 };
 
-const TEXTURE_KEYS = [
-  "map",
-  "normalMap",
-  "roughnessMap",
-  "metalnessMap",
-  "aoMap",
-  "emissiveMap",
-  "alphaMap",
-  "bumpMap",
-  "lightMap",
-];
-
-function donDepObject3D(root) {
-  if (!root) return;
-  root.traverse((obj) => {
-    if (obj.geometry) {
-      obj.geometry.dispose();
-    }
-    if (obj.material) {
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const mat of mats) {
-        if (!mat) continue;
-        for (const key of TEXTURE_KEYS) {
-          if (mat[key] && typeof mat[key].dispose === "function") {
-            mat[key].dispose();
-          }
-        }
-        mat.dispose();
-      }
-    }
-  });
+function applyPresetToRig(rig, preset) {
+  rig.renderer.toneMappingExposure = preset.exposure;
+  rig.hemiLight.intensity = preset.hemiIntensity;
+  rig.keyLight.color.setHex(preset.keyColor);
+  rig.keyLight.intensity = preset.keyIntensity;
+  rig.rimLight.color.setHex(preset.rimColor);
+  rig.rimLight.intensity = preset.rimIntensity;
+  rig.fillLight.color.setHex(preset.fillColor);
+  rig.fillLight.intensity = preset.fillIntensity;
+  rig.shadowMaterial.opacity = preset.shadowOpacity;
+  rig.contactMaterial.opacity = Math.min(1, preset.shadowOpacity * 2.2);
 }
 
 function tinhViTriCameraMacDinh(size, fovDeg = 36, aspect = 0.8) {
@@ -143,10 +128,7 @@ export default function ProductModelViewer({
   const [presetKey, setPresetKey] = useState(() =>
     STUDIO_PRESETS[defaultPreset] ? defaultPreset : "studio",
   );
-  const [autoRotate, setAutoRotate] = useState(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return true;
-    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  });
+  const [autoRotate, setAutoRotate] = useState(() => !prefersReducedMotion());
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [daTuongTac, setDaTuongTac] = useState(false);
   const [lanThuLai, setLanThuLai] = useState(0);
@@ -171,18 +153,7 @@ export default function ProductModelViewer({
     presetRef.current = presetKey;
     const rig = sceneRigRef.current;
     if (!rig) return;
-
-    const p = STUDIO_PRESETS[presetKey] || STUDIO_PRESETS.studio;
-    rig.renderer.toneMappingExposure = p.exposure;
-    rig.hemiLight.intensity = p.hemiIntensity;
-    rig.keyLight.color.setHex(p.keyColor);
-    rig.keyLight.intensity = p.keyIntensity;
-    rig.rimLight.color.setHex(p.rimColor);
-    rig.rimLight.intensity = p.rimIntensity;
-    rig.fillLight.color.setHex(p.fillColor);
-    rig.fillLight.intensity = p.fillIntensity;
-    rig.shadowMaterial.opacity = p.shadowOpacity;
-    rig.contactMaterial.opacity = Math.min(1, p.shadowOpacity * 2.2);
+    applyPresetToRig(rig, STUDIO_PRESETS[presetKey] || STUDIO_PRESETS.studio);
   }, [presetKey]);
 
   useEffect(() => {
@@ -229,44 +200,25 @@ export default function ProductModelViewer({
       inView: true,
       animationFrameId: 0,
     };
+    const floorDisposables = [];
     let resizeObserver = null;
     let viewObserver = null;
     let renderer = null;
     let controls = null;
     let envRenderTarget = null;
     let modelRoot = null;
-    let contactTexture = null;
-    let glowTexture = null;
-    let shadowFloorGeo = null;
-    let shadowFloorMat = null;
-    let contactGeo = null;
-    let contactMat = null;
-    let glowGeo = null;
-    let glowMat = null;
-    let ringGeo = null;
-    let ringMat = null;
 
     try {
       const initialWidth = Math.max(mount.clientWidth || 320, 1);
       const initialHeight = Math.max(mount.clientHeight || 320, 1);
-
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        alpha: true,
-        powerPreference: "high-performance",
-      });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      renderer.setSize(initialWidth, initialHeight);
       const activePreset =
         STUDIO_PRESETS[presetRef.current] || STUDIO_PRESETS.studio;
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = activePreset.exposure;
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFShadowMap;
-      renderer.domElement.style.display = "block";
-      renderer.domElement.style.width = "100%";
-      renderer.domElement.style.height = "100%";
+
+      renderer = createStudioWebGLRenderer({
+        exposure: activePreset.exposure,
+        shadowMap: true,
+      });
+      renderer.setSize(initialWidth, initialHeight);
       renderer.domElement.style.outline = "none";
 
       mount.innerHTML = "";
@@ -286,94 +238,62 @@ export default function ProductModelViewer({
       );
       camera.position.set(0.85, 1.35, 3.1);
 
-      // Exact Fashion Store (2).html Studio Rig: white key + orange rim + cobalt fill + hemisphere
-      const hemiLight = new THREE.HemisphereLight(
-        0xffffff,
-        0xb9c4dd,
-        activePreset.hemiIntensity,
-      );
-      scene.add(hemiLight);
+      const { hemiLight, keyLight, rimLight, fillLight } = createStudioLights({
+        hemiIntensity: activePreset.hemiIntensity,
+        keyColor: activePreset.keyColor,
+        keyIntensity: activePreset.keyIntensity,
+        rimColor: activePreset.rimColor,
+        rimIntensity: activePreset.rimIntensity,
+        fillColor: activePreset.fillColor,
+        fillIntensity: activePreset.fillIntensity,
+        castShadow: true,
+      });
+      scene.add(hemiLight, keyLight, rimLight, fillLight);
 
-      const keyLight = new THREE.DirectionalLight(
-        activePreset.keyColor,
-        activePreset.keyIntensity,
-      );
-      keyLight.position.set(3, 5.5, 4.5);
-      keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
-      keyLight.shadow.camera.left = -2.5;
-      keyLight.shadow.camera.right = 2.5;
-      keyLight.shadow.camera.top = 2.8;
-      keyLight.shadow.camera.bottom = -2.2;
-      keyLight.shadow.camera.near = 0.5;
-      keyLight.shadow.camera.far = 16;
-      keyLight.shadow.bias = -0.0004;
-      keyLight.shadow.normalBias = 0.02;
-      keyLight.shadow.radius = 5;
-      scene.add(keyLight);
-
-      const rimLight = new THREE.DirectionalLight(
-        activePreset.rimColor,
-        activePreset.rimIntensity,
-      );
-      rimLight.position.set(-4, 3, -4);
-      scene.add(rimLight);
-
-      const fillLight = new THREE.DirectionalLight(
-        activePreset.fillColor,
-        activePreset.fillIntensity,
-      );
-      fillLight.position.set(4.5, 1.5, -3);
-      scene.add(fillLight);
-
-      shadowFloorGeo = new THREE.PlaneGeometry(12, 12);
-      shadowFloorMat = new THREE.ShadowMaterial({
+      const shadowFloorGeo = new THREE.PlaneGeometry(12, 12);
+      const shadowFloorMat = new THREE.ShadowMaterial({
         opacity: activePreset.shadowOpacity,
       });
-      const shadowFloor = new THREE.Mesh(shadowFloorGeo, shadowFloorMat);
-      shadowFloor.rotation.x = -Math.PI / 2;
-      shadowFloor.position.y = 0;
+      floorDisposables.push(shadowFloorGeo, shadowFloorMat);
+      const shadowFloor = createFloorPlaneMesh(shadowFloorGeo, shadowFloorMat, 0);
       shadowFloor.receiveShadow = true;
       scene.add(shadowFloor);
 
-      glowTexture = createRadialFloorTexture("rgba(255,91,26,0.34)");
-      glowGeo = new THREE.PlaneGeometry(1, 1);
-      glowMat = new THREE.MeshBasicMaterial({
+      const glowTexture = createRadialFloorTexture("rgba(255,91,26,0.34)");
+      const glowGeo = new THREE.PlaneGeometry(1, 1);
+      const glowMat = new THREE.MeshBasicMaterial({
         map: glowTexture,
         transparent: true,
         depthWrite: false,
         opacity: 0.6,
       });
-      const glowMesh = new THREE.Mesh(glowGeo, glowMat);
-      glowMesh.rotation.x = -Math.PI / 2;
-      glowMesh.position.y = 0.001;
+      floorDisposables.push(glowTexture, glowGeo, glowMat);
+      const glowMesh = createFloorPlaneMesh(glowGeo, glowMat, 0.001);
       glowMesh.visible = false;
       scene.add(glowMesh);
 
-      contactTexture = createRadialFloorTexture("rgba(10,26,60,0.38)");
-      contactGeo = new THREE.PlaneGeometry(1, 1);
-      contactMat = new THREE.MeshBasicMaterial({
+      const contactTexture = createRadialFloorTexture("rgba(10,26,60,0.38)");
+      const contactGeo = new THREE.PlaneGeometry(1, 1);
+      const contactMat = new THREE.MeshBasicMaterial({
         map: contactTexture,
         transparent: true,
         depthWrite: false,
         opacity: Math.min(1, activePreset.shadowOpacity * 2.2),
       });
-      const contactMesh = new THREE.Mesh(contactGeo, contactMat);
-      contactMesh.rotation.x = -Math.PI / 2;
-      contactMesh.position.y = 0.002;
+      floorDisposables.push(contactTexture, contactGeo, contactMat);
+      const contactMesh = createFloorPlaneMesh(contactGeo, contactMat, 0.002);
       contactMesh.visible = false;
       scene.add(contactMesh);
 
-      ringGeo = new THREE.RingGeometry(0.96, 1.0, 72);
-      ringMat = new THREE.MeshBasicMaterial({
+      const ringGeo = new THREE.RingGeometry(0.96, 1.0, 72);
+      const ringMat = new THREE.MeshBasicMaterial({
         color: 0xff5b1a,
         transparent: true,
         depthWrite: false,
         opacity: 0.72,
       });
-      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-      ringMesh.rotation.x = -Math.PI / 2;
-      ringMesh.position.y = 0.003;
+      floorDisposables.push(ringGeo, ringMat);
+      const ringMesh = createFloorPlaneMesh(ringGeo, ringMat, 0.003);
       ringMesh.visible = false;
       scene.add(ringMesh);
 
@@ -389,19 +309,16 @@ export default function ProductModelViewer({
       controls.autoRotate = autoRotateRef.current;
       controls.autoRotateSpeed = 1.3;
 
-      const handleStart = () => {
+      controls.addEventListener("start", () => {
         effectState.isDragging = true;
         controls.autoRotate = false;
         setDaTuongTac(true);
-      };
+      });
 
-      const handleEnd = () => {
+      controls.addEventListener("end", () => {
         effectState.isDragging = false;
         controls.autoRotate = autoRotateRef.current;
-      };
-
-      controls.addEventListener("start", handleStart);
-      controls.addEventListener("end", handleEnd);
+      });
 
       const initialView = {
         position: camera.position.clone(),
@@ -434,7 +351,7 @@ export default function ProductModelViewer({
         src,
         (gltf) => {
           if (effectState.cancelled) {
-            donDepObject3D(gltf.scene);
+            disposeObjectTree(gltf.scene);
             return;
           }
 
@@ -444,8 +361,7 @@ export default function ProductModelViewer({
           const rawSize = new THREE.Vector3();
           box.getSize(rawSize);
           const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z, 0.001);
-          const scaleFactor = 1.8 / maxDim;
-          modelRoot.scale.multiplyScalar(scaleFactor);
+          modelRoot.scale.multiplyScalar(1.8 / maxDim);
           modelRoot.updateMatrixWorld(true);
 
           const scaledBox = new THREE.Box3().setFromObject(modelRoot);
@@ -585,17 +501,8 @@ export default function ProductModelViewer({
       if (viewObserver) viewObserver.disconnect();
       if (resizeObserver) resizeObserver.disconnect();
       if (controls) controls.dispose();
-      if (modelRoot) donDepObject3D(modelRoot);
-      if (shadowFloorGeo) shadowFloorGeo.dispose();
-      if (shadowFloorMat) shadowFloorMat.dispose();
-      if (contactGeo) contactGeo.dispose();
-      if (contactMat) contactMat.dispose();
-      if (contactTexture) contactTexture.dispose();
-      if (glowGeo) glowGeo.dispose();
-      if (glowMat) glowMat.dispose();
-      if (glowTexture) glowTexture.dispose();
-      if (ringGeo) ringGeo.dispose();
-      if (ringMat) ringMat.dispose();
+      if (modelRoot) disposeObjectTree(modelRoot);
+      floorDisposables.forEach((item) => item.dispose());
       if (envRenderTarget) envRenderTarget.dispose();
       if (renderer) {
         renderer.dispose();
@@ -638,7 +545,10 @@ export default function ProductModelViewer({
       style={{ background: activePreset.backdrop }}
     >
       {/* WebGL Canvas Mount */}
-      <div ref={mountRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
+      <div
+        ref={mountRef}
+        className="h-full w-full cursor-grab active:cursor-grabbing"
+      />
 
       {/* Drag Hint (full mode) */}
       {!compact && trangThai === "ready" && !daTuongTac && (

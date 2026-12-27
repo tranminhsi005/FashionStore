@@ -9,38 +9,26 @@ namespace FashionStore.API.Controllers
     [ApiController]
     [Route("api/v1/admin")]
     [Authorize(Roles = "quan_tri_vien")]
-    public class AdminAnhSanPhamController : ControllerBase
+    public class AdminAnhSanPhamController : ApiControllerBase
     {
         private readonly IAnhSanPhamService _service;
 
-        public AdminAnhSanPhamController(
-            IAnhSanPhamService service)
+        public AdminAnhSanPhamController(IAnhSanPhamService service)
         {
             _service = service;
         }
 
         // GET: api/v1/admin/san-pham/{sanPhamId}/anh
         [HttpGet("san-pham/{sanPhamId:guid}/anh")]
-        public async Task<IActionResult> LayDanhSach(
+        public Task<IActionResult> LayDanhSach(
             Guid sanPhamId,
             CancellationToken cancellationToken)
         {
-            try
+            return ThucThiMessageAsync(async () =>
             {
-                var result = await _service.LayDanhSachAsync(
-                    sanPhamId,
-                    cancellationToken
-                );
-
+                var result = await _service.LayDanhSachAsync(sanPhamId, cancellationToken);
                 return Ok(result);
-            }
-            catch (AnhSanPhamServiceException ex)
-            {
-                return StatusCode(
-                    ex.StatusCode,
-                    new { message = ex.Message }
-                );
-            }
+            });
         }
 
         // POST: api/v1/admin/san-pham/{sanPhamId}/anh
@@ -55,12 +43,7 @@ namespace FashionStore.API.Controllers
         {
             try
             {
-                var result = await _service.UploadAsync(
-                    sanPhamId,
-                    request,
-                    cancellationToken
-                );
-
+                var result = await _service.UploadAsync(sanPhamId, request, cancellationToken);
                 string message = result.LoaiMedia == "mo_hinh_3d"
                     ? "Upload mô hình 3D thành công."
                     : "Upload ảnh thành công.";
@@ -73,10 +56,7 @@ namespace FashionStore.API.Controllers
             }
             catch (AnhSanPhamServiceException ex)
             {
-                return StatusCode(
-                    ex.StatusCode,
-                    new { message = ex.Message }
-                );
+                return StatusCode(ex.StatusCode, new { message = ex.Message });
             }
             catch (HttpRequestException ex)
             {
@@ -90,56 +70,28 @@ namespace FashionStore.API.Controllers
 
         // DELETE: api/v1/admin/anh-san-pham/{anhId}
         [HttpDelete("anh-san-pham/{anhId:guid}")]
-        public async Task<IActionResult> Xoa(
+        public Task<IActionResult> Xoa(
             Guid anhId,
             CancellationToken cancellationToken)
         {
-            try
+            return ThucThiMessageAsync(async () =>
             {
-                await _service.XoaAsync(
-                    anhId,
-                    cancellationToken
-                );
-
-                return Ok(new
-                {
-                    message = "Xóa ảnh thành công."
-                });
-            }
-            catch (AnhSanPhamServiceException ex)
-            {
-                return StatusCode(
-                    ex.StatusCode,
-                    new { message = ex.Message }
-                );
-            }
+                await _service.XoaAsync(anhId, cancellationToken);
+                return Ok(new { message = "Xóa ảnh thành công." });
+            });
         }
 
         // PUT: api/v1/admin/anh-san-pham/{anhId}/anh-chinh
         [HttpPut("anh-san-pham/{anhId:guid}/anh-chinh")]
-        public async Task<IActionResult> DatAnhChinh(
+        public Task<IActionResult> DatAnhChinh(
             Guid anhId,
             CancellationToken cancellationToken)
         {
-            try
+            return ThucThiMessageAsync(async () =>
             {
-                await _service.DatAnhChinhAsync(
-                    anhId,
-                    cancellationToken
-                );
-
-                return Ok(new
-                {
-                    message = "Đã cập nhật ảnh đại diện sản phẩm."
-                });
-            }
-            catch (AnhSanPhamServiceException ex)
-            {
-                return StatusCode(
-                    ex.StatusCode,
-                    new { message = ex.Message }
-                );
-            }
+                await _service.DatAnhChinhAsync(anhId, cancellationToken);
+                return Ok(new { message = "Đã cập nhật ảnh đại diện sản phẩm." });
+            });
         }
     }
 }

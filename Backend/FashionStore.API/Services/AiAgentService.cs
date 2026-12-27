@@ -31,6 +31,13 @@ namespace FashionStore.API.Services
             @"^/admin-preview(/san-pham(/them|/[0-9a-fA-F\-]{36}(/chinh-sua)?)?|/danh-muc|/thuong-hieu|/kich-co|/mau-sac|/ton-kho(/[0-9a-fA-F\-]{36})?|/don-hang(/[0-9a-fA-F\-]{36})?|/van-chuyen)?$",
             RegexOptions.Compiled);
 
+        private static readonly string[] ExcludedModelTokens =
+        {
+            "embedding", "imagen", "veo", "tts", "audio", "robotics",
+            "computer-use", "deep-research", "aqa", "image", "live",
+            "transcribe", "vision"
+        };
+
         private readonly HttpClient _httpClient;
         private readonly AiAgentOptions _options;
         private readonly IMemoryCache _memoryCache;
@@ -106,21 +113,20 @@ namespace FashionStore.API.Services
                 _logger.LogWarning(ex, "Khong the nap nhanh snapshot cache storefront cho prompt.");
             }
 
-            DateTimeOffset nowVn = DateTimeOffset.UtcNow.ToOffset(VnOffset);
             string systemPrompt = AiSystemPrompts.BuildStorefrontSystemPrompt(
                 khachHangId.HasValue,
                 request.CurrentRoute,
-                nowVn,
+                DateTimeOffset.UtcNow.ToOffset(VnOffset),
                 popularDigest);
 
             return await RunGeminiAgentLoopAsync(
                 isAdmin: false,
-                systemPrompt: systemPrompt,
-                tools: AiToolDefinitions.GetStorefrontTools(),
-                request: request,
-                userId: khachHangId,
-                initialUsedCachedPopularData: usedCachedSnapshot,
-                cancellationToken: cancellationToken);
+                systemPrompt,
+                AiToolDefinitions.GetStorefrontTools(),
+                request,
+                khachHangId,
+                usedCachedSnapshot,
+                cancellationToken);
         }
 
         public Task<AiChatResponseDto> ChatAdminAsync(
@@ -128,20 +134,23 @@ namespace FashionStore.API.Services
             Guid adminId,
             CancellationToken cancellationToken)
         {
-            DateTimeOffset nowVn = DateTimeOffset.UtcNow.ToOffset(VnOffset);
             string systemPrompt = AiSystemPrompts.BuildAdminSystemPrompt(
                 request.CurrentRoute,
-                nowVn);
+                DateTimeOffset.UtcNow.ToOffset(VnOffset));
 
             return RunGeminiAgentLoopAsync(
                 isAdmin: true,
-                systemPrompt: systemPrompt,
-                tools: AiToolDefinitions.GetAdminTools(),
-                request: request,
-                userId: adminId,
+                systemPrompt,
+                AiToolDefinitions.GetAdminTools(),
+                request,
+                adminId,
                 initialUsedCachedPopularData: false,
-                cancellationToken: cancellationToken);
+                cancellationToken);
         }
+
+        // =====================================================
+        // GEMINI AGENT LOOP & FAILOVER
+        // =====================================================
 
         private async Task<AiChatResponseDto> RunGeminiAgentLoopAsync(
             bool isAdmin,
@@ -172,10 +181,7 @@ namespace FashionStore.API.Services
 
             var contents = BuildInitialContents(request.History, userMessage);
             var actions = new List<AiUiActionDto>();
-            var state = new AgentExecutionState
-            {
-                UsedCachedPopularData = initialUsedCachedPopularData,
-            };
+            var state = new AgentExecutionState { UsedCachedPopularData = initialUsedCachedPopularData };
 
             int maxRounds = Math.Clamp(_options.MaxToolRounds, 1, 8);
             string finalReply = string.Empty;
@@ -195,48 +201,16 @@ namespace FashionStore.API.Services
                     break;
                 }
 
-                JsonElement firstCandidate = candidates[0];
-                if (!firstCandidate.TryGetProperty("content", out JsonElement modelContent))
+                if (!candidates[0].TryGetProperty("content", out JsonElement modelContent))
                 {
                     finalReply = "Xin lỗi, mình không nhận được phản hồi hợp lệ từ mô hình AI.";
                     break;
                 }
 
                 // Giu nguyen object content cua model (bao gom thoughtSignature neu co)
-                JsonElement clonedModelContent = modelContent.Clone();
-                contents.Add(clonedModelContent);
+                contents.Add(modelContent.Clone());
 
-                var functionCalls = new List<(string Name, JsonElement Args)>();
-                var textParts = new List<string>();
-
-                if (modelContent.TryGetProperty("parts", out JsonElement parts))
-                {
-                    foreach (JsonElement part in parts.EnumerateArray())
-                    {
-                        if (part.TryGetProperty("functionCall", out JsonElement fnCall))
-                        {
-                            string fnName = fnCall.TryGetProperty("name", out JsonElement nameEl)
-                                ? nameEl.GetString() ?? string.Empty
-                                : string.Empty;
-                            JsonElement fnArgs = fnCall.TryGetProperty("args", out JsonElement argsEl)
-                                ? argsEl.Clone()
-                                : default;
-                            if (!string.IsNullOrWhiteSpace(fnName))
-                            {
-                                functionCalls.Add((fnName, fnArgs));
-                            }
-                        }
-                        else if (part.TryGetProperty("text", out JsonElement textEl))
-                        {
-                            string? txt = textEl.GetString();
-                            if (!string.IsNullOrWhiteSpace(txt))
-                            {
-                                textParts.Add(txt.Trim());
-                            }
-                        }
-                    }
-                }
-
+                var (functionCalls, textParts) = ParseModelParts(modelContent);
                 if (functionCalls.Count == 0)
                 {
                     finalReply = string.Join("\n\n", textParts).Trim();
@@ -256,17 +230,13 @@ namespace FashionStore.API.Services
                         functionResponse = new
                         {
                             name = fnName,
-                            response = new
-                            {
-                                result = toolResult,
-                            }
+                            response = new { result = toolResult },
                         }
                     });
                 }
 
                 // Tiet kiem 1 vong Gemini HTTP neu luot nay chi gom UI action thuan da thanh cong va model da kem cau tra loi
-                bool allPureUiActions = functionCalls.All(c => IsPureUiActionTool(c.Name));
-                if (allPureUiActions &&
+                if (functionCalls.All(c => IsPureUiActionTool(c.Name)) &&
                     actions.Count >= actionsBefore + functionCalls.Count &&
                     textParts.Count > 0)
                 {
@@ -274,11 +244,7 @@ namespace FashionStore.API.Services
                     break;
                 }
 
-                contents.Add(new
-                {
-                    role = "user",
-                    parts = functionResponseParts,
-                });
+                contents.Add(new { role = "user", parts = functionResponseParts });
 
                 if (round == maxRounds - 1 && textParts.Count > 0)
                 {
@@ -302,6 +268,45 @@ namespace FashionStore.API.Services
             };
         }
 
+        private static (List<(string Name, JsonElement Args)> FunctionCalls, List<string> TextParts)
+            ParseModelParts(JsonElement modelContent)
+        {
+            var functionCalls = new List<(string Name, JsonElement Args)>();
+            var textParts = new List<string>();
+
+            if (!modelContent.TryGetProperty("parts", out JsonElement parts))
+            {
+                return (functionCalls, textParts);
+            }
+
+            foreach (JsonElement part in parts.EnumerateArray())
+            {
+                if (part.TryGetProperty("functionCall", out JsonElement fnCall))
+                {
+                    string fnName = fnCall.TryGetProperty("name", out JsonElement nameEl)
+                        ? nameEl.GetString() ?? string.Empty
+                        : string.Empty;
+                    JsonElement fnArgs = fnCall.TryGetProperty("args", out JsonElement argsEl)
+                        ? argsEl.Clone()
+                        : default;
+                    if (!string.IsNullOrWhiteSpace(fnName))
+                    {
+                        functionCalls.Add((fnName, fnArgs));
+                    }
+                }
+                else if (part.TryGetProperty("text", out JsonElement textEl))
+                {
+                    string? txt = textEl.GetString();
+                    if (!string.IsNullOrWhiteSpace(txt))
+                    {
+                        textParts.Add(txt.Trim());
+                    }
+                }
+            }
+
+            return (functionCalls, textParts);
+        }
+
         private List<object> BuildInitialContents(
             List<AiChatHistoryItemDto>? history,
             string currentMessage)
@@ -311,11 +316,9 @@ namespace FashionStore.API.Services
 
             if (history != null && maxHistory > 0)
             {
-                var recent = history
+                foreach (var item in history
                     .Where(h => h != null && !string.IsNullOrWhiteSpace(h.Content))
-                    .TakeLast(maxHistory);
-
-                foreach (var item in recent)
+                    .TakeLast(maxHistory))
                 {
                     string role = string.Equals(item.Role, "assistant", StringComparison.OrdinalIgnoreCase) ||
                                   string.Equals(item.Role, "model", StringComparison.OrdinalIgnoreCase)
@@ -374,18 +377,14 @@ namespace FashionStore.API.Services
             string apiKey = _options.ApiKey.Trim().Trim('"', '\'');
             string resolvedCacheKey = $"ai_agent_resolved_model_v1:{configuredModel}";
 
-            string? cachedResolved = _memoryCache.TryGetValue(resolvedCacheKey, out string? resolved) &&
-                                     !string.IsNullOrWhiteSpace(resolved)
+            string primaryModel = _memoryCache.TryGetValue(resolvedCacheKey, out string? resolved) &&
+                                  !string.IsNullOrWhiteSpace(resolved)
                 ? resolved
-                : null;
-
-            string primaryModel = !string.IsNullOrWhiteSpace(cachedResolved)
-                ? cachedResolved
                 : configuredModel;
 
             var triedModels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var triedFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            (bool TimedOut, HttpStatusCode StatusCode, string Body, string Model)? lastFailure = null;
+            GeminiAttemptFailure? lastFailure = null;
 
             string primaryFamily = GetModelFamilyKey(primaryModel);
             if (!IsModelOrFamilyInCooldown(primaryModel, primaryFamily))
@@ -393,46 +392,29 @@ namespace FashionStore.API.Services
                 triedModels.Add(primaryModel);
                 triedFamilies.Add(primaryFamily);
 
-                string primaryJson = BuildGenerateContentPayloadJson(systemPrompt, contents, tools, primaryModel);
-                var firstAttempt = await SendGenerateContentAsync(
-                    baseUrl,
-                    primaryModel,
-                    apiKey,
-                    primaryJson,
-                    cancellationToken);
+                var attempt = await TrySendWithThinkingFallbackAsync(
+                    baseUrl, primaryModel, apiKey, systemPrompt, contents, tools, cancellationToken);
 
-                if (firstAttempt.Document == null && ShouldRetryWithoutThinkingConfig(firstAttempt.StatusCode, firstAttempt.Body))
+                if (attempt.Document != null)
                 {
-                    MarkNoThinkingConfig(primaryModel);
-                    string plainJson = BuildGenerateContentPayloadJson(systemPrompt, contents, tools, primaryModel);
-                    firstAttempt = await SendGenerateContentAsync(
-                        baseUrl,
-                        primaryModel,
-                        apiKey,
-                        plainJson,
-                        cancellationToken);
+                    return attempt.Document;
                 }
 
-                if (firstAttempt.Document != null)
+                if (!IsFailoverStatus(attempt.TimedOut, attempt.StatusCode))
                 {
-                    return firstAttempt.Document;
+                    throw MapGeminiHttpError(attempt.StatusCode, attempt.Body, primaryModel);
                 }
 
-                if (!IsFailoverStatus(firstAttempt.TimedOut, firstAttempt.StatusCode))
-                {
-                    throw MapGeminiHttpError(firstAttempt.StatusCode, firstAttempt.Body, primaryModel);
-                }
-
-                MarkModelCooldown(primaryModel, primaryFamily, firstAttempt.StatusCode);
+                MarkModelCooldown(primaryModel, primaryFamily, attempt.StatusCode);
                 _memoryCache.Remove(resolvedCacheKey);
-                lastFailure = (firstAttempt.TimedOut, firstAttempt.StatusCode, firstAttempt.Body, primaryModel);
+                lastFailure = new GeminiAttemptFailure(attempt.TimedOut, attempt.StatusCode, attempt.Body, primaryModel);
 
                 _logger.LogWarning(
                     "Gemini model '{Model}' (family '{Family}') gap su co (timeout={TimedOut}, status={StatusCode}). Dang chuyen sang ho model du phong...",
                     primaryModel,
                     primaryFamily,
-                    firstAttempt.TimedOut,
-                    (int)firstAttempt.StatusCode);
+                    attempt.TimedOut,
+                    (int)attempt.StatusCode);
             }
 
             List<string> candidates = await DiscoverAvailableChatModelsAsync(baseUrl, apiKey, cancellationToken);
@@ -454,33 +436,14 @@ namespace FashionStore.API.Services
             {
                 triedModels.Add(candidate);
                 string candidateFamily = GetModelFamilyKey(candidate);
-                string candidateJson = BuildGenerateContentPayloadJson(systemPrompt, contents, tools, candidate);
 
-                var retryResult = await SendGenerateContentAsync(
-                    baseUrl,
-                    candidate,
-                    apiKey,
-                    candidateJson,
-                    cancellationToken);
-
-                if (retryResult.Document == null && ShouldRetryWithoutThinkingConfig(retryResult.StatusCode, retryResult.Body))
-                {
-                    MarkNoThinkingConfig(candidate);
-                    string plainCandidateJson = BuildGenerateContentPayloadJson(systemPrompt, contents, tools, candidate);
-                    retryResult = await SendGenerateContentAsync(
-                        baseUrl,
-                        candidate,
-                        apiKey,
-                        plainCandidateJson,
-                        cancellationToken);
-                }
+                var retryResult = await TrySendWithThinkingFallbackAsync(
+                    baseUrl, candidate, apiKey, systemPrompt, contents, tools, cancellationToken);
 
                 if (retryResult.Document != null)
                 {
                     _memoryCache.Set(resolvedCacheKey, candidate, TimeSpan.FromMinutes(30));
-                    _logger.LogInformation(
-                        "Gemini AI tu dong chuyen sang model kha dung: {Model}",
-                        candidate);
+                    _logger.LogInformation("Gemini AI tu dong chuyen sang model kha dung: {Model}", candidate);
                     return retryResult.Document;
                 }
 
@@ -490,7 +453,7 @@ namespace FashionStore.API.Services
                 }
 
                 MarkModelCooldown(candidate, candidateFamily, retryResult.StatusCode);
-                lastFailure = (retryResult.TimedOut, retryResult.StatusCode, retryResult.Body, candidate);
+                lastFailure = new GeminiAttemptFailure(retryResult.TimedOut, retryResult.StatusCode, retryResult.Body, candidate);
             }
 
             if (lastFailure.HasValue)
@@ -511,6 +474,28 @@ namespace FashionStore.API.Services
                 $"Không tìm thấy mô hình AI khả dụng (đã kiểm tra: {string.Join(", ", triedModels)}).");
         }
 
+        private async Task<GeminiSendResult> TrySendWithThinkingFallbackAsync(
+            string baseUrl,
+            string model,
+            string apiKey,
+            string systemPrompt,
+            List<object> contents,
+            object[] tools,
+            CancellationToken cancellationToken)
+        {
+            string payloadJson = BuildGenerateContentPayloadJson(systemPrompt, contents, tools, model);
+            var attempt = await SendGenerateContentAsync(baseUrl, model, apiKey, payloadJson, cancellationToken);
+
+            if (attempt.Document == null && ShouldRetryWithoutThinkingConfig(attempt.StatusCode, attempt.Body))
+            {
+                MarkNoThinkingConfig(model);
+                string plainJson = BuildGenerateContentPayloadJson(systemPrompt, contents, tools, model);
+                attempt = await SendGenerateContentAsync(baseUrl, model, apiKey, plainJson, cancellationToken);
+            }
+
+            return attempt;
+        }
+
         private string BuildGenerateContentPayloadJson(
             string systemPrompt,
             List<object> contents,
@@ -519,29 +504,14 @@ namespace FashionStore.API.Services
         {
             object? thinkingConfig = BuildThinkingConfig(model);
             object generationConfig = thinkingConfig != null
-                ? new
-                {
-                    temperature = 0.2,
-                    maxOutputTokens = 1024,
-                    thinkingConfig,
-                }
-                : new
-                {
-                    temperature = 0.2,
-                    maxOutputTokens = 1024,
-                };
+                ? new { temperature = 0.2, maxOutputTokens = 1024, thinkingConfig }
+                : new { temperature = 0.2, maxOutputTokens = 1024 };
 
             var payload = new
             {
-                systemInstruction = new
-                {
-                    parts = new[] { new { text = systemPrompt } },
-                },
+                systemInstruction = new { parts = new[] { new { text = systemPrompt } } },
                 contents,
-                tools = new[]
-                {
-                    new { functionDeclarations = tools },
-                },
+                tools = new[] { new { functionDeclarations = tools } },
                 generationConfig,
             };
 
@@ -563,12 +533,9 @@ namespace FashionStore.API.Services
                 return new { thinkingLevel = "minimal" };
             }
 
-            if (normalized.Contains("2.5-flash", StringComparison.Ordinal))
-            {
-                return new { thinkingBudget = 0 };
-            }
-
-            return null;
+            return normalized.Contains("2.5-flash", StringComparison.Ordinal)
+                ? new { thinkingBudget = 0 }
+                : null;
         }
 
         private void MarkNoThinkingConfig(string model)
@@ -589,13 +556,11 @@ namespace FashionStore.API.Services
                    body.Contains("thinkingBudget", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static bool IsPureUiActionTool(string toolName)
-        {
-            return toolName is "dieu_huong_khach_hang" or
+        private static bool IsPureUiActionTool(string toolName) =>
+            toolName is "dieu_huong_khach_hang" or
                 "dien_ban_nhap_khach_hang" or
                 "admin_dieu_huong_trang" or
                 "admin_dien_ban_nhap";
-        }
 
         private static string BuildCompactPopularDigest(AiStorefrontPopularSnapshotDto snapshot)
         {
@@ -658,15 +623,12 @@ namespace FashionStore.API.Services
         private static string GetModelFamilyKey(string model)
         {
             string s = NormalizeModelName(model).ToLowerInvariant();
-            s = Regex.Replace(s, @"-(latest|\d{3}|preview.*|exp.*)$", string.Empty);
-            return s;
+            return Regex.Replace(s, @"-(latest|\d{3}|preview.*|exp.*)$", string.Empty);
         }
 
-        private bool IsModelOrFamilyInCooldown(string model, string family)
-        {
-            return _memoryCache.TryGetValue($"ai_agent_model_cooldown:{model.ToLowerInvariant()}", out _) ||
-                   _memoryCache.TryGetValue($"ai_agent_family_cooldown:{family}", out _);
-        }
+        private bool IsModelOrFamilyInCooldown(string model, string family) =>
+            _memoryCache.TryGetValue($"ai_agent_model_cooldown:{model.ToLowerInvariant()}", out _) ||
+            _memoryCache.TryGetValue($"ai_agent_family_cooldown:{family}", out _);
 
         private void MarkModelCooldown(string model, string family, HttpStatusCode statusCode)
         {
@@ -682,17 +644,15 @@ namespace FashionStore.API.Services
             }
         }
 
-        private static bool IsFailoverStatus(bool timedOut, HttpStatusCode statusCode)
-        {
-            return timedOut ||
-                   statusCode == HttpStatusCode.NotFound ||
-                   statusCode == HttpStatusCode.ServiceUnavailable ||
-                   statusCode == HttpStatusCode.InternalServerError ||
-                   statusCode == HttpStatusCode.BadGateway ||
-                   statusCode == HttpStatusCode.TooManyRequests;
-        }
+        private static bool IsFailoverStatus(bool timedOut, HttpStatusCode statusCode) =>
+            timedOut || statusCode is
+                HttpStatusCode.NotFound or
+                HttpStatusCode.ServiceUnavailable or
+                HttpStatusCode.InternalServerError or
+                HttpStatusCode.BadGateway or
+                HttpStatusCode.TooManyRequests;
 
-        private async Task<(JsonDocument? Document, HttpStatusCode StatusCode, string Body, bool TimedOut)> SendGenerateContentAsync(
+        private async Task<GeminiSendResult> SendGenerateContentAsync(
             string baseUrl,
             string model,
             string apiKey,
@@ -718,12 +678,12 @@ namespace FashionStore.API.Services
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
                 _logger.LogWarning("Gemini API ({Model}) vuot qua {Seconds}s timeout.", model, perAttemptSeconds);
-                return (null, HttpStatusCode.GatewayTimeout, string.Empty, true);
+                return new GeminiSendResult(null, HttpStatusCode.GatewayTimeout, string.Empty, true);
             }
             catch (HttpRequestException ex)
             {
                 _logger.LogWarning(ex, "Khong the ket noi toi Gemini API ({Model}).", model);
-                return (null, HttpStatusCode.BadGateway, ex.Message, false);
+                return new GeminiSendResult(null, HttpStatusCode.BadGateway, ex.Message, false);
             }
 
             using (response)
@@ -738,12 +698,12 @@ namespace FashionStore.API.Services
                         (int)response.StatusCode,
                         TruncateForLog(responseBody));
 
-                    return (null, response.StatusCode, responseBody, false);
+                    return new GeminiSendResult(null, response.StatusCode, responseBody, false);
                 }
 
                 try
                 {
-                    return (JsonDocument.Parse(responseBody), response.StatusCode, string.Empty, false);
+                    return new GeminiSendResult(JsonDocument.Parse(responseBody), response.StatusCode, string.Empty, false);
                 }
                 catch (JsonException ex)
                 {
@@ -758,38 +718,24 @@ namespace FashionStore.API.Services
             string responseBody,
             string model)
         {
-            if (statusCode == HttpStatusCode.TooManyRequests)
+            return statusCode switch
             {
-                return new AiAgentServiceException(429, "Trợ lý AI đang hết hạn mức hoặc nhận quá nhiều yêu cầu, bạn đợi vài giây rồi thử lại nhé.");
-            }
-
-            if (statusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            {
-                return new AiAgentServiceException(503, "Khóa API Gemini chưa được cấp quyền hoặc bị hạn chế.");
-            }
-
-            if (statusCode == HttpStatusCode.BadRequest)
-            {
-                if (responseBody.Contains("API_KEY_INVALID", StringComparison.OrdinalIgnoreCase) ||
-                    responseBody.Contains("API key not valid", StringComparison.OrdinalIgnoreCase))
-                {
-                    return new AiAgentServiceException(503, "Khóa API Gemini (AiAgent:ApiKey) không hợp lệ. Vui lòng kiểm tra lại cấu hình.");
-                }
-
-                return new AiAgentServiceException(502, "Yêu cầu gửi tới dịch vụ AI không hợp lệ (Gemini 400). Vui lòng kiểm tra log máy chủ.");
-            }
-
-            if (statusCode == HttpStatusCode.NotFound)
-            {
-                return new AiAgentServiceException(503, $"Mô hình AI cấu hình ({model}) không tồn tại hoặc không được hỗ trợ.");
-            }
-
-            if (statusCode == HttpStatusCode.ServiceUnavailable)
-            {
-                return new AiAgentServiceException(503, "Máy chủ Gemini AI đang quá tải tạm thời, bạn thử gửi lại sau vài giây nhé.");
-            }
-
-            return new AiAgentServiceException(502, "Dịch vụ AI tạm thời gián đoạn, vui lòng thử lại sau.");
+                HttpStatusCode.TooManyRequests =>
+                    new AiAgentServiceException(429, "Trợ lý AI đang hết hạn mức hoặc nhận quá nhiều yêu cầu, bạn đợi vài giây rồi thử lại nhé."),
+                HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden =>
+                    new AiAgentServiceException(503, "Khóa API Gemini chưa được cấp quyền hoặc bị hạn chế."),
+                HttpStatusCode.BadRequest when
+                    responseBody.Contains("API_KEY_INVALID", StringComparison.OrdinalIgnoreCase) ||
+                    responseBody.Contains("API key not valid", StringComparison.OrdinalIgnoreCase) =>
+                    new AiAgentServiceException(503, "Khóa API Gemini (AiAgent:ApiKey) không hợp lệ. Vui lòng kiểm tra lại cấu hình."),
+                HttpStatusCode.BadRequest =>
+                    new AiAgentServiceException(502, "Yêu cầu gửi tới dịch vụ AI không hợp lệ (Gemini 400). Vui lòng kiểm tra log máy chủ."),
+                HttpStatusCode.NotFound =>
+                    new AiAgentServiceException(503, $"Mô hình AI cấu hình ({model}) không tồn tại hoặc không được hỗ trợ."),
+                HttpStatusCode.ServiceUnavailable =>
+                    new AiAgentServiceException(503, "Máy chủ Gemini AI đang quá tải tạm thời, bạn thử gửi lại sau vài giây nhé."),
+                _ => new AiAgentServiceException(502, "Dịch vụ AI tạm thời gián đoạn, vui lòng thử lại sau."),
+            };
         }
 
         private async Task<List<string>> DiscoverAvailableChatModelsAsync(
@@ -828,15 +774,7 @@ namespace FashionStore.API.Services
                     return new List<string>();
                 }
 
-                string[] excludedTokens =
-                {
-                    "embedding", "imagen", "veo", "tts", "audio", "robotics",
-                    "computer-use", "deep-research", "aqa", "image", "live",
-                    "transcribe", "vision"
-                };
-
                 var ranked = new List<(string Name, int Score)>();
-
                 foreach (JsonElement item in modelsArr.EnumerateArray())
                 {
                     string? rawName = item.TryGetProperty("name", out JsonElement nameEl)
@@ -846,8 +784,7 @@ namespace FashionStore.API.Services
 
                     string cleanName = NormalizeModelName(rawName);
                     if (!cleanName.StartsWith("gemini-", StringComparison.OrdinalIgnoreCase)) continue;
-
-                    if (excludedTokens.Any(tok => cleanName.Contains(tok, StringComparison.OrdinalIgnoreCase)))
+                    if (ExcludedModelTokens.Any(tok => cleanName.Contains(tok, StringComparison.OrdinalIgnoreCase)))
                         continue;
 
                     bool supportsGenerateContent = item.TryGetProperty("supportedGenerationMethods", out JsonElement methodsEl) &&
@@ -856,9 +793,7 @@ namespace FashionStore.API.Services
                             string.Equals(m.GetString(), "generateContent", StringComparison.OrdinalIgnoreCase));
 
                     if (!supportsGenerateContent) continue;
-
-                    int score = ScoreGeminiModel(cleanName);
-                    ranked.Add((cleanName, score));
+                    ranked.Add((cleanName, ScoreGeminiModel(cleanName)));
                 }
 
                 List<string> result = ranked
@@ -892,8 +827,7 @@ namespace FashionStore.API.Services
             int score;
             if (name.Contains("flash", StringComparison.OrdinalIgnoreCase))
             {
-                bool isLite = name.Contains("lite", StringComparison.OrdinalIgnoreCase);
-                score = isUnstable ? 850 : (isLite ? 1250 : 1300);
+                score = isUnstable ? 850 : (name.Contains("lite", StringComparison.OrdinalIgnoreCase) ? 1250 : 1300);
             }
             else if (name.Contains("pro", StringComparison.OrdinalIgnoreCase))
             {
@@ -915,7 +849,6 @@ namespace FashionStore.API.Services
             else if (name.Contains("3-flash", StringComparison.OrdinalIgnoreCase)) score += 120;
 
             if (name.Contains("latest", StringComparison.OrdinalIgnoreCase)) score += 10;
-
             return score;
         }
 
@@ -943,240 +876,235 @@ namespace FashionStore.API.Services
         {
             try
             {
-                switch (name)
+                return name switch
                 {
-                    case "lay_thong_tin_pho_bien_cua_hang":
-                    {
-                        state.UsedCachedPopularData = true;
-                        var snapshot = await _storefrontCache.LaySnapshotCongKhaiAsync(ct);
-                        string nhom = GetString(args, "nhom")?.ToLowerInvariant() ?? "tat_ca";
-
-                        return nhom switch
-                        {
-                            "ban_chay" => new { snapshot.CapNhatLucVn, snapshot.HetHanLucVn, snapshot.BanChayNhat },
-                            "noi_bat" => new { snapshot.CapNhatLucVn, snapshot.HetHanLucVn, snapshot.NoiBatHot },
-                            "moi_nhat" => new { snapshot.CapNhatLucVn, snapshot.HetHanLucVn, snapshot.MoiNhat },
-                            "giam_gia" => new { snapshot.CapNhatLucVn, snapshot.HetHanLucVn, snapshot.DangGiamGia },
-                            "co_3d" => new { snapshot.CapNhatLucVn, snapshot.HetHanLucVn, snapshot.CoMoHinh3D },
-                            "bo_loc_danh_muc" => new
-                            {
-                                snapshot.CapNhatLucVn,
-                                snapshot.DanhMucs,
-                                snapshot.ThuongHieus,
-                                snapshot.MauSacs,
-                                snapshot.KichCos,
-                            },
-                            _ => snapshot,
-                        };
-                    }
-
-                    case "tim_kiem_san_pham":
-                    {
-                        var snapshot = await _storefrontCache.LaySnapshotCongKhaiAsync(ct);
-                        string? tuKhoa = GetString(args, "tu_khoa");
-                        string? danhMuc = GetString(args, "danh_muc");
-                        string? thuongHieu = GetString(args, "thuong_hieu");
-                        string? mauSac = GetString(args, "mau_sac");
-                        string? kichCo = GetString(args, "kich_co");
-                        decimal? giaTu = GetDecimal(args, "gia_tu");
-                        decimal? giaDen = GetDecimal(args, "gia_den");
-                        bool? chiCo3D = GetBool(args, "chi_co_3d");
-                        string sapXep = GetString(args, "sap_xep") ?? "moi-nhat";
-                        int trang = Math.Max(1, GetInt(args, "trang") ?? 1);
-
-                        var query = new SanPhamQueryDto
-                        {
-                            Trang = trang,
-                            KichThuocTrang = 10,
-                            TuKhoa = tuKhoa,
-                            DanhMucId = ResolveCatalogId(snapshot.DanhMucs, danhMuc),
-                            ThuongHieuId = ResolveCatalogId(snapshot.ThuongHieus, thuongHieu),
-                            MauSacId = ResolveCatalogId(snapshot.MauSacs, mauSac),
-                            KichCoId = ResolveCatalogId(snapshot.KichCos, kichCo),
-                            GiaTu = giaTu,
-                            GiaDen = giaDen,
-                            CoMoHinh3D = chiCo3D,
-                            SapXep = sapXep,
-                        };
-
-                        var ketQua = await _sanPhamService.LayDanhSachCongKhaiAsync(query, ct);
-                        return new
-                        {
-                            ketQua.TongSoBanGhi,
-                            ketQua.Trang,
-                            ketQua.TongSoTrang,
-                            Items = ketQua.Items.Select(sp => new
-                            {
-                                sp.Ten,
-                                sp.Slug,
-                                sp.TenDanhMuc,
-                                sp.TenThuongHieu,
-                                sp.ChatLieu,
-                                sp.DoiTuong,
-                                sp.NoiBat,
-                                sp.GiaThapNhat,
-                                sp.GiaCaoNhat,
-                                sp.ConHang,
-                                sp.CoMoHinh3D,
-                            }),
-                        };
-                    }
-
-                    case "xem_chi_tiet_san_pham":
-                    {
-                        string? slugHoacTen = GetString(args, "slug_hoac_ten");
-                        if (string.IsNullOrWhiteSpace(slugHoacTen))
-                        {
-                            return new { found = false, message = "Thiếu slug hoặc tên sản phẩm." };
-                        }
-
-                        string slug = slugHoacTen.Trim();
-                        var chiTiet = await _sanPhamService.LayChiTietCongKhaiAsync(slug, ct);
-
-                        if (chiTiet == null)
-                        {
-                            var search = await _sanPhamService.LayDanhSachCongKhaiAsync(
-                                new SanPhamQueryDto { TuKhoa = slug, KichThuocTrang = 5, Trang = 1 },
-                                ct);
-                            var first = search.Items.FirstOrDefault();
-                            if (first != null)
-                            {
-                                chiTiet = await _sanPhamService.LayChiTietCongKhaiAsync(first.Slug, ct);
-                            }
-                        }
-
-                        if (chiTiet == null)
-                        {
-                            return new { found = false, message = "Không tìm thấy sản phẩm đang bán phù hợp trong cơ sở dữ liệu." };
-                        }
-
-                        bool co3D = chiTiet.AnhSanPhams.Any(a =>
-                            string.Equals(a.LoaiMedia, "mo_hinh_3d", StringComparison.OrdinalIgnoreCase) ||
-                            a.DuongDanAnh.Split('?', '#')[0].EndsWith(".glb", StringComparison.OrdinalIgnoreCase));
-
-                        return new
-                        {
-                            found = true,
-                            chiTiet.Ten,
-                            chiTiet.Slug,
-                            chiTiet.TenDanhMuc,
-                            chiTiet.TenThuongHieu,
-                            chiTiet.MoTa,
-                            chiTiet.ChatLieu,
-                            chiTiet.DoiTuong,
-                            chiTiet.NoiBat,
-                            chiTiet.GiaThapNhat,
-                            chiTiet.GiaCaoNhat,
-                            chiTiet.ConHang,
-                            CoMoHinh3D = co3D,
-                            BienThes = chiTiet.BienThes.Select(bt => new
-                            {
-                                bt.TenKichCo,
-                                bt.TenMauSac,
-                                bt.MaHex,
-                                bt.GiaBan,
-                                bt.GiaNiemYet,
-                                bt.ConHang,
-                                bt.SoLuongTon,
-                            }),
-                        };
-                    }
-
-                    case "xem_gio_hang_cua_toi":
-                    {
-                        if (!khachHangId.HasValue)
-                        {
-                            return new { authenticated = false, message = "Khách hàng chưa đăng nhập." };
-                        }
-
-                        var gioHang = await _gioHangService.LayGioHangAsync(khachHangId.Value, ct);
-                        return new
-                        {
-                            authenticated = true,
-                            gioHang.TongSoLuong,
-                            gioHang.TongTien,
-                            Items = gioHang.Items.Select(i => new
-                            {
-                                i.Id,
-                                i.TenSanPham,
-                                i.Slug,
-                                i.TenMauSac,
-                                i.TenKichCo,
-                                i.GiaBan,
-                                i.SoLuong,
-                                i.ThanhTien,
-                                i.ConTheMua,
-                                i.SoLuongTon,
-                            }),
-                        };
-                    }
-
-                    case "xem_dia_chi_cua_toi":
-                    {
-                        if (!khachHangId.HasValue)
-                        {
-                            return new { authenticated = false, message = "Khách hàng chưa đăng nhập." };
-                        }
-
-                        var diaChis = await _diaChiService.LayDanhSachAsync(khachHangId.Value, ct);
-                        return new { authenticated = true, Items = diaChis };
-                    }
-
-                    case "xem_don_hang_cua_toi":
-                    {
-                        if (!khachHangId.HasValue)
-                        {
-                            return new { authenticated = false, message = "Khách hàng chưa đăng nhập." };
-                        }
-
-                        string? maDonHang = GetString(args, "ma_don_hang");
-                        string? trangThai = GetString(args, "trang_thai");
-
-                        if (!string.IsNullOrWhiteSpace(maDonHang))
-                        {
-                            if (Guid.TryParse(maDonHang.Trim(), out Guid donHangGuid))
-                            {
-                                var chiTiet = await _donHangService.LayChiTietCuaToiAsync(khachHangId.Value, donHangGuid, ct);
-                                return chiTiet == null
-                                    ? new { authenticated = true, found = false }
-                                    : new { authenticated = true, found = true, DonHang = chiTiet };
-                            }
-
-                            var timDon = await _context.DonHangs
-                                .AsNoTracking()
-                                .Where(d => d.NguoiDungId == khachHangId.Value &&
-                                            d.MaDonHang.ToLower() == maDonHang.Trim().ToLower())
-                                .Select(d => d.Id)
-                                .FirstOrDefaultAsync(ct);
-
-                            if (timDon != Guid.Empty)
-                            {
-                                var chiTiet = await _donHangService.LayChiTietCuaToiAsync(khachHangId.Value, timDon, ct);
-                                return new { authenticated = true, found = chiTiet != null, DonHang = chiTiet };
-                            }
-
-                            return new { authenticated = true, found = false, message = "Không tìm thấy đơn hàng với mã này." };
-                        }
-
-                        var ds = await _donHangService.LayDanhSachCuaToiAsync(khachHangId.Value, 1, 10, trangThai, ct);
-                        return new { authenticated = true, ds.TongSoBanGhi, ds.Items };
-                    }
-
-                    case "dieu_huong_khach_hang":
-                        return await HandleStorefrontNavigateAsync(args, khachHangId, actions, ct);
-
-                    case "dien_ban_nhap_khach_hang":
-                        return await HandleStorefrontPrefillAsync(args, khachHangId, actions, ct);
-
-                    default:
-                        return new { error = $"Tool không hợp lệ trên trang bán hàng: {name}" };
-                }
+                    "lay_thong_tin_pho_bien_cua_hang" => await HandleStorefrontPopularAsync(args, state, ct),
+                    "tim_kiem_san_pham" => await HandleStorefrontSearchAsync(args, ct),
+                    "xem_chi_tiet_san_pham" => await HandleStorefrontProductDetailAsync(args, ct),
+                    "xem_gio_hang_cua_toi" => await HandleStorefrontCartAsync(khachHangId, ct),
+                    "xem_dia_chi_cua_toi" => await HandleStorefrontAddressesAsync(khachHangId, ct),
+                    "xem_don_hang_cua_toi" => await HandleStorefrontMyOrdersAsync(args, khachHangId, ct),
+                    "dieu_huong_khach_hang" => await HandleStorefrontNavigateAsync(args, khachHangId, actions, ct),
+                    "dien_ban_nhap_khach_hang" => await HandleStorefrontPrefillAsync(args, khachHangId, actions, ct),
+                    _ => new { error = $"Tool không hợp lệ trên trang bán hàng: {name}" },
+                };
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Loi thuc thi storefront tool {ToolName}", name);
                 return new { error = "Không thể truy vấn dữ liệu lúc này." };
             }
+        }
+
+        private async Task<object> HandleStorefrontPopularAsync(
+            JsonElement args,
+            AgentExecutionState state,
+            CancellationToken ct)
+        {
+            state.UsedCachedPopularData = true;
+            var snapshot = await _storefrontCache.LaySnapshotCongKhaiAsync(ct);
+            string nhom = GetString(args, "nhom")?.ToLowerInvariant() ?? "tat_ca";
+
+            return nhom switch
+            {
+                "ban_chay" => new { snapshot.CapNhatLucVn, snapshot.HetHanLucVn, snapshot.BanChayNhat },
+                "noi_bat" => new { snapshot.CapNhatLucVn, snapshot.HetHanLucVn, snapshot.NoiBatHot },
+                "moi_nhat" => new { snapshot.CapNhatLucVn, snapshot.HetHanLucVn, snapshot.MoiNhat },
+                "giam_gia" => new { snapshot.CapNhatLucVn, snapshot.HetHanLucVn, snapshot.DangGiamGia },
+                "co_3d" => new { snapshot.CapNhatLucVn, snapshot.HetHanLucVn, snapshot.CoMoHinh3D },
+                "bo_loc_danh_muc" => new
+                {
+                    snapshot.CapNhatLucVn,
+                    snapshot.DanhMucs,
+                    snapshot.ThuongHieus,
+                    snapshot.MauSacs,
+                    snapshot.KichCos,
+                },
+                _ => snapshot,
+            };
+        }
+
+        private async Task<object> HandleStorefrontSearchAsync(JsonElement args, CancellationToken ct)
+        {
+            var snapshot = await _storefrontCache.LaySnapshotCongKhaiAsync(ct);
+            var query = new SanPhamQueryDto
+            {
+                Trang = Math.Max(1, GetInt(args, "trang") ?? 1),
+                KichThuocTrang = 10,
+                TuKhoa = GetString(args, "tu_khoa"),
+                DanhMucId = ResolveCatalogId(snapshot.DanhMucs, GetString(args, "danh_muc")),
+                ThuongHieuId = ResolveCatalogId(snapshot.ThuongHieus, GetString(args, "thuong_hieu")),
+                MauSacId = ResolveCatalogId(snapshot.MauSacs, GetString(args, "mau_sac")),
+                KichCoId = ResolveCatalogId(snapshot.KichCos, GetString(args, "kich_co")),
+                GiaTu = GetDecimal(args, "gia_tu"),
+                GiaDen = GetDecimal(args, "gia_den"),
+                CoMoHinh3D = GetBool(args, "chi_co_3d"),
+                SapXep = GetString(args, "sap_xep") ?? "moi-nhat",
+            };
+
+            var ketQua = await _sanPhamService.LayDanhSachCongKhaiAsync(query, ct);
+            return new
+            {
+                ketQua.TongSoBanGhi,
+                ketQua.Trang,
+                ketQua.TongSoTrang,
+                Items = ketQua.Items.Select(sp => new
+                {
+                    sp.Ten,
+                    sp.Slug,
+                    sp.TenDanhMuc,
+                    sp.TenThuongHieu,
+                    sp.ChatLieu,
+                    sp.DoiTuong,
+                    sp.NoiBat,
+                    sp.GiaThapNhat,
+                    sp.GiaCaoNhat,
+                    sp.ConHang,
+                    sp.CoMoHinh3D,
+                }),
+            };
+        }
+
+        private async Task<object> HandleStorefrontProductDetailAsync(JsonElement args, CancellationToken ct)
+        {
+            string? slugHoacTen = GetString(args, "slug_hoac_ten");
+            if (string.IsNullOrWhiteSpace(slugHoacTen))
+            {
+                return new { found = false, message = "Thiếu slug hoặc tên sản phẩm." };
+            }
+
+            string slug = slugHoacTen.Trim();
+            var chiTiet = await _sanPhamService.LayChiTietCongKhaiAsync(slug, ct);
+
+            if (chiTiet == null)
+            {
+                var search = await _sanPhamService.LayDanhSachCongKhaiAsync(
+                    new SanPhamQueryDto { TuKhoa = slug, KichThuocTrang = 5, Trang = 1 },
+                    ct);
+                var first = search.Items.FirstOrDefault();
+                if (first != null)
+                {
+                    chiTiet = await _sanPhamService.LayChiTietCongKhaiAsync(first.Slug, ct);
+                }
+            }
+
+            if (chiTiet == null)
+            {
+                return new { found = false, message = "Không tìm thấy sản phẩm đang bán phù hợp trong cơ sở dữ liệu." };
+            }
+
+            bool co3D = chiTiet.AnhSanPhams.Any(a =>
+                string.Equals(a.LoaiMedia, "mo_hinh_3d", StringComparison.OrdinalIgnoreCase) ||
+                a.DuongDanAnh.Split('?', '#')[0].EndsWith(".glb", StringComparison.OrdinalIgnoreCase));
+
+            return new
+            {
+                found = true,
+                chiTiet.Ten,
+                chiTiet.Slug,
+                chiTiet.TenDanhMuc,
+                chiTiet.TenThuongHieu,
+                chiTiet.MoTa,
+                chiTiet.ChatLieu,
+                chiTiet.DoiTuong,
+                chiTiet.NoiBat,
+                chiTiet.GiaThapNhat,
+                chiTiet.GiaCaoNhat,
+                chiTiet.ConHang,
+                CoMoHinh3D = co3D,
+                BienThes = chiTiet.BienThes.Select(bt => new
+                {
+                    bt.TenKichCo,
+                    bt.TenMauSac,
+                    bt.MaHex,
+                    bt.GiaBan,
+                    bt.GiaNiemYet,
+                    bt.ConHang,
+                    bt.SoLuongTon,
+                }),
+            };
+        }
+
+        private async Task<object> HandleStorefrontCartAsync(Guid? khachHangId, CancellationToken ct)
+        {
+            if (!khachHangId.HasValue)
+            {
+                return new { authenticated = false, message = "Khách hàng chưa đăng nhập." };
+            }
+
+            var gioHang = await _gioHangService.LayGioHangAsync(khachHangId.Value, ct);
+            return new
+            {
+                authenticated = true,
+                gioHang.TongSoLuong,
+                gioHang.TongTien,
+                Items = gioHang.Items.Select(i => new
+                {
+                    i.Id,
+                    i.TenSanPham,
+                    i.Slug,
+                    i.TenMauSac,
+                    i.TenKichCo,
+                    i.GiaBan,
+                    i.SoLuong,
+                    i.ThanhTien,
+                    i.ConTheMua,
+                    i.SoLuongTon,
+                }),
+            };
+        }
+
+        private async Task<object> HandleStorefrontAddressesAsync(Guid? khachHangId, CancellationToken ct)
+        {
+            if (!khachHangId.HasValue)
+            {
+                return new { authenticated = false, message = "Khách hàng chưa đăng nhập." };
+            }
+
+            var diaChis = await _diaChiService.LayDanhSachAsync(khachHangId.Value, ct);
+            return new { authenticated = true, Items = diaChis };
+        }
+
+        private async Task<object> HandleStorefrontMyOrdersAsync(
+            JsonElement args,
+            Guid? khachHangId,
+            CancellationToken ct)
+        {
+            if (!khachHangId.HasValue)
+            {
+                return new { authenticated = false, message = "Khách hàng chưa đăng nhập." };
+            }
+
+            string? maDonHang = GetString(args, "ma_don_hang");
+            if (!string.IsNullOrWhiteSpace(maDonHang))
+            {
+                if (Guid.TryParse(maDonHang.Trim(), out Guid donHangGuid))
+                {
+                    var chiTiet = await _donHangService.LayChiTietCuaToiAsync(khachHangId.Value, donHangGuid, ct);
+                    return chiTiet == null
+                        ? new { authenticated = true, found = false }
+                        : new { authenticated = true, found = true, DonHang = chiTiet };
+                }
+
+                string maChuan = maDonHang.Trim().ToLower();
+                var timDon = await _context.DonHangs
+                    .AsNoTracking()
+                    .Where(d => d.NguoiDungId == khachHangId.Value && d.MaDonHang.ToLower() == maChuan)
+                    .Select(d => d.Id)
+                    .FirstOrDefaultAsync(ct);
+
+                if (timDon != Guid.Empty)
+                {
+                    var chiTiet = await _donHangService.LayChiTietCuaToiAsync(khachHangId.Value, timDon, ct);
+                    return new { authenticated = true, found = chiTiet != null, DonHang = chiTiet };
+                }
+
+                return new { authenticated = true, found = false, message = "Không tìm thấy đơn hàng với mã này." };
+            }
+
+            var ds = await _donHangService.LayDanhSachCuaToiAsync(
+                khachHangId.Value, 1, 10, GetString(args, "trang_thai"), ct);
+            return new { authenticated = true, ds.TongSoBanGhi, ds.Items };
         }
 
         private async Task<object> HandleStorefrontNavigateAsync(
@@ -1188,23 +1116,20 @@ namespace FashionStore.API.Services
             string trang = (GetString(args, "trang") ?? "trang_chu").Trim().ToLowerInvariant();
             var snapshot = await _storefrontCache.LaySnapshotCongKhaiAsync(ct);
 
+            bool yeuCauDangNhap = trang is "gio_hang" or "dia_chi" or "thanh_toan" or "don_hang" or "chi_tiet_don_hang" or "tai_khoan";
+            if (yeuCauDangNhap && !khachHangId.HasValue)
+            {
+                RedirectToLoginAction(
+                    actions,
+                    "Mở trang Đăng nhập",
+                    "Bạn cần đăng nhập tài khoản khách hàng trước khi truy cập trang này.");
+                return new { ok = true, redirectedToLogin = true, route = "/dang-nhap" };
+            }
+
             string route;
             string label;
             string? targetType = null;
             Dictionary<string, object?>? payload = null;
-
-            bool yeuCauDangNhap = trang is "gio_hang" or "dia_chi" or "thanh_toan" or "don_hang" or "chi_tiet_don_hang" or "tai_khoan";
-            if (yeuCauDangNhap && !khachHangId.HasValue)
-            {
-                AddActionIfValid(actions, isAdmin: false, new AiUiActionDto
-                {
-                    Type = "navigate",
-                    Route = "/dang-nhap",
-                    Label = "Mở trang Đăng nhập",
-                    Summary = "Bạn cần đăng nhập tài khoản khách hàng trước khi truy cập trang này.",
-                });
-                return new { ok = true, redirectedToLogin = true, route = "/dang-nhap" };
-            }
 
             switch (trang)
             {
@@ -1216,24 +1141,22 @@ namespace FashionStore.API.Services
                 case "san_pham":
                 {
                     var filter = new Dictionary<string, object?>();
-                    string? tuKhoa = GetString(args, "tu_khoa");
+                    ThemNeuKhongRong(filter, "tuKhoa", GetString(args, "tu_khoa"));
                     Guid? danhMucId = ResolveCatalogId(snapshot.DanhMucs, GetString(args, "danh_muc"));
                     Guid? thuongHieuId = ResolveCatalogId(snapshot.ThuongHieus, GetString(args, "thuong_hieu"));
                     Guid? mauSacId = ResolveCatalogId(snapshot.MauSacs, GetString(args, "mau_sac"));
                     Guid? kichCoId = ResolveCatalogId(snapshot.KichCos, GetString(args, "kich_co"));
                     decimal? giaTu = GetDecimal(args, "gia_tu");
                     decimal? giaDen = GetDecimal(args, "gia_den");
-                    string? sapXep = GetString(args, "sap_xep");
                     bool? co3D = GetBool(args, "co_mo_hinh_3d");
 
-                    if (!string.IsNullOrWhiteSpace(tuKhoa)) filter["tuKhoa"] = tuKhoa;
                     if (danhMucId.HasValue) filter["danhMucId"] = danhMucId.Value.ToString();
                     if (thuongHieuId.HasValue) filter["thuongHieuId"] = thuongHieuId.Value.ToString();
                     if (mauSacId.HasValue) filter["mauSacId"] = mauSacId.Value.ToString();
                     if (kichCoId.HasValue) filter["kichCoId"] = kichCoId.Value.ToString();
                     if (giaTu.HasValue) filter["giaTu"] = giaTu.Value.ToString(CultureInfo.InvariantCulture);
                     if (giaDen.HasValue) filter["giaDen"] = giaDen.Value.ToString(CultureInfo.InvariantCulture);
-                    if (!string.IsNullOrWhiteSpace(sapXep)) filter["sapXep"] = sapXep;
+                    ThemNeuKhongRong(filter, "sapXep", GetString(args, "sap_xep"));
                     if (co3D.HasValue) filter["coMoHinh3D"] = co3D.Value;
 
                     route = co3D == true ? "/san-pham?coMoHinh3D=true" : "/san-pham";
@@ -1248,8 +1171,7 @@ namespace FashionStore.API.Services
 
                 case "chi_tiet_san_pham":
                 {
-                    string? slugInput = GetString(args, "slug_san_pham");
-                    var product = await ResolvePublicProductAsync(slugInput, ct);
+                    var product = await ResolvePublicProductAsync(GetString(args, "slug_san_pham"), ct);
                     if (product == null)
                     {
                         return new { ok = false, message = "Không tìm thấy sản phẩm đang bán để điều hướng." };
@@ -1294,8 +1216,7 @@ namespace FashionStore.API.Services
 
                 case "chi_tiet_don_hang":
                 {
-                    string? donHangIdRaw = GetString(args, "don_hang_id");
-                    if (!Guid.TryParse(donHangIdRaw, out Guid donHangId))
+                    if (!Guid.TryParse(GetString(args, "don_hang_id"), out Guid donHangId))
                     {
                         return new { ok = false, message = "Thiếu ID đơn hàng hợp lệ." };
                     }
@@ -1364,24 +1285,20 @@ namespace FashionStore.API.Services
                     int soLuong = Math.Clamp(GetInt(args, "so_luong") ?? 1, 1, 99);
                     bool muaNgay = GetBool(args, "mua_ngay") == true;
 
-                    var payload = new Dictionary<string, object?>
-                    {
-                        ["mauSacId"] = mauSacId?.ToString(),
-                        ["kichCoId"] = kichCoId?.ToString(),
-                        ["soLuong"] = soLuong,
-                        ["muaNgay"] = muaNgay,
-                    };
-
-                    AddActionIfValid(actions, isAdmin: false, new AiUiActionDto
-                    {
-                        Type = "prefill_draft",
-                        Route = $"/san-pham/{product.Slug}",
-                        TargetType = "storefront_add_to_cart",
-                        Label = muaNgay ? $"Mở bản nháp Mua ngay: {product.Ten}" : $"Chọn sẵn biến thể: {product.Ten}",
-                        Summary = $"Đã chọn sẵn thông tin cho {product.Ten} (số lượng {soLuong}). Bạn kiểm tra lại và tự bấm xác nhận.",
-                        Payload = payload,
-                    });
-                    return new { ok = true, route = $"/san-pham/{product.Slug}", draftOnly = true };
+                    return AddPrefillDraftAction(
+                        actions,
+                        isAdmin: false,
+                        $"/san-pham/{product.Slug}",
+                        "storefront_add_to_cart",
+                        muaNgay ? $"Mở bản nháp Mua ngay: {product.Ten}" : $"Chọn sẵn biến thể: {product.Ten}",
+                        $"Đã chọn sẵn thông tin cho {product.Ten} (số lượng {soLuong}). Bạn kiểm tra lại và tự bấm xác nhận.",
+                        new Dictionary<string, object?>
+                        {
+                            ["mauSacId"] = mauSacId?.ToString(),
+                            ["kichCoId"] = kichCoId?.ToString(),
+                            ["soLuong"] = soLuong,
+                            ["muaNgay"] = muaNgay,
+                        });
                 }
 
                 case "them_dia_chi":
@@ -1389,89 +1306,61 @@ namespace FashionStore.API.Services
                 {
                     if (!khachHangId.HasValue)
                     {
-                        AddActionIfValid(actions, isAdmin: false, new AiUiActionDto
-                        {
-                            Type = "navigate",
-                            Route = "/dang-nhap",
-                            Label = "Đăng nhập để cập nhật địa chỉ",
-                        });
-                        return new { ok = true, redirectedToLogin = true };
+                        return RedirectToLoginAction(actions, "Đăng nhập để cập nhật địa chỉ");
                     }
 
-                    var payload = new Dictionary<string, object?>
-                    {
-                        ["mode"] = loaiForm == "sua_dia_chi" ? "edit" : "create",
-                        ["diaChiId"] = GetString(args, "dia_chi_id"),
-                        ["tenNguoiNhan"] = GetString(args, "ten_nguoi_nhan"),
-                        ["soDienThoai"] = GetString(args, "so_dien_thoai"),
-                        ["tinhThanh"] = GetString(args, "tinh_thanh"),
-                        ["quanHuyen"] = GetString(args, "quan_huyen"),
-                        ["phuongXa"] = GetString(args, "phuong_xa"),
-                        ["diaChiChiTiet"] = GetString(args, "dia_chi_chi_tiet"),
-                        ["laMacDinh"] = GetBool(args, "la_mac_dinh"),
-                    };
-
-                    AddActionIfValid(actions, isAdmin: false, new AiUiActionDto
-                    {
-                        Type = "prefill_draft",
-                        Route = "/dia-chi",
-                        TargetType = "storefront_address_draft",
-                        Label = loaiForm == "sua_dia_chi" ? "Mở bản nháp Sửa địa chỉ" : "Mở bản nháp Thêm địa chỉ",
-                        Summary = "FS đã mở biểu mẫu và điền sẵn thông tin địa chỉ nháp. Bạn kiểm tra rồi tự bấm Lưu nhé.",
-                        Payload = payload,
-                    });
-                    return new { ok = true, route = "/dia-chi", draftOnly = true };
+                    bool laSua = loaiForm == "sua_dia_chi";
+                    return AddPrefillDraftAction(
+                        actions,
+                        isAdmin: false,
+                        "/dia-chi",
+                        "storefront_address_draft",
+                        laSua ? "Mở bản nháp Sửa địa chỉ" : "Mở bản nháp Thêm địa chỉ",
+                        "FS đã mở biểu mẫu và điền sẵn thông tin địa chỉ nháp. Bạn kiểm tra rồi tự bấm Lưu nhé.",
+                        new Dictionary<string, object?>
+                        {
+                            ["mode"] = laSua ? "edit" : "create",
+                            ["diaChiId"] = GetString(args, "dia_chi_id"),
+                            ["tenNguoiNhan"] = GetString(args, "ten_nguoi_nhan"),
+                            ["soDienThoai"] = GetString(args, "so_dien_thoai"),
+                            ["tinhThanh"] = GetString(args, "tinh_thanh"),
+                            ["quanHuyen"] = GetString(args, "quan_huyen"),
+                            ["phuongXa"] = GetString(args, "phuong_xa"),
+                            ["diaChiChiTiet"] = GetString(args, "dia_chi_chi_tiet"),
+                            ["laMacDinh"] = GetBool(args, "la_mac_dinh"),
+                        });
                 }
 
                 case "thanh_toan":
                 {
                     if (!khachHangId.HasValue)
                     {
-                        AddActionIfValid(actions, isAdmin: false, new AiUiActionDto
-                        {
-                            Type = "navigate",
-                            Route = "/dang-nhap",
-                            Label = "Đăng nhập để thanh toán",
-                        });
-                        return new { ok = true, redirectedToLogin = true };
+                        return RedirectToLoginAction(actions, "Đăng nhập để thanh toán");
                     }
 
                     string? pt = GetString(args, "phuong_thuc_thanh_toan")?.Trim().ToLowerInvariant();
-                    if (pt is not ("cod" or "chuyen_khoan"))
-                    {
-                        pt = null;
-                    }
+                    if (pt is not ("cod" or "chuyen_khoan")) pt = null;
 
-                    var payload = new Dictionary<string, object?>
-                    {
-                        ["diaChiId"] = GetString(args, "dia_chi_id"),
-                        ["phuongThucThanhToan"] = pt,
-                        ["ghiChuKhachHang"] = GetString(args, "ghi_chu_khach_hang"),
-                    };
-
-                    AddActionIfValid(actions, isAdmin: false, new AiUiActionDto
-                    {
-                        Type = "prefill_draft",
-                        Route = "/thanh-toan",
-                        TargetType = "storefront_checkout_draft",
-                        Label = "Mở bản nháp Thanh toán",
-                        Summary = "FS đã mở trang Thanh toán và chọn sẵn thông tin nháp. Bạn kiểm tra lại đơn hàng rồi tự bấm Đặt hàng nhé.",
-                        Payload = payload,
-                    });
-                    return new { ok = true, route = "/thanh-toan", draftOnly = true };
+                    return AddPrefillDraftAction(
+                        actions,
+                        isAdmin: false,
+                        "/thanh-toan",
+                        "storefront_checkout_draft",
+                        "Mở bản nháp Thanh toán",
+                        "FS đã mở trang Thanh toán và chọn sẵn thông tin nháp. Bạn kiểm tra lại đơn hàng rồi tự bấm Đặt hàng nhé.",
+                        new Dictionary<string, object?>
+                        {
+                            ["diaChiId"] = GetString(args, "dia_chi_id"),
+                            ["phuongThucThanhToan"] = pt,
+                            ["ghiChuKhachHang"] = GetString(args, "ghi_chu_khach_hang"),
+                        });
                 }
 
                 case "huy_don_hang":
                 {
                     if (!khachHangId.HasValue)
                     {
-                        AddActionIfValid(actions, isAdmin: false, new AiUiActionDto
-                        {
-                            Type = "navigate",
-                            Route = "/dang-nhap",
-                            Label = "Đăng nhập để xem đơn hàng",
-                        });
-                        return new { ok = true, redirectedToLogin = true };
+                        return RedirectToLoginAction(actions, "Đăng nhập để xem đơn hàng");
                     }
 
                     if (!Guid.TryParse(GetString(args, "don_hang_id"), out Guid donHangId))
@@ -1479,21 +1368,17 @@ namespace FashionStore.API.Services
                         return new { ok = false, message = "Thiếu ID đơn hàng hợp lệ để mở bản nháp hủy." };
                     }
 
-                    var payload = new Dictionary<string, object?>
-                    {
-                        ["lyDoHuy"] = GetString(args, "ly_do_huy") ?? string.Empty,
-                    };
-
-                    AddActionIfValid(actions, isAdmin: false, new AiUiActionDto
-                    {
-                        Type = "prefill_draft",
-                        Route = $"/don-hang/{donHangId}",
-                        TargetType = "storefront_cancel_order_draft",
-                        Label = "Mở bản nháp Hủy đơn hàng",
-                        Summary = "FS đã mở form hủy đơn và điền sẵn lý do nháp. Bạn tự bấm Xác nhận hủy đơn nếu chắc chắn nhé.",
-                        Payload = payload,
-                    });
-                    return new { ok = true, route = $"/don-hang/{donHangId}", draftOnly = true };
+                    return AddPrefillDraftAction(
+                        actions,
+                        isAdmin: false,
+                        $"/don-hang/{donHangId}",
+                        "storefront_cancel_order_draft",
+                        "Mở bản nháp Hủy đơn hàng",
+                        "FS đã mở form hủy đơn và điền sẵn lý do nháp. Bạn tự bấm Xác nhận hủy đơn nếu chắc chắn nhé.",
+                        new Dictionary<string, object?>
+                        {
+                            ["lyDoHuy"] = GetString(args, "ly_do_huy") ?? string.Empty,
+                        });
                 }
 
                 default:
@@ -1516,19 +1401,16 @@ namespace FashionStore.API.Services
                 switch (name)
                 {
                     case "admin_xem_bao_cao_tong_quan":
-                    {
-                        string? ky = GetString(args, "ky");
-                        int? nam = GetInt(args, "nam");
-                        int? thang = GetInt(args, "thang");
-                        string? ngay = GetString(args, "ngay");
-                        var baoCao = await _baoCaoAdminService.LayBaoCaoTongQuanAsync(ky, nam, thang, ngay, ct);
-                        return baoCao;
-                    }
+                        return await _baoCaoAdminService.LayBaoCaoTongQuanAsync(
+                            GetString(args, "ky"),
+                            GetInt(args, "nam"),
+                            GetInt(args, "thang"),
+                            GetString(args, "ngay"),
+                            ct);
 
                     case "admin_truy_van_san_pham":
                     {
-                        string? idRaw = GetString(args, "san_pham_id");
-                        if (Guid.TryParse(idRaw, out Guid sanPhamId))
+                        if (Guid.TryParse(GetString(args, "san_pham_id"), out Guid sanPhamId))
                         {
                             var chiTiet = await _sanPhamService.LayChiTietAdminAsync(sanPhamId, ct);
                             return chiTiet == null
@@ -1536,19 +1418,14 @@ namespace FashionStore.API.Services
                                 : new { found = true, SanPham = chiTiet };
                         }
 
-                        string? tuKhoa = GetString(args, "tu_khoa");
                         string? trangThai = GetString(args, "trang_thai");
-                        var ds = await _sanPhamService.LayDanhSachAdminAsync(tuKhoa, ct);
+                        var ds = await _sanPhamService.LayDanhSachAdminAsync(GetString(args, "tu_khoa"), ct);
                         if (!string.IsNullOrWhiteSpace(trangThai))
                         {
                             ds = ds.Where(x => string.Equals(x.TrangThai, trangThai.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
                         }
 
-                        return new
-                        {
-                            TongSo = ds.Count,
-                            Items = ds.Take(20).ToList(),
-                        };
+                        return new { TongSo = ds.Count, Items = ds.Take(20).ToList() };
                     }
 
                     case "admin_truy_van_danh_muc_bo_tro":
@@ -1572,8 +1449,7 @@ namespace FashionStore.API.Services
 
                     case "admin_truy_van_ton_kho":
                     {
-                        string? bienTheRaw = GetString(args, "bien_the_id");
-                        if (Guid.TryParse(bienTheRaw, out Guid bienTheId))
+                        if (Guid.TryParse(GetString(args, "bien_the_id"), out Guid bienTheId))
                         {
                             var chiTiet = await _tonKhoService.LayChiTietAsync(bienTheId, ct);
                             if (chiTiet == null)
@@ -1581,25 +1457,24 @@ namespace FashionStore.API.Services
                                 return new { found = false, message = "Không tìm thấy biến thể tồn kho." };
                             }
 
-                            object? lichSu = null;
-                            if (GetBool(args, "xem_lich_su") == true)
-                            {
-                                lichSu = await _tonKhoService.LayLichSuAsync(bienTheId, 1, 10, ct);
-                            }
+                            object? lichSu = GetBool(args, "xem_lich_su") == true
+                                ? await _tonKhoService.LayLichSuAsync(bienTheId, 1, 10, ct)
+                                : null;
 
                             return new { found = true, BienThe = chiTiet, LichSu = lichSu };
                         }
 
-                        string? tuKhoa = GetString(args, "tu_khoa");
-                        bool? conHang = GetBool(args, "con_hang");
-                        int trang = Math.Max(1, GetInt(args, "trang") ?? 1);
-                        return await _tonKhoService.LayDanhSachAsync(tuKhoa, conHang, trang, 20, ct);
+                        return await _tonKhoService.LayDanhSachAsync(
+                            GetString(args, "tu_khoa"),
+                            GetBool(args, "con_hang"),
+                            Math.Max(1, GetInt(args, "trang") ?? 1),
+                            20,
+                            ct);
                     }
 
                     case "admin_truy_van_don_hang":
                     {
-                        string? donHangRaw = GetString(args, "don_hang_id");
-                        if (Guid.TryParse(donHangRaw, out Guid donHangId))
+                        if (Guid.TryParse(GetString(args, "don_hang_id"), out Guid donHangId))
                         {
                             var chiTiet = await _quanTriDonHangService.LayChiTietAsync(donHangId, ct);
                             return chiTiet == null
@@ -1607,10 +1482,12 @@ namespace FashionStore.API.Services
                                 : new { found = true, DonHang = chiTiet };
                         }
 
-                        string? tuKhoa = GetString(args, "tu_khoa");
-                        string? trangThai = GetString(args, "trang_thai");
-                        int trang = Math.Max(1, GetInt(args, "trang") ?? 1);
-                        return await _quanTriDonHangService.LayDanhSachAsync(trang, 15, trangThai, tuKhoa, ct);
+                        return await _quanTriDonHangService.LayDanhSachAsync(
+                            Math.Max(1, GetInt(args, "trang") ?? 1),
+                            15,
+                            GetString(args, "trang_thai"),
+                            GetString(args, "tu_khoa"),
+                            ct);
                     }
 
                     case "admin_truy_van_select_tong_hop":
@@ -1643,10 +1520,7 @@ namespace FashionStore.API.Services
             {
                 case "san_pham_sap_het_hang":
                 {
-                    var query = _context.BienTheSanPhams
-                        .AsNoTracking()
-                        .Where(bt => bt.SoLuongTon <= 5);
-
+                    var query = _context.BienTheSanPhams.AsNoTracking().Where(bt => bt.SoLuongTon <= 5);
                     if (!string.IsNullOrWhiteSpace(tuKhoa))
                     {
                         query = query.Where(bt =>
@@ -1787,8 +1661,7 @@ namespace FashionStore.API.Services
         private object HandleAdminNavigate(JsonElement args, List<AiUiActionDto> actions)
         {
             string trang = (GetString(args, "trang") ?? "tong_quan").Trim().ToLowerInvariant();
-            string? targetId = GetString(args, "target_id");
-            Guid.TryParse(targetId, out Guid targetGuid);
+            Guid.TryParse(GetString(args, "target_id"), out Guid targetGuid);
 
             string route;
             string label;
@@ -1802,24 +1675,13 @@ namespace FashionStore.API.Services
                     route = "/admin-preview";
                     label = "Mở Tổng quan Admin";
                     var p = new Dictionary<string, object?>();
-                    string? ky = GetString(args, "ky");
-                    int? nam = GetInt(args, "nam");
-                    int? thang = GetInt(args, "thang");
-                    string? ngay = GetString(args, "ngay");
-                    string? nhom = GetString(args, "nhom_bao_cao");
-                    string? chiSo = GetString(args, "chi_so_bieu_do");
-
-                    if (!string.IsNullOrWhiteSpace(ky)) p["ky"] = ky;
-                    if (nam.HasValue) p["nam"] = nam.Value;
-                    if (thang.HasValue) p["thang"] = thang.Value;
-                    if (!string.IsNullOrWhiteSpace(ngay)) p["ngay"] = ngay;
-                    if (!string.IsNullOrWhiteSpace(nhom)) p["nhomBaoCao"] = nhom;
-                    if (!string.IsNullOrWhiteSpace(chiSo)) p["chiSoBieuDoDon"] = chiSo;
-                    if (p.Count > 0)
-                    {
-                        targetType = "admin_dashboard_filter";
-                        payload = p;
-                    }
+                    ThemNeuKhongRong(p, "ky", GetString(args, "ky"));
+                    if (GetInt(args, "nam") is int nam) p["nam"] = nam;
+                    if (GetInt(args, "thang") is int thang) p["thang"] = thang;
+                    ThemNeuKhongRong(p, "ngay", GetString(args, "ngay"));
+                    ThemNeuKhongRong(p, "nhomBaoCao", GetString(args, "nhom_bao_cao"));
+                    ThemNeuKhongRong(p, "chiSoBieuDoDon", GetString(args, "chi_so_bieu_do"));
+                    if (p.Count > 0) { targetType = "admin_dashboard_filter"; payload = p; }
                     break;
                 }
 
@@ -1828,15 +1690,9 @@ namespace FashionStore.API.Services
                     route = "/admin-preview/san-pham";
                     label = "Mở Quản lý sản phẩm";
                     var p = new Dictionary<string, object?>();
-                    string? tuKhoa = GetString(args, "tu_khoa");
-                    string? trangThai = GetString(args, "trang_thai");
-                    if (tuKhoa != null) p["tuKhoa"] = tuKhoa;
-                    if (trangThai != null) p["trangThai"] = trangThai;
-                    if (p.Count > 0)
-                    {
-                        targetType = "admin_products_filter";
-                        payload = p;
-                    }
+                    ThemNeuKhacNull(p, "tuKhoa", GetString(args, "tu_khoa"));
+                    ThemNeuKhacNull(p, "trangThai", GetString(args, "trang_thai"));
+                    if (p.Count > 0) { targetType = "admin_products_filter"; payload = p; }
                     break;
                 }
 
@@ -1869,11 +1725,7 @@ namespace FashionStore.API.Services
                     if (!string.IsNullOrWhiteSpace(tuKhoa))
                     {
                         targetType = "admin_catalog_filter";
-                        payload = new Dictionary<string, object?>
-                        {
-                            ["loai"] = slug,
-                            ["tuKhoa"] = tuKhoa,
-                        };
+                        payload = new Dictionary<string, object?> { ["loai"] = slug, ["tuKhoa"] = tuKhoa };
                     }
                     break;
                 }
@@ -1883,15 +1735,9 @@ namespace FashionStore.API.Services
                     route = "/admin-preview/ton-kho";
                     label = "Mở Quản lý tồn kho";
                     var p = new Dictionary<string, object?>();
-                    string? tuKhoa = GetString(args, "tu_khoa");
-                    string? conHang = GetString(args, "con_hang");
-                    if (tuKhoa != null) p["tuKhoa"] = tuKhoa;
-                    if (conHang != null) p["conHang"] = conHang;
-                    if (p.Count > 0)
-                    {
-                        targetType = "admin_inventory_filter";
-                        payload = p;
-                    }
+                    ThemNeuKhacNull(p, "tuKhoa", GetString(args, "tu_khoa"));
+                    ThemNeuKhacNull(p, "conHang", GetString(args, "con_hang"));
+                    if (p.Count > 0) { targetType = "admin_inventory_filter"; payload = p; }
                     break;
                 }
 
@@ -1907,15 +1753,9 @@ namespace FashionStore.API.Services
                     route = trang == "van_chuyen" ? "/admin-preview/van-chuyen" : "/admin-preview/don-hang";
                     label = trang == "van_chuyen" ? "Mở Quản lý vận chuyển" : "Mở Quản lý đơn hàng";
                     var p = new Dictionary<string, object?>();
-                    string? tuKhoa = GetString(args, "tu_khoa");
-                    string? trangThai = GetString(args, "trang_thai");
-                    if (tuKhoa != null) p["tuKhoa"] = tuKhoa;
-                    if (trangThai != null) p["trangThai"] = trangThai;
-                    if (p.Count > 0)
-                    {
-                        targetType = "admin_orders_filter";
-                        payload = p;
-                    }
+                    ThemNeuKhacNull(p, "tuKhoa", GetString(args, "tu_khoa"));
+                    ThemNeuKhacNull(p, "trangThai", GetString(args, "trang_thai"));
+                    if (p.Count > 0) { targetType = "admin_orders_filter"; payload = p; }
                     break;
                 }
 
@@ -1998,20 +1838,14 @@ namespace FashionStore.API.Services
                         }
                     }
 
-                    string route = laSua
-                        ? $"/admin-preview/san-pham/{targetId}/chinh-sua"
-                        : "/admin-preview/san-pham/them";
-
-                    AddActionIfValid(actions, isAdmin: true, new AiUiActionDto
-                    {
-                        Type = "prefill_draft",
-                        Route = route,
-                        TargetType = laSua ? "admin_product_edit_draft" : "admin_product_create_draft",
-                        Label = laSua ? "Mở bản nháp Sửa sản phẩm" : "Mở bản nháp Tạo sản phẩm",
-                        Summary = "FS đã điền sẵn bản nháp thông tin sản phẩm. Vui lòng kiểm tra và tự bấm Lưu.",
-                        Payload = payload,
-                    });
-                    return new { ok = true, route, draftOnly = true };
+                    return AddPrefillDraftAction(
+                        actions,
+                        isAdmin: true,
+                        laSua ? $"/admin-preview/san-pham/{targetId}/chinh-sua" : "/admin-preview/san-pham/them",
+                        laSua ? "admin_product_edit_draft" : "admin_product_create_draft",
+                        laSua ? "Mở bản nháp Sửa sản phẩm" : "Mở bản nháp Tạo sản phẩm",
+                        "FS đã điền sẵn bản nháp thông tin sản phẩm. Vui lòng kiểm tra và tự bấm Lưu.",
+                        payload);
                 }
 
                 case "doi_trang_thai_san_pham":
@@ -2020,17 +1854,14 @@ namespace FashionStore.API.Services
                     string? trangThai = GetString(args, "trang_thai_san_pham");
                     if (string.IsNullOrWhiteSpace(trangThai)) return new { ok = false, message = "Thiếu trang_thai_san_pham." };
 
-                    string route = $"/admin-preview/san-pham/{targetId}";
-                    AddActionIfValid(actions, isAdmin: true, new AiUiActionDto
-                    {
-                        Type = "prefill_draft",
-                        Route = route,
-                        TargetType = "admin_product_status_draft",
-                        Label = "Chọn sẵn Trạng thái sản phẩm",
-                        Summary = $"Đã chọn sẵn trạng thái '{trangThai}'. Admin kiểm tra và bấm Cập nhật trạng thái.",
-                        Payload = new Dictionary<string, object?> { ["trangThaiMoi"] = trangThai.Trim() },
-                    });
-                    return new { ok = true, route, draftOnly = true };
+                    return AddPrefillDraftAction(
+                        actions,
+                        isAdmin: true,
+                        $"/admin-preview/san-pham/{targetId}",
+                        "admin_product_status_draft",
+                        "Chọn sẵn Trạng thái sản phẩm",
+                        $"Đã chọn sẵn trạng thái '{trangThai}'. Admin kiểm tra và bấm Cập nhật trạng thái.",
+                        new Dictionary<string, object?> { ["trangThaiMoi"] = trangThai.Trim() });
                 }
 
                 case "them_bien_the":
@@ -2043,29 +1874,24 @@ namespace FashionStore.API.Services
                     Guid? kichCoId = await ResolveAdminKichCoIdAsync(GetString(args, "kich_co"), ct);
                     Guid? mauSacId = await ResolveAdminMauSacIdAsync(GetString(args, "mau_sac"), ct);
 
-                    var payload = new Dictionary<string, object?>
-                    {
-                        ["bienTheId"] = bienTheId == Guid.Empty ? null : bienTheId.ToString(),
-                        ["kichCoId"] = kichCoId?.ToString(),
-                        ["mauSacId"] = mauSacId?.ToString(),
-                        ["sku"] = GetString(args, "sku"),
-                        ["giaBan"] = GetDecimal(args, "gia_ban")?.ToString(CultureInfo.InvariantCulture),
-                        ["giaNiemYet"] = GetDecimal(args, "gia_niem_yet")?.ToString(CultureInfo.InvariantCulture),
-                        ["soLuongTon"] = GetInt(args, "so_luong_ton")?.ToString(CultureInfo.InvariantCulture),
-                        ["dangBan"] = GetBool(args, "dang_ban"),
-                    };
-
-                    string route = $"/admin-preview/san-pham/{targetId}";
-                    AddActionIfValid(actions, isAdmin: true, new AiUiActionDto
-                    {
-                        Type = "prefill_draft",
-                        Route = route,
-                        TargetType = laSua ? "admin_variant_edit_draft" : "admin_variant_create_draft",
-                        Label = laSua ? "Mở bản nháp Sửa biến thể" : "Mở bản nháp Thêm biến thể",
-                        Summary = "FS đã mở form biến thể và điền sẵn dữ liệu nháp. Admin tự bấm Lưu.",
-                        Payload = payload,
-                    });
-                    return new { ok = true, route, draftOnly = true };
+                    return AddPrefillDraftAction(
+                        actions,
+                        isAdmin: true,
+                        $"/admin-preview/san-pham/{targetId}",
+                        laSua ? "admin_variant_edit_draft" : "admin_variant_create_draft",
+                        laSua ? "Mở bản nháp Sửa biến thể" : "Mở bản nháp Thêm biến thể",
+                        "FS đã mở form biến thể và điền sẵn dữ liệu nháp. Admin tự bấm Lưu.",
+                        new Dictionary<string, object?>
+                        {
+                            ["bienTheId"] = bienTheId == Guid.Empty ? null : bienTheId.ToString(),
+                            ["kichCoId"] = kichCoId?.ToString(),
+                            ["mauSacId"] = mauSacId?.ToString(),
+                            ["sku"] = GetString(args, "sku"),
+                            ["giaBan"] = GetDecimal(args, "gia_ban")?.ToString(CultureInfo.InvariantCulture),
+                            ["giaNiemYet"] = GetDecimal(args, "gia_niem_yet")?.ToString(CultureInfo.InvariantCulture),
+                            ["soLuongTon"] = GetInt(args, "so_luong_ton")?.ToString(CultureInfo.InvariantCulture),
+                            ["dangBan"] = GetBool(args, "dang_ban"),
+                        });
                 }
 
                 case "tao_danh_muc":
@@ -2092,31 +1918,26 @@ namespace FashionStore.API.Services
                         ? await ResolveAdminDanhMucIdAsync(GetString(args, "danh_muc"), ct)
                         : null;
 
-                    var payload = new Dictionary<string, object?>
-                    {
-                        ["loai"] = loaiSlug,
-                        ["mode"] = laSua ? "edit" : "create",
-                        ["targetId"] = targetId == Guid.Empty ? null : targetId.ToString(),
-                        ["ten"] = GetString(args, "ten"),
-                        ["danhMucChaId"] = danhMucChaId?.ToString(),
-                        ["moTa"] = GetString(args, "mo_ta"),
-                        ["ma"] = GetString(args, "ma"),
-                        ["tenHienThi"] = GetString(args, "ten_hien_thi"),
-                        ["maHex"] = GetString(args, "ma_hex"),
-                        ["thuTuHienThi"] = GetInt(args, "thu_tu_hien_thi")?.ToString(CultureInfo.InvariantCulture),
-                    };
-
-                    string route = $"/admin-preview/{loaiSlug}";
-                    AddActionIfValid(actions, isAdmin: true, new AiUiActionDto
-                    {
-                        Type = "prefill_draft",
-                        Route = route,
-                        TargetType = "admin_catalog_draft",
-                        Label = laSua ? $"Mở bản nháp Sửa {loaiSlug}" : $"Mở bản nháp Tạo {loaiSlug}",
-                        Summary = "FS đã mở form và điền sẵn thông tin nháp. Admin kiểm tra rồi tự bấm Lưu.",
-                        Payload = payload,
-                    });
-                    return new { ok = true, route, draftOnly = true };
+                    return AddPrefillDraftAction(
+                        actions,
+                        isAdmin: true,
+                        $"/admin-preview/{loaiSlug}",
+                        "admin_catalog_draft",
+                        laSua ? $"Mở bản nháp Sửa {loaiSlug}" : $"Mở bản nháp Tạo {loaiSlug}",
+                        "FS đã mở form và điền sẵn thông tin nháp. Admin kiểm tra rồi tự bấm Lưu.",
+                        new Dictionary<string, object?>
+                        {
+                            ["loai"] = loaiSlug,
+                            ["mode"] = laSua ? "edit" : "create",
+                            ["targetId"] = targetId == Guid.Empty ? null : targetId.ToString(),
+                            ["ten"] = GetString(args, "ten"),
+                            ["danhMucChaId"] = danhMucChaId?.ToString(),
+                            ["moTa"] = GetString(args, "mo_ta"),
+                            ["ma"] = GetString(args, "ma"),
+                            ["tenHienThi"] = GetString(args, "ten_hien_thi"),
+                            ["maHex"] = GetString(args, "ma_hex"),
+                            ["thuTuHienThi"] = GetInt(args, "thu_tu_hien_thi")?.ToString(CultureInfo.InvariantCulture),
+                        });
                 }
 
                 case "giao_dich_kho":
@@ -2130,61 +1951,44 @@ namespace FashionStore.API.Services
                     string loaiGd = (GetString(args, "loai_giao_dich_kho") ?? "nhap").Trim().ToLowerInvariant();
                     if (loaiGd is not ("nhap" or "xuat" or "dieu_chinh")) loaiGd = "nhap";
 
-                    var payload = new Dictionary<string, object?>
-                    {
-                        ["loaiGiaoDich"] = loaiGd,
-                        ["soLuong"] = GetInt(args, "so_luong")?.ToString(CultureInfo.InvariantCulture) ?? "",
-                        ["ghiChu"] = GetString(args, "ghi_chu") ?? "",
-                    };
-
-                    string route = $"/admin-preview/ton-kho/{effectiveId}";
-                    AddActionIfValid(actions, isAdmin: true, new AiUiActionDto
-                    {
-                        Type = "prefill_draft",
-                        Route = route,
-                        TargetType = "admin_inventory_tx_draft",
-                        Label = "Mở bản nháp Giao dịch kho",
-                        Summary = "FS đã mở hộp thoại giao dịch kho và điền sẵn số lượng nháp. Admin tự bấm Xác nhận giao dịch.",
-                        Payload = payload,
-                    });
-                    return new { ok = true, route, draftOnly = true };
+                    return AddPrefillDraftAction(
+                        actions,
+                        isAdmin: true,
+                        $"/admin-preview/ton-kho/{effectiveId}",
+                        "admin_inventory_tx_draft",
+                        "Mở bản nháp Giao dịch kho",
+                        "FS đã mở hộp thoại giao dịch kho và điền sẵn số lượng nháp. Admin tự bấm Xác nhận giao dịch.",
+                        new Dictionary<string, object?>
+                        {
+                            ["loaiGiaoDich"] = loaiGd,
+                            ["soLuong"] = GetInt(args, "so_luong")?.ToString(CultureInfo.InvariantCulture) ?? "",
+                            ["ghiChu"] = GetString(args, "ghi_chu") ?? "",
+                        });
                 }
 
                 case "xu_ly_don_hang":
                 {
-                    if (targetId == Guid.Empty)
-                    {
-                        return new { ok = false, message = "Thiếu target_id đơn hàng." };
-                    }
-
+                    if (targetId == Guid.Empty) return new { ok = false, message = "Thiếu target_id đơn hàng." };
                     string? loaiHanhDong = GetString(args, "loai_hanh_dong_don")?.Trim().ToLowerInvariant();
-                    if (string.IsNullOrWhiteSpace(loaiHanhDong))
-                    {
-                        return new { ok = false, message = "Thiếu loai_hanh_dong_don." };
-                    }
+                    if (string.IsNullOrWhiteSpace(loaiHanhDong)) return new { ok = false, message = "Thiếu loai_hanh_dong_don." };
 
-                    var payload = new Dictionary<string, object?>
-                    {
-                        ["loaiHanhDong"] = loaiHanhDong,
-                        ["ghiChu"] = GetString(args, "ghi_chu") ?? "",
-                        ["lyDoHuy"] = GetString(args, "ly_do_huy") ?? "",
-                        ["donViVanChuyen"] = GetString(args, "don_vi_van_chuyen") ?? "",
-                        ["maVanDon"] = GetString(args, "ma_van_don") ?? "",
-                        ["daThuDuTien"] = GetBool(args, "da_thu_du_tien") ?? false,
-                        ["maGiaoDichNganHang"] = GetString(args, "ma_giao_dich_ngan_hang") ?? "",
-                    };
-
-                    string route = $"/admin-preview/don-hang/{targetId}";
-                    AddActionIfValid(actions, isAdmin: true, new AiUiActionDto
-                    {
-                        Type = "prefill_draft",
-                        Route = route,
-                        TargetType = "admin_order_action_draft",
-                        Label = $"Mở bản nháp xử lý đơn ({loaiHanhDong})",
-                        Summary = "FS đã mở hộp thoại xử lý đơn và điền sẵn bản nháp. Admin kiểm tra rồi tự bấm Xác nhận.",
-                        Payload = payload,
-                    });
-                    return new { ok = true, route, draftOnly = true };
+                    return AddPrefillDraftAction(
+                        actions,
+                        isAdmin: true,
+                        $"/admin-preview/don-hang/{targetId}",
+                        "admin_order_action_draft",
+                        $"Mở bản nháp xử lý đơn ({loaiHanhDong})",
+                        "FS đã mở hộp thoại xử lý đơn và điền sẵn bản nháp. Admin kiểm tra rồi tự bấm Xác nhận.",
+                        new Dictionary<string, object?>
+                        {
+                            ["loaiHanhDong"] = loaiHanhDong,
+                            ["ghiChu"] = GetString(args, "ghi_chu") ?? "",
+                            ["lyDoHuy"] = GetString(args, "ly_do_huy") ?? "",
+                            ["donViVanChuyen"] = GetString(args, "don_vi_van_chuyen") ?? "",
+                            ["maVanDon"] = GetString(args, "ma_van_don") ?? "",
+                            ["daThuDuTien"] = GetBool(args, "da_thu_du_tien") ?? false,
+                            ["maGiaoDichNganHang"] = GetString(args, "ma_giao_dich_ngan_hang") ?? "",
+                        });
                 }
 
                 default:
@@ -2195,6 +1999,59 @@ namespace FashionStore.API.Services
         // =====================================================
         // HELPERS & SECURITY VALIDATION
         // =====================================================
+
+        private object AddPrefillDraftAction(
+            List<AiUiActionDto> actions,
+            bool isAdmin,
+            string route,
+            string targetType,
+            string label,
+            string summary,
+            Dictionary<string, object?> payload)
+        {
+            AddActionIfValid(actions, isAdmin, new AiUiActionDto
+            {
+                Type = "prefill_draft",
+                Route = route,
+                TargetType = targetType,
+                Label = label,
+                Summary = summary,
+                Payload = payload,
+            });
+            return new { ok = true, route, draftOnly = true };
+        }
+
+        private object RedirectToLoginAction(
+            List<AiUiActionDto> actions,
+            string label,
+            string? summary = null)
+        {
+            AddActionIfValid(actions, isAdmin: false, new AiUiActionDto
+            {
+                Type = "navigate",
+                Route = "/dang-nhap",
+                Label = label,
+                Summary = summary,
+            });
+            return new { ok = true, redirectedToLogin = true };
+        }
+
+        // Phan biet ro: storefront/dashboard bo qua chuoi trang, con admin list filter giu ca "" de xoa loc.
+        private static void ThemNeuKhongRong(Dictionary<string, object?> dict, string key, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                dict[key] = value;
+            }
+        }
+
+        private static void ThemNeuKhacNull(Dictionary<string, object?> dict, string key, string? value)
+        {
+            if (value != null)
+            {
+                dict[key] = value;
+            }
+        }
 
         private void AddActionIfValid(List<AiUiActionDto> actions, bool isAdmin, AiUiActionDto action)
         {
@@ -2248,58 +2105,57 @@ namespace FashionStore.API.Services
                 string.Equals(x.Ma, v, StringComparison.OrdinalIgnoreCase));
             if (exact != null) return exact.Id;
 
-            var partial = list.FirstOrDefault(x =>
+            return list.FirstOrDefault(x =>
                 x.Ten.Contains(v, StringComparison.OrdinalIgnoreCase) ||
-                (!string.IsNullOrEmpty(x.Slug) && x.Slug.Contains(v, StringComparison.OrdinalIgnoreCase)));
-            return partial?.Id;
+                (!string.IsNullOrEmpty(x.Slug) && x.Slug.Contains(v, StringComparison.OrdinalIgnoreCase)))?.Id;
         }
 
-        private async Task<Guid?> ResolveAdminDanhMucIdAsync(string? value, CancellationToken ct)
+        private static async Task<Guid?> ResolveAdminEntityIdAsync<T>(
+            string? value,
+            Func<Task<List<T>>> fetchAsync,
+            Func<T, string> getName,
+            Func<T, Guid> getId,
+            Func<T, string>? getAltExact = null) where T : class
         {
             if (string.IsNullOrWhiteSpace(value)) return null;
-            if (Guid.TryParse(value.Trim(), out Guid parsed)) return parsed;
-            var ds = await _danhMucService.LayDanhSachAsync(false, ct);
             string v = value.Trim();
-            return ds.FirstOrDefault(x => x.Ten.Equals(v, StringComparison.OrdinalIgnoreCase))?.Id
-                   ?? ds.FirstOrDefault(x => x.Ten.Contains(v, StringComparison.OrdinalIgnoreCase))?.Id;
+            if (Guid.TryParse(v, out Guid parsed)) return parsed;
+
+            var ds = await fetchAsync();
+            var exact = ds.FirstOrDefault(x =>
+                (getAltExact != null && getAltExact(x).Equals(v, StringComparison.OrdinalIgnoreCase)) ||
+                getName(x).Equals(v, StringComparison.OrdinalIgnoreCase));
+            if (exact != null) return getId(exact);
+
+            var partial = ds.FirstOrDefault(x => getName(x).Contains(v, StringComparison.OrdinalIgnoreCase));
+            return partial != null ? getId(partial) : null;
         }
 
-        private async Task<Guid?> ResolveAdminThuongHieuIdAsync(string? value, CancellationToken ct)
-        {
-            if (string.IsNullOrWhiteSpace(value)) return null;
-            if (Guid.TryParse(value.Trim(), out Guid parsed)) return parsed;
-            var ds = await _thuongHieuService.LayDanhSachAsync(false, ct);
-            string v = value.Trim();
-            return ds.FirstOrDefault(x => x.Ten.Equals(v, StringComparison.OrdinalIgnoreCase))?.Id
-                   ?? ds.FirstOrDefault(x => x.Ten.Contains(v, StringComparison.OrdinalIgnoreCase))?.Id;
-        }
+        private Task<Guid?> ResolveAdminDanhMucIdAsync(string? value, CancellationToken ct) =>
+            ResolveAdminEntityIdAsync(value, () => _danhMucService.LayDanhSachAsync(false, ct), x => x.Ten, x => x.Id);
 
-        private async Task<Guid?> ResolveAdminKichCoIdAsync(string? value, CancellationToken ct)
-        {
-            if (string.IsNullOrWhiteSpace(value)) return null;
-            if (Guid.TryParse(value.Trim(), out Guid parsed)) return parsed;
-            var ds = await _kichCoService.LayDanhSachAsync(false, ct);
-            string v = value.Trim();
-            return ds.FirstOrDefault(x =>
-                       x.Ma.Equals(v, StringComparison.OrdinalIgnoreCase) ||
-                       x.TenHienThi.Equals(v, StringComparison.OrdinalIgnoreCase))?.Id
-                   ?? ds.FirstOrDefault(x => x.TenHienThi.Contains(v, StringComparison.OrdinalIgnoreCase))?.Id;
-        }
+        private Task<Guid?> ResolveAdminThuongHieuIdAsync(string? value, CancellationToken ct) =>
+            ResolveAdminEntityIdAsync(value, () => _thuongHieuService.LayDanhSachAsync(false, ct), x => x.Ten, x => x.Id);
 
-        private async Task<Guid?> ResolveAdminMauSacIdAsync(string? value, CancellationToken ct)
+        private Task<Guid?> ResolveAdminKichCoIdAsync(string? value, CancellationToken ct) =>
+            ResolveAdminEntityIdAsync(value, () => _kichCoService.LayDanhSachAsync(false, ct), x => x.TenHienThi, x => x.Id, x => x.Ma);
+
+        private Task<Guid?> ResolveAdminMauSacIdAsync(string? value, CancellationToken ct) =>
+            ResolveAdminEntityIdAsync(value, () => _mauSacService.LayDanhSachAsync(false, ct), x => x.Ten, x => x.Id);
+
+        private static bool TryGetArg(JsonElement args, string key, out JsonElement el)
         {
-            if (string.IsNullOrWhiteSpace(value)) return null;
-            if (Guid.TryParse(value.Trim(), out Guid parsed)) return parsed;
-            var ds = await _mauSacService.LayDanhSachAsync(false, ct);
-            string v = value.Trim();
-            return ds.FirstOrDefault(x => x.Ten.Equals(v, StringComparison.OrdinalIgnoreCase))?.Id
-                   ?? ds.FirstOrDefault(x => x.Ten.Contains(v, StringComparison.OrdinalIgnoreCase))?.Id;
+            if (args.ValueKind == JsonValueKind.Object && args.TryGetProperty(key, out el))
+            {
+                return true;
+            }
+            el = default;
+            return false;
         }
 
         private static string? GetString(JsonElement args, string key)
         {
-            if (args.ValueKind != JsonValueKind.Object || !args.TryGetProperty(key, out JsonElement el))
-                return null;
+            if (!TryGetArg(args, key, out JsonElement el)) return null;
             return el.ValueKind switch
             {
                 JsonValueKind.String => el.GetString(),
@@ -2312,29 +2168,28 @@ namespace FashionStore.API.Services
 
         private static int? GetInt(JsonElement args, string key)
         {
-            if (args.ValueKind != JsonValueKind.Object || !args.TryGetProperty(key, out JsonElement el))
-                return null;
+            if (!TryGetArg(args, key, out JsonElement el)) return null;
             if (el.ValueKind == JsonValueKind.Number && el.TryGetInt32(out int n)) return n;
             if (el.ValueKind == JsonValueKind.Number && el.TryGetDouble(out double d)) return (int)Math.Round(d);
-            if (el.ValueKind == JsonValueKind.String && int.TryParse(el.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int s))
+            if (el.ValueKind == JsonValueKind.String &&
+                int.TryParse(el.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int s))
                 return s;
             return null;
         }
 
         private static decimal? GetDecimal(JsonElement args, string key)
         {
-            if (args.ValueKind != JsonValueKind.Object || !args.TryGetProperty(key, out JsonElement el))
-                return null;
+            if (!TryGetArg(args, key, out JsonElement el)) return null;
             if (el.ValueKind == JsonValueKind.Number && el.TryGetDecimal(out decimal n)) return n;
-            if (el.ValueKind == JsonValueKind.String && decimal.TryParse(el.GetString(), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal s))
+            if (el.ValueKind == JsonValueKind.String &&
+                decimal.TryParse(el.GetString(), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal s))
                 return s;
             return null;
         }
 
         private static bool? GetBool(JsonElement args, string key)
         {
-            if (args.ValueKind != JsonValueKind.Object || !args.TryGetProperty(key, out JsonElement el))
-                return null;
+            if (!TryGetArg(args, key, out JsonElement el)) return null;
             if (el.ValueKind == JsonValueKind.True) return true;
             if (el.ValueKind == JsonValueKind.False) return false;
             if (el.ValueKind == JsonValueKind.String && bool.TryParse(el.GetString(), out bool b)) return b;
@@ -2346,6 +2201,18 @@ namespace FashionStore.API.Services
             if (string.IsNullOrEmpty(text)) return string.Empty;
             return text.Length <= 400 ? text : text[..400];
         }
+
+        private readonly record struct GeminiSendResult(
+            JsonDocument? Document,
+            HttpStatusCode StatusCode,
+            string Body,
+            bool TimedOut);
+
+        private readonly record struct GeminiAttemptFailure(
+            bool TimedOut,
+            HttpStatusCode StatusCode,
+            string Body,
+            string Model);
 
         private sealed class AgentExecutionState
         {

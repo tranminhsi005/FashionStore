@@ -1,14 +1,10 @@
-﻿namespace FashionStore.API.Services
+namespace FashionStore.API.Services
 {
-    public class TonKhoServiceException : Exception
+    public class TonKhoServiceException : AppServiceException
     {
-        public int StatusCode { get; }
-
-        public TonKhoServiceException(
-            string message,
-            int statusCode = 400) : base(message)
+        public TonKhoServiceException(string message, int statusCode = 400)
+            : base(statusCode, message)
         {
-            StatusCode = statusCode;
         }
     }
 }

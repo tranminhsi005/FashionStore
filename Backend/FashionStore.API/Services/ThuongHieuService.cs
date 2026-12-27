@@ -1,17 +1,30 @@
-﻿
+using System.Linq.Expressions;
 using FashionStore.API.Data;
 using FashionStore.API.DTOs.Catalog;
 using FashionStore.API.Helpers;
 using FashionStore.API.Interfaces;
 using FashionStore.API.Models.Entities;
-
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace FashionStore.API.Services
 {
     public class ThuongHieuService : IThuongHieuService
     {
+        private static readonly Expression<Func<ThuongHieu, ThuongHieuResponseDto>> MapDtoExpr =
+            x => new ThuongHieuResponseDto
+            {
+                Id = x.Id,
+                Ten = x.Ten,
+                Slug = x.Slug,
+                MoTa = x.MoTa,
+                DuongDanLogo = x.DuongDanLogo,
+                DangHoatDong = x.DangHoatDong,
+                NgayTao = x.NgayTao
+            };
+
+        private static readonly Func<ThuongHieu, ThuongHieuResponseDto> MapDto =
+            MapDtoExpr.Compile();
+
         private readonly AppDbContext _context;
 
         public ThuongHieuService(AppDbContext context)
@@ -19,17 +32,11 @@ namespace FashionStore.API.Services
             _context = context;
         }
 
-        // =========================================
-        // LAY DANH SACH
-        // =========================================
-
         public async Task<List<ThuongHieuResponseDto>> LayDanhSachAsync(
             bool baoGomNgungHoatDong,
             CancellationToken cancellationToken)
         {
-            var query = _context.ThuongHieus
-                .AsNoTracking()
-                .AsQueryable();
+            var query = _context.ThuongHieus.AsNoTracking();
 
             if (!baoGomNgungHoatDong)
             {
@@ -38,22 +45,9 @@ namespace FashionStore.API.Services
 
             return await query
                 .OrderBy(x => x.Ten)
-                .Select(x => new ThuongHieuResponseDto
-                {
-                    Id = x.Id,
-                    Ten = x.Ten,
-                    Slug = x.Slug,
-                    MoTa = x.MoTa,
-                    DuongDanLogo = x.DuongDanLogo,
-                    DangHoatDong = x.DangHoatDong,
-                    NgayTao = x.NgayTao
-                })
+                .Select(MapDtoExpr)
                 .ToListAsync(cancellationToken);
         }
-
-        // =========================================
-        // LAY THEO SLUG
-        // =========================================
 
         public async Task<ThuongHieuResponseDto?> LayTheoSlugAsync(
             string slug,
@@ -63,41 +57,21 @@ namespace FashionStore.API.Services
 
             return await _context.ThuongHieus
                 .AsNoTracking()
-                .Where(x =>
-                    x.Slug == slug &&
-                    x.DangHoatDong
-                )
-                .Select(x => new ThuongHieuResponseDto
-                {
-                    Id = x.Id,
-                    Ten = x.Ten,
-                    Slug = x.Slug,
-                    MoTa = x.MoTa,
-                    DuongDanLogo = x.DuongDanLogo,
-                    DangHoatDong = x.DangHoatDong,
-                    NgayTao = x.NgayTao
-                })
+                .Where(x => x.Slug == slug && x.DangHoatDong)
+                .Select(MapDtoExpr)
                 .FirstOrDefaultAsync(cancellationToken);
         }
-
-        // =========================================
-        // TAO THUONG HIEU
-        // =========================================
 
         public async Task<ThuongHieuResponseDto> TaoAsync(
             ThuongHieuRequestDto dto,
             CancellationToken cancellationToken)
         {
             string ten = dto.Ten.Trim();
-
             string slug = SlugHelper.TaoSlug(ten);
 
             if (string.IsNullOrWhiteSpace(slug))
             {
-                throw new CatalogServiceException(
-                    400,
-                    "Tên thương hiệu không hợp lệ."
-                );
+                throw new CatalogServiceException(400, "Tên thương hiệu không hợp lệ.");
             }
 
             bool slugDaTonTai = await _context.ThuongHieus
@@ -105,14 +79,10 @@ namespace FashionStore.API.Services
 
             if (slugDaTonTai)
             {
-                throw new CatalogServiceException(
-                    409,
-                    "Slug thương hiệu đã tồn tại."
-                );
+                throw new CatalogServiceException(409, "Slug thương hiệu đã tồn tại.");
             }
 
             DateTimeOffset hienTai = DateTimeOffset.UtcNow;
-
             var thuongHieu = new ThuongHieu
             {
                 Id = Guid.NewGuid(),
@@ -127,26 +97,13 @@ namespace FashionStore.API.Services
 
             _context.ThuongHieus.Add(thuongHieu);
 
-            try
-            {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException ex)
-                when (ex.InnerException is PostgresException pg &&
-                      pg.SqlState == PostgresErrorCodes.UniqueViolation)
-            {
-                throw new CatalogServiceException(
-                    409,
-                    "Slug thương hiệu đã tồn tại."
-                );
-            }
+            await DbLockHelper.LuuHoacNemLoiTrungAsync(
+                _context,
+                () => new CatalogServiceException(409, "Slug thương hiệu đã tồn tại."),
+                cancellationToken);
 
-            return TaoResponse(thuongHieu);
+            return MapDto(thuongHieu);
         }
-
-        // =========================================
-        // CAP NHAT
-        // =========================================
 
         public async Task<ThuongHieuResponseDto?> CapNhatAsync(
             Guid id,
@@ -154,10 +111,7 @@ namespace FashionStore.API.Services
             CancellationToken cancellationToken)
         {
             var thuongHieu = await _context.ThuongHieus
-                .FirstOrDefaultAsync(
-                    x => x.Id == id,
-                    cancellationToken
-                );
+                .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
             if (thuongHieu == null)
             {
@@ -165,21 +119,14 @@ namespace FashionStore.API.Services
             }
 
             string ten = dto.Ten.Trim();
-
             string slug = SlugHelper.TaoSlug(ten);
 
             bool slugDaTonTai = await _context.ThuongHieus
-                .AnyAsync(
-                    x => x.Id != id && x.Slug == slug,
-                    cancellationToken
-                );
+                .AnyAsync(x => x.Id != id && x.Slug == slug, cancellationToken);
 
             if (slugDaTonTai)
             {
-                throw new CatalogServiceException(
-                    409,
-                    "Slug thương hiệu đã tồn tại."
-                );
+                throw new CatalogServiceException(409, "Slug thương hiệu đã tồn tại.");
             }
 
             thuongHieu.Ten = ten;
@@ -187,36 +134,20 @@ namespace FashionStore.API.Services
             thuongHieu.MoTa = dto.MoTa?.Trim();
             thuongHieu.NgayCapNhat = DateTimeOffset.UtcNow;
 
-            try
-            {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException ex)
-                when (ex.InnerException is PostgresException pg &&
-                      pg.SqlState == PostgresErrorCodes.UniqueViolation)
-            {
-                throw new CatalogServiceException(
-                    409,
-                    "Slug thương hiệu đã tồn tại."
-                );
-            }
+            await DbLockHelper.LuuHoacNemLoiTrungAsync(
+                _context,
+                () => new CatalogServiceException(409, "Slug thương hiệu đã tồn tại."),
+                cancellationToken);
 
-            return TaoResponse(thuongHieu);
+            return MapDto(thuongHieu);
         }
-
-        // =========================================
-        // NGUNG HOAT DONG
-        // =========================================
 
         public async Task<bool> NgungHoatDongAsync(
             Guid id,
             CancellationToken cancellationToken)
         {
             var thuongHieu = await _context.ThuongHieus
-                .FirstOrDefaultAsync(
-                    x => x.Id == id,
-                    cancellationToken
-                );
+                .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
             if (thuongHieu == null)
             {
@@ -225,29 +156,9 @@ namespace FashionStore.API.Services
 
             thuongHieu.DangHoatDong = false;
             thuongHieu.NgayCapNhat = DateTimeOffset.UtcNow;
-
             await _context.SaveChangesAsync(cancellationToken);
 
             return true;
-        }
-
-        // =========================================
-        // TAO RESPONSE
-        // =========================================
-
-        private static ThuongHieuResponseDto TaoResponse(
-            ThuongHieu x)
-        {
-            return new ThuongHieuResponseDto
-            {
-                Id = x.Id,
-                Ten = x.Ten,
-                Slug = x.Slug,
-                MoTa = x.MoTa,
-                DuongDanLogo = x.DuongDanLogo,
-                DangHoatDong = x.DangHoatDong,
-                NgayTao = x.NgayTao
-            };
         }
     }
 }

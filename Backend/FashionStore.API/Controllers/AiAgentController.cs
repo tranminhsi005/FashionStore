@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using FashionStore.API.Configurations;
 using FashionStore.API.DTOs.AiAgent;
 using FashionStore.API.Interfaces;
-using FashionStore.API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -11,7 +10,7 @@ namespace FashionStore.API.Controllers
 {
     [ApiController]
     [Route("api/v1/ai-agent")]
-    public class AiAgentController : ControllerBase
+    public class AiAgentController : ApiControllerBase
     {
         private static readonly ConcurrentDictionary<string, RateBucket> RateBuckets = new();
 
@@ -29,18 +28,16 @@ namespace FashionStore.API.Controllers
         // POST: api/v1/ai-agent/storefront/chat
         [HttpPost("storefront/chat")]
         [AllowAnonymous]
-        public async Task<IActionResult> ChatStorefront(
+        public Task<IActionResult> ChatStorefront(
             [FromBody] AiChatRequestDto request,
             CancellationToken cancellationToken)
         {
             Guid? khachHangId = null;
-            if (User.Identity?.IsAuthenticated == true && User.IsInRole("khach_hang"))
+            if (User.Identity?.IsAuthenticated == true &&
+                User.IsInRole("khach_hang") &&
+                TryLayNguoiDungId(out Guid parsedId))
             {
-                string? sub = User.FindFirst("sub")?.Value;
-                if (Guid.TryParse(sub, out Guid parsedId))
-                {
-                    khachHangId = parsedId;
-                }
+                khachHangId = parsedId;
             }
 
             string rateKey = khachHangId.HasValue
@@ -49,84 +46,62 @@ namespace FashionStore.API.Controllers
 
             if (!KiemTraGioiHanTanSuat(rateKey))
             {
-                return StatusCode(429, new
+                return Task.FromResult<IActionResult>(StatusCode(429, new
                 {
                     success = false,
                     message = "Bạn gửi tin nhắn hơi nhanh, vui lòng đợi một lát rồi thử lại nhé.",
-                });
+                }));
             }
 
-            try
+            return ThucThiSuccessAsync(async () =>
             {
                 AiChatResponseDto ketQua = await _aiAgentService.ChatStorefrontAsync(
-                    request,
-                    khachHangId,
-                    cancellationToken);
+                    request, khachHangId, cancellationToken);
 
                 return Ok(new
                 {
                     success = true,
                     data = ketQua,
                 });
-            }
-            catch (AiAgentServiceException ex)
-            {
-                return StatusCode(ex.StatusCode, new
-                {
-                    success = false,
-                    message = ex.Message,
-                });
-            }
+            });
         }
 
         // POST: api/v1/ai-agent/admin/chat
         [HttpPost("admin/chat")]
         [Authorize(Roles = "quan_tri_vien")]
-        public async Task<IActionResult> ChatAdmin(
+        public Task<IActionResult> ChatAdmin(
             [FromBody] AiChatRequestDto request,
             CancellationToken cancellationToken)
         {
-            string? sub = User.FindFirst("sub")?.Value;
-            if (!Guid.TryParse(sub, out Guid adminId))
+            if (!TryLayNguoiDungId(out Guid adminId))
             {
-                return Unauthorized(new
+                return Task.FromResult<IActionResult>(Unauthorized(new
                 {
                     success = false,
                     message = "Không xác định được tài khoản quản trị viên.",
-                });
+                }));
             }
 
-            string rateKey = $"adm:u:{adminId}";
-            if (!KiemTraGioiHanTanSuat(rateKey))
+            if (!KiemTraGioiHanTanSuat($"adm:u:{adminId}"))
             {
-                return StatusCode(429, new
+                return Task.FromResult<IActionResult>(StatusCode(429, new
                 {
                     success = false,
                     message = "Bạn gửi yêu cầu quá nhanh, vui lòng đợi một lát rồi thử lại.",
-                });
+                }));
             }
 
-            try
+            return ThucThiSuccessAsync(async () =>
             {
                 AiChatResponseDto ketQua = await _aiAgentService.ChatAdminAsync(
-                    request,
-                    adminId,
-                    cancellationToken);
+                    request, adminId, cancellationToken);
 
                 return Ok(new
                 {
                     success = true,
                     data = ketQua,
                 });
-            }
-            catch (AiAgentServiceException ex)
-            {
-                return StatusCode(ex.StatusCode, new
-                {
-                    success = false,
-                    message = ex.Message,
-                });
-            }
+            });
         }
 
         private bool KiemTraGioiHanTanSuat(string key)

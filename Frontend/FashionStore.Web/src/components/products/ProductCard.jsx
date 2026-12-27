@@ -1,11 +1,57 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Box, Check, ImageOff, ShoppingBag, Zap } from "lucide-react";
-import { dinhDangTienVietNam } from "../../utils/formatCurrency";
+import { dinhDangKhoangGia } from "../../utils/formatCurrency";
 import { Tilt3DCard } from "../ui";
 import { lazyWithRetry } from "../../utils/lazyWithRetry";
 
 const AddToCartModal = lazyWithRetry(() => import("./AddToCartModal"));
+
+function ProductCardMedia({ sanPham, choPhepTaiAnh, isEager, isLcp }) {
+  if (sanPham.duongDanAnhChinh) {
+    if (!choPhepTaiAnh) {
+      return <div className="h-full w-full bg-surface-muted" aria-hidden="true" />;
+    }
+    return (
+      <img
+        src={sanPham.duongDanAnhChinh}
+        alt={sanPham.ten}
+        width={600}
+        height={800}
+        loading={isEager ? "eager" : "lazy"}
+        decoding={isLcp ? "sync" : "async"}
+        fetchPriority={isLcp ? "high" : undefined}
+        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
+        onError={(event) => {
+          event.currentTarget.style.opacity = "0";
+        }}
+      />
+    );
+  }
+
+  if (sanPham.coMoHinh3D) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-2 bg-[#060F26] px-4 text-center text-[#FAFAF8]">
+        <div className="grid h-13 w-13 place-items-center rounded-2xl border border-white/15 bg-[#0A1A3C] text-[#FF5B1A]">
+          <Box size={22} aria-hidden="true" />
+        </div>
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FF5B1A]">
+          Mô hình 3D
+        </span>
+        <span className="text-[11px] text-[#FAFAF8]/80">Bấm để xoay 360°</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
+      <ImageOff size={24} strokeWidth={1.5} aria-hidden="true" />
+      <span className="font-mono text-[11px] uppercase tracking-[0.12em]">
+        Chưa có ảnh
+      </span>
+    </div>
+  );
+}
 
 export default function ProductCard({ sanPham, loadMode = "deferred" }) {
   const [cheDoModal, setCheDoModal] = useState(null); // null | "cart" | "buy"
@@ -46,13 +92,6 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
     return () => observer.disconnect();
   }, [choPhepTaiAnh]);
 
-  const giaThapNhat = Number(sanPham.giaThapNhat || 0);
-  const giaCaoNhat = Number(sanPham.giaCaoNhat || 0);
-  const hienThiGia =
-    giaThapNhat === giaCaoNhat
-      ? dinhDangTienVietNam(giaThapNhat)
-      : `${dinhDangTienVietNam(giaThapNhat)} – ${dinhDangTienVietNam(giaCaoNhat)}`;
-
   function xuLyThanhCong() {
     setDaThemNhanh(true);
     if (timerRef.current) {
@@ -80,42 +119,12 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
             state={linkState}
             className="fs-arch relative block aspect-[3/4] overflow-hidden bg-[#ECEBE4]"
           >
-            {sanPham.duongDanAnhChinh ? (
-              choPhepTaiAnh ? (
-                <img
-                  src={sanPham.duongDanAnhChinh}
-                  alt={sanPham.ten}
-                  width={600}
-                  height={800}
-                  loading={isEager ? "eager" : "lazy"}
-                  decoding={isLcp ? "sync" : "async"}
-                  fetchPriority={isLcp ? "high" : undefined}
-                  className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
-                  onError={(event) => {
-                    event.currentTarget.style.opacity = "0";
-                  }}
-                />
-              ) : (
-                <div className="h-full w-full bg-surface-muted" aria-hidden="true" />
-              )
-            ) : sanPham.coMoHinh3D ? (
-              <div className="flex h-full flex-col items-center justify-center gap-2 bg-[#060F26] px-4 text-center text-[#FAFAF8]">
-                <div className="grid h-13 w-13 place-items-center rounded-2xl border border-white/15 bg-[#0A1A3C] text-[#FF5B1A]">
-                  <Box size={22} aria-hidden="true" />
-                </div>
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FF5B1A]">
-                  Mô hình 3D
-                </span>
-                <span className="text-[11px] text-[#FAFAF8]/80">Bấm để xoay 360°</span>
-              </div>
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
-                <ImageOff size={24} strokeWidth={1.5} aria-hidden="true" />
-                <span className="font-mono text-[11px] uppercase tracking-[0.12em]">
-                  Chưa có ảnh
-                </span>
-              </div>
-            )}
+            <ProductCardMedia
+              sanPham={sanPham}
+              choPhepTaiAnh={choPhepTaiAnh}
+              isEager={isEager}
+              isLcp={isLcp}
+            />
 
             <div className="absolute top-4 left-1/2 z-10 flex w-[70%] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5">
               {sanPham.noiBat && (
@@ -166,7 +175,7 @@ export default function ProductCard({ sanPham, loadMode = "deferred" }) {
 
             <div className="mt-auto flex items-baseline justify-between gap-2 pt-2.5">
               <p className="font-mono text-sm font-bold text-[#FF5B1A] tabular-nums">
-                {hienThiGia}
+                {dinhDangKhoangGia(sanPham.giaThapNhat, sanPham.giaCaoNhat)}
               </p>
               <span
                 className={`shrink-0 text-[11px] font-semibold ${

@@ -1,14 +1,10 @@
-﻿
 namespace FashionStore.API.Services
 {
-    public class AuthServiceException : Exception
+    public class AuthServiceException : AppServiceException
     {
-        public int StatusCode { get; }
-
         public AuthServiceException(int statusCode, string message)
-            : base(message)
+            : base(statusCode, message)
         {
-            StatusCode = statusCode;
         }
     }
 }

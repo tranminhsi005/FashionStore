@@ -116,10 +116,6 @@
   }
 }
 
-.section-spacing {
-  padding-block: clamp(48px, 6.5vw, 96px);
-}
-
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -147,17 +143,6 @@
   flex-shrink: 0;
 }
 
-.editorial-title {
-  color: var(--color-ink-strong);
-  font-family: var(--font-display);
-  font-size: clamp(2.8rem, 6.4vw, 5.4rem);
-  font-weight: 400;
-  line-height: 0.96;
-  padding-top: 0.06em;
-  letter-spacing: 0.015em;
-  text-transform: uppercase;
-}
-
 .section-heading {
   color: var(--color-ink-strong);
   font-family: var(--font-display);
@@ -167,19 +152,6 @@
   padding-top: 0.05em;
   letter-spacing: 0.015em;
   text-transform: uppercase;
-}
-
-.surface-card {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-card);
-}
-
-.surface-muted {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  background-color: var(--color-surface-muted);
 }
 
 .bento-card {
@@ -223,39 +195,11 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
-.fs-glass-dark {
-  background: rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  backdrop-filter: blur(18px) saturate(1.5);
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  border-radius: 22px;
-  box-shadow:
-    0 18px 46px -12px rgba(6, 15, 38, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
-}
-
-/* Signature Arch Window & Offset Double Orange Frame */
+/* Signature Arch Window */
 .fs-arch {
   border-radius: 999px 999px 22px 22px;
   overflow: hidden;
   position: relative;
-}
-
-.fs-arch-ring {
-  box-shadow:
-    0 0 0 1px rgba(10, 26, 60, 0.12),
-    0 0 0 9px var(--arch-gap-bg, #fafaf8),
-    0 0 0 11px #ff5b1a,
-    0 24px 56px -18px rgba(10, 26, 60, 0.22);
-}
-
-.fs-arch-ring-glow {
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.16),
-    0 0 0 9px var(--arch-gap-bg, #060f26),
-    0 0 0 11px #ff5b1a,
-    0 0 40px rgba(255, 91, 26, 0.45),
-    0 28px 66px -18px rgba(6, 15, 38, 0.58);
 }
 
 .fs-shop-arch::after {
@@ -294,11 +238,6 @@
   -webkit-text-stroke: 2px #0a1a3c;
 }
 
-.fs-stroke-text-light {
-  color: transparent;
-  -webkit-text-stroke: 2px rgba(250, 250, 248, 0.24);
-}
-
 .fs-footer-wordmark {
   color: transparent;
   -webkit-text-stroke: 2px #0a1a3c;
@@ -323,13 +262,6 @@
   display: inline-block;
   transform-origin: 50% 100%;
   will-change: transform, opacity;
-}
-
-.fs-offer-glow {
-  color: #ff5b1a;
-  text-shadow:
-    0 0 48px rgba(255, 91, 26, 0.52),
-    0 0 110px rgba(255, 91, 26, 0.25);
 }
 
 .fs-story-frame {
@@ -559,25 +491,6 @@
    KINETIC MARQUEE & GPU-COMPOSITED ANIMATIONS
    ========================================================= */
 
-@keyframes marquee-scroll {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marquee-scroll 30s linear infinite;
-}
-
-.marquee-track:hover {
-  animation-play-state: paused;
-}
-
 @keyframes fs-page-enter {
   from {
     opacity: 0;
@@ -613,45 +526,12 @@
   }
 }
 
-@keyframes fs-pop-in {
-  from {
-    opacity: 0;
-    transform: scale(0.65);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 @keyframes fs-spin-slow {
   from {
     transform: rotate(0deg);
   }
   to {
     transform: rotate(360deg);
-  }
-}
-
-@keyframes fs-float-gentle {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(0, -6px, 0);
-  }
-}
-
-@keyframes fs-pulse-dot {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.35);
-    opacity: 0.65;
   }
 }
 
@@ -663,28 +543,12 @@
   animation: fs-modal-in 250ms var(--ease-out) both;
 }
 
-.fs-pop-in {
-  animation: fs-pop-in 200ms var(--ease-spring) both;
-}
-
 .fs-spin-slow {
   animation: fs-spin-slow 44s linear infinite;
 }
 
 .fs-spin-slow-reverse {
   animation: fs-spin-slow 60s linear infinite reverse;
-}
-
-.fs-float-slow {
-  animation: fs-float-gentle 5s ease-in-out infinite;
-}
-
-.fs-float-tag {
-  animation: fs-float-gentle 4.4s ease-in-out infinite;
-}
-
-.fs-live-dot {
-  animation: fs-pulse-dot 2.2s ease-in-out infinite;
 }
 
 .fs-reveal {
@@ -722,7 +586,6 @@
   }
 
   .fs-tilt-card,
-  .fs-hanger-item,
   .fs-tactile:active:not(:disabled) {
     transform: none !important;
     transition: none !important;
@@ -763,34 +626,4 @@
 
 .fs-carousel-slide {
   scroll-snap-align: center;
-}
-
-/* =========================================================
-   SPATIAL SCROLL-STORYTELLING & STUDIO RAIL PRIMITIVES
-   ========================================================= */
-
-.fs-arc-stage {
-  perspective: 1500px;
-  transform-style: preserve-3d;
-}
-
-.fs-hanger-item {
-  transform-origin: top center;
-  transition:
-    transform 420ms var(--ease-out),
-    filter 280ms ease;
-}
-
-.fs-hanger-item:hover,
-.fs-hanger-item:focus-visible {
-  transform: rotateZ(-2.5deg) translateY(-6px);
-}
-
-.fs-giant-wordmark {
-  font-family: var(--font-display);
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.015em;
-  line-height: 0.88;
-  font-size: clamp(3.4rem, 13vw, 13.5rem);
 }

@@ -1,4 +1,4 @@
-﻿import { Component } from "react";
+import { Component } from "react";
 import { RefreshCcw } from "lucide-react";
 import { isChunkLoadError } from "../../utils/lazyWithRetry";
 
@@ -32,6 +32,21 @@ export default class ChunkErrorBoundary extends Component {
       ? "Vui lòng tải lại trang để đồng bộ phiên bản giao diện mới nhất."
       : "Đã xảy ra sự cố khi tải thành phần hiển thị. Vui lòng thử tải lại trang.";
 
+    const reloadButton = (
+      <button
+        type="button"
+        onClick={this.handleReload}
+        className={
+          compact
+            ? "fs-tactile mt-4 inline-flex h-9 items-center gap-1.5 rounded-pill bg-[#FF5B1A] px-4 text-xs font-bold text-white hover:bg-[#E0480C]"
+            : "fs-tactile mt-6 inline-flex h-11 items-center gap-2 rounded-pill bg-[#FF5B1A] px-6 text-xs font-bold text-white shadow-subtle hover:bg-[#E0480C]"
+        }
+      >
+        <RefreshCcw size={compact ? 13 : 14} aria-hidden="true" />
+        <span>Tải lại trang</span>
+      </button>
+    );
+
     if (compact) {
       return (
         <div className="flex h-full min-h-[240px] w-full flex-col items-center justify-center rounded-2xl border border-line bg-[#FAFAF8] p-6 text-center text-[#141414]">
@@ -41,14 +56,7 @@ export default class ChunkErrorBoundary extends Component {
           <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#454540]">
             {description}
           </p>
-          <button
-            type="button"
-            onClick={this.handleReload}
-            className="fs-tactile mt-4 inline-flex h-9 items-center gap-1.5 rounded-pill bg-[#FF5B1A] px-4 text-xs font-bold text-white hover:bg-[#E0480C]"
-          >
-            <RefreshCcw size={13} aria-hidden="true" />
-            <span>Tải lại trang</span>
-          </button>
+          {reloadButton}
         </div>
       );
     }
@@ -65,14 +73,7 @@ export default class ChunkErrorBoundary extends Component {
           <p className="mt-2.5 text-sm leading-relaxed text-[#454540]">
             {description}
           </p>
-          <button
-            type="button"
-            onClick={this.handleReload}
-            className="fs-tactile mt-6 inline-flex h-11 items-center gap-2 rounded-pill bg-[#FF5B1A] px-6 text-xs font-bold text-white shadow-subtle hover:bg-[#E0480C]"
-          >
-            <RefreshCcw size={14} aria-hidden="true" />
-            <span>Tải lại trang</span>
-          </button>
+          {reloadButton}
         </div>
       </div>
     );

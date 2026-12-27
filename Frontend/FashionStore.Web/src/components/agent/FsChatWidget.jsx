@@ -50,7 +50,8 @@ function renderSafeMessageLines(text) {
 }
 
 export default function FsChatWidget({ mode = "storefront" }) {
-  const channel = mode === "admin" ? "admin" : "storefront";
+  const isAdmin = mode === "admin";
+  const channel = isAdmin ? "admin" : "storefront";
   const {
     isOpen,
     setIsOpen,
@@ -71,7 +72,6 @@ export default function FsChatWidget({ mode = "storefront" }) {
   const [voiceOpen, setVoiceOpen] = useState(false);
 
   const logRef = useRef(null);
-  const inputRef = useRef(null);
 
   const {
     isSupported: speechSupported,
@@ -142,11 +142,7 @@ export default function FsChatWidget({ mode = "storefront" }) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        aria-label={
-          channel === "admin"
-            ? "Mở trợ lý quản trị FS"
-            : "Mở trợ lý mua sắm FS"
-        }
+        aria-label={isAdmin ? "Mở trợ lý quản trị FS" : "Mở trợ lý mua sắm FS"}
         className="fs-agent-launcher"
       >
         <FsFoxMascot
@@ -156,24 +152,18 @@ export default function FsChatWidget({ mode = "storefront" }) {
         />
         <span className="fs-agent-launcher-pill">
           <span className="block text-xs font-bold leading-tight text-[#0f1d3d]">
-            {channel === "admin" ? "FS Admin" : "Chat với FS"}
+            {isAdmin ? "FS Admin" : "Chat với FS"}
           </span>
           <span className="block text-[10px] leading-tight text-[#223254]/75">
-            {channel === "admin" ? "Tra cứu & Nháp" : "Hỏi & Điều hướng"}
+            {isAdmin ? "Tra cứu & Nháp" : "Hỏi & Điều hướng"}
           </span>
         </span>
       </button>
     );
   }
 
-  const foxMood = isSending
-    ? "thinking"
-    : voiceOpen
-      ? "listening"
-      : null;
-
-  const suggestions =
-    channel === "admin" ? SUGGESTIONS_ADMIN : SUGGESTIONS_STOREFRONT;
+  const foxMood = isSending ? "thinking" : voiceOpen ? "listening" : null;
+  const suggestions = isAdmin ? SUGGESTIONS_ADMIN : SUGGESTIONS_STOREFRONT;
   const panelClass =
     viewMode === "docked"
       ? "fs-agent-panel fs-agent-panel--docked"
@@ -181,11 +171,7 @@ export default function FsChatWidget({ mode = "storefront" }) {
 
   return (
     <section
-      aria-label={
-        channel === "admin"
-          ? "Trợ lý quản trị FS Admin"
-          : "Trợ lý mua sắm FS"
-      }
+      aria-label={isAdmin ? "Trợ lý quản trị FS Admin" : "Trợ lý mua sắm FS"}
       className={panelClass}
     >
       {/* HEADER */}
@@ -200,14 +186,14 @@ export default function FsChatWidget({ mode = "storefront" }) {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <b className="text-base font-bold text-[#0f1d3d]">FS</b>
-              {channel === "admin" && (
+              {isAdmin && (
                 <span className="rounded-full bg-[#0f1d3d] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
                   Admin • Bản nháp
                 </span>
               )}
             </div>
             <p className="truncate text-[11px] text-[#223254]/75">
-              {channel === "admin"
+              {isAdmin
                 ? "Truy vấn SELECT, điều hướng & điền sẵn"
                 : "Tư vấn sản phẩm & điều hướng đặt hàng"}
             </p>
@@ -324,7 +310,6 @@ export default function FsChatWidget({ mode = "storefront" }) {
         }}
       >
         <input
-          ref={inputRef}
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           placeholder="Nhắn cho FS…"

@@ -1,8 +1,5 @@
-
 using FashionStore.API.DTOs.Products;
 using FashionStore.API.Interfaces;
-using FashionStore.API.Services;
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,8 +8,11 @@ namespace FashionStore.API.Controllers
     [ApiController]
     [Route("api/v1/san-pham")]
     [AllowAnonymous]
-    public class ProductsController : ControllerBase
+    public class ProductsController : ApiControllerBase
     {
+        private const string ProductListCacheControl =
+            "public, max-age=30, stale-while-revalidate=120";
+
         private readonly ISanPhamService _service;
 
         public ProductsController(ISanPhamService service)
@@ -20,57 +20,34 @@ namespace FashionStore.API.Controllers
             _service = service;
         }
 
-        // =============================================
         // GET: api/v1/san-pham
-        // DANH SACH SAN PHAM
-        // =============================================
-
         [HttpGet]
-        public async Task<IActionResult> LayDanhSach(
+        public Task<IActionResult> LayDanhSach(
             [FromQuery] SanPhamQueryDto query,
             CancellationToken cancellationToken)
         {
-            try
+            return ThucThiSuccessAsync(async () =>
             {
                 var ketQua = await _service.LayDanhSachCongKhaiAsync(
-                    query,
-                    cancellationToken
-                );
-
-                Response.Headers.CacheControl = "public, max-age=30, stale-while-revalidate=120";
+                    query, cancellationToken);
+                Response.Headers.CacheControl = ProductListCacheControl;
 
                 return Ok(new
                 {
                     success = true,
                     data = ketQua
                 });
-            }
-            catch (CatalogServiceException ex)
-            {
-                return StatusCode(ex.StatusCode, new
-                {
-                    success = false,
-                    message = ex.Message
-                });
-            }
+            });
         }
 
-        // =============================================
         // GET: api/v1/san-pham/noi-bat
-        // SAN PHAM NOI BAT
-        // =============================================
-
         [HttpGet("noi-bat")]
         public async Task<IActionResult> LayNoiBat(
             [FromQuery] int soLuong = 8,
             CancellationToken cancellationToken = default)
         {
-            var ketQua = await _service.LaySanPhamNoiBatAsync(
-                soLuong,
-                cancellationToken
-            );
-
-            Response.Headers.CacheControl = "public, max-age=30, stale-while-revalidate=120";
+            var ketQua = await _service.LaySanPhamNoiBatAsync(soLuong, cancellationToken);
+            Response.Headers.CacheControl = ProductListCacheControl;
 
             return Ok(new
             {
@@ -79,22 +56,14 @@ namespace FashionStore.API.Controllers
             });
         }
 
-        // =============================================
         // GET: api/v1/san-pham/moi-nhat
-        // SAN PHAM MOI NHAT
-        // =============================================
-
         [HttpGet("moi-nhat")]
         public async Task<IActionResult> LayMoiNhat(
             [FromQuery] int soLuong = 8,
             CancellationToken cancellationToken = default)
         {
-            var ketQua = await _service.LaySanPhamMoiNhatAsync(
-                soLuong,
-                cancellationToken
-            );
-
-            Response.Headers.CacheControl = "public, max-age=30, stale-while-revalidate=120";
+            var ketQua = await _service.LaySanPhamMoiNhatAsync(soLuong, cancellationToken);
+            Response.Headers.CacheControl = ProductListCacheControl;
 
             return Ok(new
             {
@@ -103,20 +72,13 @@ namespace FashionStore.API.Controllers
             });
         }
 
-        // =============================================
         // GET: api/v1/san-pham/{slug}
-        // CHI TIET SAN PHAM
-        // =============================================
-
         [HttpGet("{slug}")]
         public async Task<IActionResult> LayChiTiet(
             string slug,
             CancellationToken cancellationToken)
         {
-            var ketQua = await _service.LayChiTietCongKhaiAsync(
-                slug,
-                cancellationToken
-            );
+            var ketQua = await _service.LayChiTietCongKhaiAsync(slug, cancellationToken);
 
             if (ketQua == null)
             {

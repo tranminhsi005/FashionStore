@@ -1,64 +1,29 @@
-import axiosClient from "../api/axiosClient";
+import axiosClient, { layDuLieuPhanHoi } from "../api/axiosClient";
 
-// =============================================
-// CHUẨN HÓA RESPONSE
 // Hỗ trợ cả { success, data } và response trực tiếp.
-// =============================================
-
 function layDuLieu(response) {
   if (!response || response.status === 204) {
     return null;
   }
-
-  return response.data?.data ?? response.data ?? null;
+  return layDuLieuPhanHoi(response) ?? null;
 }
-
-// =============================================
-// GET
-// =============================================
 
 export async function adminGet(endpoint, cauHinh = {}) {
-  const response = await axiosClient.get(endpoint, cauHinh);
-
-  return layDuLieu(response);
+  return layDuLieu(await axiosClient.get(endpoint, cauHinh));
 }
-
-// =============================================
-// POST
-// =============================================
 
 export async function adminPost(endpoint, duLieu, cauHinh = {}) {
-  const response = await axiosClient.post(endpoint, duLieu, cauHinh);
-
-  return layDuLieu(response);
+  return layDuLieu(await axiosClient.post(endpoint, duLieu, cauHinh));
 }
-
-// =============================================
-// PUT
-// =============================================
 
 export async function adminPut(endpoint, duLieu, cauHinh = {}) {
-  const response = await axiosClient.put(endpoint, duLieu, cauHinh);
-
-  return layDuLieu(response);
+  return layDuLieu(await axiosClient.put(endpoint, duLieu, cauHinh));
 }
-
-// =============================================
-// PATCH
-// =============================================
 
 export async function adminPatch(endpoint, duLieu, cauHinh = {}) {
-  const response = await axiosClient.patch(endpoint, duLieu, cauHinh);
-
-  return layDuLieu(response);
+  return layDuLieu(await axiosClient.patch(endpoint, duLieu, cauHinh));
 }
 
-// =============================================
-// DELETE
-// =============================================
-
 export async function adminDelete(endpoint, cauHinh = {}) {
-  const response = await axiosClient.delete(endpoint, cauHinh);
-
-  return layDuLieu(response);
+  return layDuLieu(await axiosClient.delete(endpoint, cauHinh));
 }

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using FashionStore.API.Data;
 using FashionStore.API.DTOs.Images;
+using FashionStore.API.Helpers;
 using FashionStore.API.Interfaces;
 using FashionStore.API.Models.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -9,18 +10,18 @@ namespace FashionStore.API.Services
 {
     public class AnhSanPhamService : IAnhSanPhamService
     {
-        private readonly AppDbContext _context;
-        private readonly ISupabaseStorageService _storage;
-        private readonly ILogger<AnhSanPhamService> _logger;
-
         private const long DungLuongToiDaAnh = 5 * 1024 * 1024;
         private const long DungLuongToiDa3D = 30 * 1024 * 1024;
 
-        private static bool LaMoHinh3D(string? duongDan)
-        {
-            return !string.IsNullOrWhiteSpace(duongDan) &&
-                duongDan.EndsWith(".glb", StringComparison.OrdinalIgnoreCase);
-        }
+        private static ReadOnlySpan<byte> JpegMagic => new byte[] { 0xFF, 0xD8, 0xFF };
+        private static ReadOnlySpan<byte> PngMagic => new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+        private static ReadOnlySpan<byte> RiffMagic => "RIFF"u8;
+        private static ReadOnlySpan<byte> WebpMagic => "WEBP"u8;
+        private static ReadOnlySpan<byte> GlbMagic => "glTF"u8;
+
+        private readonly AppDbContext _context;
+        private readonly ISupabaseStorageService _storage;
+        private readonly ILogger<AnhSanPhamService> _logger;
 
         public AnhSanPhamService(
             AppDbContext context,
@@ -36,16 +37,7 @@ namespace FashionStore.API.Services
             Guid sanPhamId,
             CancellationToken cancellationToken)
         {
-            bool sanPhamTonTai = await _context.SanPhams
-                .AnyAsync(x => x.Id == sanPhamId, cancellationToken);
-
-            if (!sanPhamTonTai)
-            {
-                throw new AnhSanPhamServiceException(
-                    "Không tìm thấy sản phẩm.",
-                    404
-                );
-            }
+            await DamBaoSanPhamTonTaiAsync(sanPhamId, cancellationToken);
 
             var danhSach = await _context.AnhSanPhams
                 .Where(x => x.SanPhamId == sanPhamId)
@@ -62,52 +54,34 @@ namespace FashionStore.API.Services
             TaoAnhSanPhamRequestDto request,
             CancellationToken cancellationToken)
         {
-            bool sanPhamTonTai = await _context.SanPhams
-                .AnyAsync(x => x.Id == sanPhamId, cancellationToken);
-
-            if (!sanPhamTonTai)
-            {
-                throw new AnhSanPhamServiceException(
-                    "Không tìm thấy sản phẩm.",
-                    404
-                );
-            }
+            await DamBaoSanPhamTonTaiAsync(sanPhamId, cancellationToken);
 
             if (request.File == null || request.File.Length == 0)
             {
                 throw new AnhSanPhamServiceException(
-                    "Vui lòng chọn ảnh hoặc mô hình 3D (.glb)."
-                );
+                    "Vui lòng chọn ảnh hoặc mô hình 3D (.glb).");
             }
 
             if (request.File.Length > DungLuongToiDa3D)
             {
                 throw new AnhSanPhamServiceException(
-                    "Dung lượng file không được vượt quá 30 MB."
-                );
+                    "Dung lượng file không được vượt quá 30 MB.");
             }
 
-            // Đọc nội dung file vào bộ nhớ.
             byte[] noiDung;
-
             using (var memoryStream = new MemoryStream())
             {
-                await request.File.CopyToAsync(
-                    memoryStream,
-                    cancellationToken
-                );
-
+                await request.File.CopyToAsync(memoryStream, cancellationToken);
                 noiDung = memoryStream.ToArray();
             }
 
-            // Kiểm tra chữ ký file, không chỉ dựa vào phần mở rộng.
+            // Kiem tra chu ky nhi phan thuc te, khong tin phan mo rong tu client.
             string? contentType = PhatHienLoaiMedia(noiDung);
 
             if (contentType == null)
             {
                 throw new AnhSanPhamServiceException(
-                    "File không hợp lệ. Chỉ chấp nhận ảnh JPEG, PNG, WebP hoặc mô hình 3D GLB (glTF 2.0)."
-                );
+                    "File không hợp lệ. Chỉ chấp nhận ảnh JPEG, PNG, WebP hoặc mô hình 3D GLB (glTF 2.0).");
             }
 
             bool laMoHinh3D = contentType == "model/gltf-binary";
@@ -115,8 +89,7 @@ namespace FashionStore.API.Services
             if (!laMoHinh3D && noiDung.Length > DungLuongToiDaAnh)
             {
                 throw new AnhSanPhamServiceException(
-                    "Dung lượng ảnh không được vượt quá 5 MB."
-                );
+                    "Dung lượng ảnh không được vượt quá 5 MB.");
             }
 
             string duoiFile = contentType switch
@@ -125,95 +98,72 @@ namespace FashionStore.API.Services
                 "image/png" => "png",
                 "image/webp" => "webp",
                 "model/gltf-binary" => "glb",
-                _ => throw new AnhSanPhamServiceException(
-                    "Định dạng file không được hỗ trợ."
-                )
+                _ => throw new AnhSanPhamServiceException("Định dạng file không được hỗ trợ.")
             };
 
-            // Tạo đường dẫn riêng cho từng ảnh.
-            string tenFile = $"{Guid.NewGuid():N}.{duoiFile}";
+            string duongDan = $"san-pham/{sanPhamId}/{Guid.NewGuid():N}.{duoiFile}";
 
-            string duongDan =
-                $"san-pham/{sanPhamId}/{tenFile}";
-
-            // Upload file lên Supabase Storage trước.
-            await _storage.UploadAsync(
-                duongDan,
-                noiDung,
-                contentType,
-                cancellationToken
-            );
+            await _storage.UploadAsync(duongDan, noiDung, contentType, cancellationToken);
 
             try
             {
-                await using var transaction =
-                    await _context.Database.BeginTransactionAsync(
-                        cancellationToken
-                    );
-
-                var danhSachCu = await _context.AnhSanPhams
-                    .Where(x => x.SanPhamId == sanPhamId)
-                    .ToListAsync(cancellationToken);
-
-                bool laAnhChinh = false;
-
-                if (!laMoHinh3D)
-                {
-                    bool daCoAnhChinh = danhSachCu.Any(
-                        x => x.LaAnhChinh && !LaMoHinh3D(x.DuongDanLuuTru)
-                    );
-
-                    // Nếu người dùng chọn ảnh chính hoặc sản phẩm chưa có ảnh chính,
-                    // bỏ trạng thái ảnh chính của các ảnh cũ.
-                    laAnhChinh =
-                        request.LaAnhChinh || !daCoAnhChinh;
-
-                    if (laAnhChinh)
+                return await DbLockHelper.ThucThiTrongTransactionAsync(
+                    _context,
+                    async () =>
                     {
-                        foreach (var anhCu in danhSachCu)
+                        var danhSachCu = await _context.AnhSanPhams
+                            .Where(x => x.SanPhamId == sanPhamId)
+                            .ToListAsync(cancellationToken);
+
+                        bool laAnhChinh = false;
+
+                        if (!laMoHinh3D)
                         {
-                            anhCu.LaAnhChinh = false;
+                            bool daCoAnhChinh = danhSachCu.Any(
+                                x => x.LaAnhChinh && !MediaHelper.LaMoHinh3D(x.DuongDanLuuTru));
+
+                            laAnhChinh = request.LaAnhChinh || !daCoAnhChinh;
+
+                            if (laAnhChinh)
+                            {
+                                foreach (var anhCu in danhSachCu)
+                                {
+                                    anhCu.LaAnhChinh = false;
+                                }
+                            }
                         }
-                    }
-                }
 
-                var anhMoi = new AnhSanPham
-                {
-                    Id = Guid.NewGuid(),
-                    SanPhamId = sanPhamId,
-                    DuongDanLuuTru = duongDan,
-                    MoTaAnh = request.MoTaAnh?.Trim(),
-                    LaAnhChinh = laAnhChinh,
-                    ThuTuHienThi = request.ThuTuHienThi,
-                    NgayTao = DateTime.UtcNow
-                };
+                        var anhMoi = new AnhSanPham
+                        {
+                            Id = Guid.NewGuid(),
+                            SanPhamId = sanPhamId,
+                            DuongDanLuuTru = duongDan,
+                            MoTaAnh = request.MoTaAnh?.Trim(),
+                            LaAnhChinh = laAnhChinh,
+                            ThuTuHienThi = request.ThuTuHienThi,
+                            NgayTao = DateTime.UtcNow
+                        };
 
-                _context.AnhSanPhams.Add(anhMoi);
+                        _context.AnhSanPhams.Add(anhMoi);
+                        await _context.SaveChangesAsync(cancellationToken);
 
-                await _context.SaveChangesAsync(cancellationToken);
-
-                await transaction.CommitAsync(cancellationToken);
-
-                return ChuyenDoiDto(anhMoi);
+                        return ChuyenDoiDto(anhMoi);
+                    },
+                    cancellationToken);
             }
             catch
             {
-                // Nếu lưu database thất bại, cố gắng xóa file vừa upload
-                // để tránh file rác trên Storage.
+                // Don file vua upload neu luu DB loi de tranh rac Storage.
                 try
                 {
-                    await _storage.XoaAsync(
-                        duongDan,
-                        CancellationToken.None
-                    );
+                    await _storage.XoaAsync(duongDan, CancellationToken.None);
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(
                         ex,
                         "Không thể dọn file Storage sau khi lưu ảnh thất bại: {Path}",
-                        duongDan
-                    );
+                        duongDan);
                 }
 
                 throw;
@@ -224,67 +174,48 @@ namespace FashionStore.API.Services
             Guid anhId,
             CancellationToken cancellationToken)
         {
-            var anh = await _context.AnhSanPhams
-                .FirstOrDefaultAsync(
-                    x => x.Id == anhId,
-                    cancellationToken
-                );
-
-            if (anh == null)
-            {
-                throw new AnhSanPhamServiceException(
-                    "Không tìm thấy ảnh sản phẩm.",
-                    404
-                );
-            }
-
+            var anh = await LayAnhHoacNemLoiAsync(anhId, cancellationToken);
             string duongDan = anh.DuongDanLuuTru;
 
-            await using var transaction =
-                await _context.Database.BeginTransactionAsync(
-                    cancellationToken
-                );
-
-            // Nếu xóa ảnh chính, chọn một ảnh 2D khác làm ảnh chính.
-            if (anh.LaAnhChinh)
-            {
-                var anhThayThe = await _context.AnhSanPhams
-                    .Where(x =>
-                        x.SanPhamId == anh.SanPhamId &&
-                        x.Id != anhId &&
-                        !x.DuongDanLuuTru.ToLower().EndsWith(".glb"))
-                    .OrderBy(x => x.ThuTuHienThi)
-                    .ThenBy(x => x.NgayTao)
-                    .FirstOrDefaultAsync(cancellationToken);
-
-                if (anhThayThe != null)
+            await DbLockHelper.ThucThiTrongTransactionAsync(
+                _context,
+                async () =>
                 {
-                    anhThayThe.LaAnhChinh = true;
-                }
-            }
+                    if (anh.LaAnhChinh)
+                    {
+                        // Giu bieu thuc ToLower().EndsWith(".glb") de EF Core dich sang SQL.
+                        var anhThayThe = await _context.AnhSanPhams
+                            .Where(x =>
+                                x.SanPhamId == anh.SanPhamId &&
+                                x.Id != anhId &&
+                                !x.DuongDanLuuTru.ToLower().EndsWith(".glb"))
+                            .OrderBy(x => x.ThuTuHienThi)
+                            .ThenBy(x => x.NgayTao)
+                            .FirstOrDefaultAsync(cancellationToken);
 
-            _context.AnhSanPhams.Remove(anh);
+                        if (anhThayThe != null)
+                        {
+                            anhThayThe.LaAnhChinh = true;
+                        }
+                    }
 
-            await _context.SaveChangesAsync(cancellationToken);
+                    _context.AnhSanPhams.Remove(anh);
+                    await _context.SaveChangesAsync(cancellationToken);
+                    return true;
+                },
+                cancellationToken);
 
-            await transaction.CommitAsync(cancellationToken);
-
-            // Xóa file ở Storage sau khi database đã lưu thành công.
-            // Nếu Storage lỗi, ghi log để có thể xử lý file rác sau.
+            // Xoa Storage sau khi commit DB; neu loi chi log de tranh mat dong bo.
             try
             {
-                await _storage.XoaAsync(
-                    duongDan,
-                    cancellationToken
-                );
+                await _storage.XoaAsync(duongDan, cancellationToken);
             }
             catch (Exception ex)
             {
                 _logger.LogError(
                     ex,
                     "Không thể xóa file ảnh trên Supabase Storage: {Path}",
-                    duongDan
-                );
+                    duongDan);
             }
         }
 
@@ -292,26 +223,13 @@ namespace FashionStore.API.Services
             Guid anhId,
             CancellationToken cancellationToken)
         {
-            var anh = await _context.AnhSanPhams
-                .FirstOrDefaultAsync(
-                    x => x.Id == anhId,
-                    cancellationToken
-                );
+            var anh = await LayAnhHoacNemLoiAsync(anhId, cancellationToken);
 
-            if (anh == null)
-            {
-                throw new AnhSanPhamServiceException(
-                    "Không tìm thấy ảnh sản phẩm.",
-                    404
-                );
-            }
-
-            if (LaMoHinh3D(anh.DuongDanLuuTru))
+            if (MediaHelper.LaMoHinh3D(anh.DuongDanLuuTru))
             {
                 throw new AnhSanPhamServiceException(
                     "Không thể đặt mô hình 3D làm ảnh đại diện chính.",
-                    400
-                );
+                    400);
             }
 
             var danhSach = await _context.AnhSanPhams
@@ -326,74 +244,76 @@ namespace FashionStore.API.Services
             await _context.SaveChangesAsync(cancellationToken);
         }
 
-        private AnhSanPhamAdminResponseDto ChuyenDoiDto(
-            AnhSanPham anh)
+        private async Task DamBaoSanPhamTonTaiAsync(
+            Guid sanPhamId,
+            CancellationToken cancellationToken)
+        {
+            bool tonTai = await _context.SanPhams
+                .AnyAsync(x => x.Id == sanPhamId, cancellationToken);
+
+            if (!tonTai)
+            {
+                throw new AnhSanPhamServiceException("Không tìm thấy sản phẩm.", 404);
+            }
+        }
+
+        private async Task<AnhSanPham> LayAnhHoacNemLoiAsync(
+            Guid anhId,
+            CancellationToken cancellationToken)
+        {
+            var anh = await _context.AnhSanPhams
+                .FirstOrDefaultAsync(x => x.Id == anhId, cancellationToken);
+
+            if (anh == null)
+            {
+                throw new AnhSanPhamServiceException("Không tìm thấy ảnh sản phẩm.", 404);
+            }
+
+            return anh;
+        }
+
+        private AnhSanPhamAdminResponseDto ChuyenDoiDto(AnhSanPham anh)
         {
             return new AnhSanPhamAdminResponseDto
             {
                 Id = anh.Id,
                 SanPhamId = anh.SanPhamId,
-                DuongDanAnh = _storage.TaoUrlCongKhai(
-                    anh.DuongDanLuuTru
-                ),
+                DuongDanAnh = _storage.TaoUrlCongKhai(anh.DuongDanLuuTru),
                 MoTaAnh = anh.MoTaAnh,
                 LaAnhChinh = anh.LaAnhChinh,
                 ThuTuHienThi = anh.ThuTuHienThi,
-                LoaiMedia = LaMoHinh3D(anh.DuongDanLuuTru)
-                    ? "mo_hinh_3d"
-                    : "hinh_anh",
+                LoaiMedia = MediaHelper.LayLoaiMedia(anh.DuongDanLuuTru),
                 NgayTao = anh.NgayTao,
             };
         }
 
         private static string? PhatHienLoaiMedia(byte[] data)
         {
-            // JPEG
-            if (data.Length >= 3 &&
-                data[0] == 0xFF &&
-                data[1] == 0xD8 &&
-                data[2] == 0xFF)
+            ReadOnlySpan<byte> span = data;
+
+            if (span.StartsWith(JpegMagic))
             {
                 return "image/jpeg";
             }
 
-            // PNG
-            if (data.Length >= 8 &&
-                data[0] == 0x89 &&
-                data[1] == 0x50 &&
-                data[2] == 0x4E &&
-                data[3] == 0x47 &&
-                data[4] == 0x0D &&
-                data[5] == 0x0A &&
-                data[6] == 0x1A &&
-                data[7] == 0x0A)
+            if (span.StartsWith(PngMagic))
             {
                 return "image/png";
             }
 
-            // WEBP: RIFF....WEBP
-            if (data.Length >= 12 &&
-                data[0] == 0x52 &&
-                data[1] == 0x49 &&
-                data[2] == 0x46 &&
-                data[3] == 0x46 &&
-                data[8] == 0x57 &&
-                data[9] == 0x45 &&
-                data[10] == 0x42 &&
-                data[11] == 0x50)
+            if (span.Length >= 12 &&
+                span[..4].SequenceEqual(RiffMagic) &&
+                span.Slice(8, 4).SequenceEqual(WebpMagic))
             {
                 return "image/webp";
             }
 
-            // GLB (glTF 2.0 Binary): 'glTF' magic + version 2 + total byte length + JSON chunk
-            if (data.Length >= 20 &&
-                data[0] == 0x67 &&
-                data[1] == 0x6C &&
-                data[2] == 0x54 &&
-                data[3] == 0x46 &&
-                BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(4, 4)) == 2 &&
-                BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(8, 4)) == (uint)data.Length &&
-                BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(16, 4)) == 0x4E4F534A)
+            // GLB (glTF 2.0): magic 'glTF' + version 2 + tong do dai khop + chunk JSON dau tien.
+            if (span.Length >= 20 &&
+                span[..4].SequenceEqual(GlbMagic) &&
+                BinaryPrimitives.ReadUInt32LittleEndian(span.Slice(4, 4)) == 2 &&
+                BinaryPrimitives.ReadUInt32LittleEndian(span.Slice(8, 4)) == (uint)data.Length &&
+                BinaryPrimitives.ReadUInt32LittleEndian(span.Slice(16, 4)) == 0x4E4F534A)
             {
                 return "model/gltf-binary";
             }

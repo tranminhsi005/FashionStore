@@ -37,8 +37,7 @@ namespace FashionStore.API.Services
         {
             await DamBaoBangTonTaiAsync(cancellationToken);
 
-            string emailChuan = email.Trim().ToLowerInvariant();
-            string mucDichChuan = mucDich.Trim().ToLowerInvariant();
+            var (emailChuan, mucDichChuan) = ChuanHoaKhoa(email, mucDich);
             DateTimeOffset hienTai = DateTimeOffset.UtcNow;
 
             int cooldownGiay = _emailOptions.OtpResendCooldownSeconds > 0
@@ -48,13 +47,15 @@ namespace FashionStore.API.Services
                 ? _emailOptions.OtpExpireMinutes
                 : 5;
 
-            var otpGanNhat = await _context.MaOtpXacThucs
+            var cacOtpChuaDung = await _context.MaOtpXacThucs
                 .Where(x =>
                     x.Email == emailChuan &&
                     x.MucDich == mucDichChuan &&
                     x.DaSuDungLuc == null)
                 .OrderByDescending(x => x.NgayTao)
-                .FirstOrDefaultAsync(cancellationToken);
+                .ToListAsync(cancellationToken);
+
+            var otpGanNhat = cacOtpChuaDung.FirstOrDefault();
 
             if (otpGanNhat != null)
             {
@@ -64,20 +65,12 @@ namespace FashionStore.API.Services
                     int giayConLai = (int)Math.Ceiling(cooldownGiay - giayDaQua);
                     throw new AuthServiceException(
                         429,
-                        $"Vui lòng đợi {giayConLai} giây trước khi gửi lại mã OTP."
-                    );
+                        $"Vui lòng đợi {giayConLai} giây trước khi gửi lại mã OTP.");
                 }
             }
 
-            // Vô hiệu hóa các OTP cũ chưa dùng cùng (email, mục đích)
-            var cacOtpCu = await _context.MaOtpXacThucs
-                .Where(x =>
-                    x.Email == emailChuan &&
-                    x.MucDich == mucDichChuan &&
-                    x.DaSuDungLuc == null)
-                .ToListAsync(cancellationToken);
-
-            foreach (var cu in cacOtpCu)
+            // Vo hieu hoa cac OTP cu chua dung cung (email, muc dich).
+            foreach (var cu in cacOtpChuaDung)
             {
                 cu.DaSuDungLuc = hienTai;
             }
@@ -126,8 +119,7 @@ namespace FashionStore.API.Services
         {
             await DamBaoBangTonTaiAsync(cancellationToken);
 
-            string emailChuan = email.Trim().ToLowerInvariant();
-            string mucDichChuan = mucDich.Trim().ToLowerInvariant();
+            var (emailChuan, mucDichChuan) = ChuanHoaKhoa(email, mucDich);
             string maNhap = (maOtp ?? string.Empty).Trim();
             DateTimeOffset hienTai = DateTimeOffset.UtcNow;
 
@@ -149,8 +141,7 @@ namespace FashionStore.API.Services
 
                 throw new AuthServiceException(
                     400,
-                    "Mã OTP không tồn tại hoặc đã hết hạn. Vui lòng yêu cầu mã mới."
-                );
+                    "Mã OTP không tồn tại hoặc đã hết hạn. Vui lòng yêu cầu mã mới.");
             }
 
             if (banGhi.SoLanThu >= SoLanThuToiDa)
@@ -160,12 +151,10 @@ namespace FashionStore.API.Services
 
                 throw new AuthServiceException(
                     400,
-                    "Bạn đã nhập sai mã OTP quá 5 lần. Vui lòng yêu cầu mã mới."
-                );
+                    "Bạn đã nhập sai mã OTP quá 5 lần. Vui lòng yêu cầu mã mới.");
             }
 
-            string hashNhap = BamOtp(emailChuan, mucDichChuan, maNhap);
-            byte[] bytesNhap = Encoding.UTF8.GetBytes(hashNhap);
+            byte[] bytesNhap = Encoding.UTF8.GetBytes(BamOtp(emailChuan, mucDichChuan, maNhap));
             byte[] bytesLuu = Encoding.UTF8.GetBytes(banGhi.MaOtpHash);
 
             bool khop = bytesNhap.Length == bytesLuu.Length &&
@@ -186,12 +175,16 @@ namespace FashionStore.API.Services
                     400,
                     conLai > 0
                         ? $"Mã OTP không chính xác. Bạn còn {conLai} lần thử."
-                        : "Bạn đã nhập sai mã OTP quá 5 lần. Vui lòng yêu cầu mã mới."
-                );
+                        : "Bạn đã nhập sai mã OTP quá 5 lần. Vui lòng yêu cầu mã mới.");
             }
 
             banGhi.DaSuDungLuc = hienTai;
             await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        private static (string Email, string MucDich) ChuanHoaKhoa(string email, string mucDich)
+        {
+            return (email.Trim().ToLowerInvariant(), mucDich.Trim().ToLowerInvariant());
         }
 
         private string BamOtp(string email, string mucDich, string maOtp)

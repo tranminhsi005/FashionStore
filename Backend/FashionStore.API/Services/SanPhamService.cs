@@ -1,4 +1,3 @@
-
 using FashionStore.API.Data;
 using FashionStore.API.DTOs.Common;
 using FashionStore.API.DTOs.Products;
@@ -6,18 +5,25 @@ using FashionStore.API.Helpers;
 using FashionStore.API.Interfaces;
 using FashionStore.API.Models.Entities;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace FashionStore.API.Services
 {
     public class SanPhamService : ISanPhamService
     {
+        private static readonly string[] TrangThaiSanPhamHopLe =
+        {
+            "nhap", "dang_ban", "an", "ngung_kinh_doanh"
+        };
+
+        private static readonly string[] CacKieuSapXepHopLe =
+        {
+            "moi-nhat", "cu-nhat", "gia-tang", "gia-giam", "ten-a-z", "ten-z-a"
+        };
+
         private readonly AppDbContext _context;
         private readonly ISupabaseStorageService _storage;
 
-        public SanPhamService(
-            AppDbContext context,
-            ISupabaseStorageService storage)
+        public SanPhamService(AppDbContext context, ISupabaseStorageService storage)
         {
             _context = context;
             _storage = storage;
@@ -27,25 +33,18 @@ namespace FashionStore.API.Services
         // 1. LAY DANH SACH SAN PHAM ADMIN
         // =====================================================
 
-        public async Task<List<SanPhamAdminResponseDto>>
-            LayDanhSachAdminAsync(
-                string? tuKhoa,
-                CancellationToken cancellationToken)
+        public async Task<List<SanPhamAdminResponseDto>> LayDanhSachAdminAsync(
+            string? tuKhoa,
+            CancellationToken cancellationToken)
         {
-            var query = _context.SanPhams
-                .AsNoTracking()
-                .AsQueryable();
+            var query = _context.SanPhams.AsNoTracking().AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(tuKhoa))
             {
                 string tuKhoaTimKiem = tuKhoa.Trim().ToLower();
-
                 query = query.Where(x =>
                     x.Ten.ToLower().Contains(tuKhoaTimKiem) ||
-                    x.BienTheSanPhams.Any(b =>
-                        b.Sku.ToLower().Contains(tuKhoaTimKiem)
-                    )
-                );
+                    x.BienTheSanPhams.Any(b => b.Sku.ToLower().Contains(tuKhoaTimKiem)));
             }
 
             return await query
@@ -56,27 +55,17 @@ namespace FashionStore.API.Services
                     Id = x.Id,
                     Ten = x.Ten,
                     Slug = x.Slug,
-
                     DanhMucId = x.DanhMucId,
                     TenDanhMuc = x.DanhMuc.Ten,
-
                     ThuongHieuId = x.ThuongHieuId,
-                    TenThuongHieu = x.ThuongHieu != null
-                        ? x.ThuongHieu.Ten
-                        : null,
-
+                    TenThuongHieu = x.ThuongHieu != null ? x.ThuongHieu.Ten : null,
                     MoTa = x.MoTa,
                     ChatLieu = x.ChatLieu,
                     DoiTuong = x.DoiTuong,
                     TrangThai = x.TrangThai,
                     NoiBat = x.NoiBat,
-
                     TongSoBienThe = x.BienTheSanPhams.Count(),
-
-                    SoBienTheDangBan = x.BienTheSanPhams.Count(
-                        b => b.DangBan
-                    ),
-
+                    SoBienTheDangBan = x.BienTheSanPhams.Count(b => b.DangBan),
                     NgayTao = x.NgayTao,
                     NgayCapNhat = x.NgayCapNhat
                 })
@@ -87,10 +76,9 @@ namespace FashionStore.API.Services
         // 2. LAY CHI TIET SAN PHAM ADMIN
         // =====================================================
 
-        public async Task<SanPhamAdminChiTietResponseDto?>
-            LayChiTietAdminAsync(
-                Guid id,
-                CancellationToken cancellationToken)
+        public async Task<SanPhamAdminChiTietResponseDto?> LayChiTietAdminAsync(
+            Guid id,
+            CancellationToken cancellationToken)
         {
             var sanPham = await _context.SanPhams
                 .AsNoTracking()
@@ -101,10 +89,7 @@ namespace FashionStore.API.Services
                     .ThenInclude(x => x.KichCo)
                 .Include(x => x.BienTheSanPhams)
                     .ThenInclude(x => x.MauSac)
-                .FirstOrDefaultAsync(
-                    x => x.Id == id,
-                    cancellationToken
-                );
+                .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
             if (sanPham == null)
             {
@@ -112,10 +97,9 @@ namespace FashionStore.API.Services
             }
 
             var ketQua = TaoResponseSanPham(sanPham);
-
             ketQua.BienThes = sanPham.BienTheSanPhams
                 .OrderBy(x => x.NgayTao)
-                .Select(x => TaoResponseBienThe(x))
+                .Select(TaoResponseBienThe)
                 .ToList();
 
             return ketQua;
@@ -130,39 +114,20 @@ namespace FashionStore.API.Services
             CancellationToken cancellationToken)
         {
             string ten = dto.Ten.Trim();
-
             if (string.IsNullOrWhiteSpace(ten))
             {
-                throw new CatalogServiceException(
-                    400,
-                    "Tên sản phẩm không được để trống."
-                );
+                throw new CatalogServiceException(400, "Tên sản phẩm không được để trống.");
             }
 
             if (dto.BienThes == null || dto.BienThes.Count == 0)
             {
-                throw new CatalogServiceException(
-                    400,
-                    "Sản phẩm phải có ít nhất một biến thể."
-                );
+                throw new CatalogServiceException(400, "Sản phẩm phải có ít nhất một biến thể.");
             }
 
-            await KiemTraDanhMucVaThuongHieuAsync(
-                dto.DanhMucId,
-                dto.ThuongHieuId,
-                cancellationToken
-            );
+            await KiemTraDanhMucVaThuongHieuAsync(dto.DanhMucId, dto.ThuongHieuId, cancellationToken);
+            await KiemTraDanhSachBienTheAsync(dto.BienThes, cancellationToken);
 
-            await KiemTraDanhSachBienTheAsync(
-                dto.BienThes,
-                cancellationToken
-            );
-
-            string slug = await TaoSlugKhongTrungAsync(
-                ten,
-                cancellationToken
-            );
-
+            string slug = await TaoSlugKhongTrungAsync(ten, cancellationToken);
             DateTimeOffset hienTai = DateTimeOffset.UtcNow;
 
             var sanPham = new SanPham
@@ -181,126 +146,57 @@ namespace FashionStore.API.Services
                 NgayCapNhat = hienTai
             };
 
-            await using var transaction =
-                await _context.Database.BeginTransactionAsync(
-                    cancellationToken
-                );
-
-            try
-            {
-                _context.SanPhams.Add(sanPham);
-
-                foreach (var dtoBienThe in dto.BienThes)
+            await DbLockHelper.ThucThiTrongTransactionAsync(
+                _context,
+                async () =>
                 {
-                    var bienThe = new BienTheSanPham
+                    _context.SanPhams.Add(sanPham);
+
+                    foreach (var dtoBienThe in dto.BienThes)
                     {
-                        Id = Guid.NewGuid(),
-                        SanPhamId = sanPham.Id,
-                        KichCoId = dtoBienThe.KichCoId,
-                        MauSacId = dtoBienThe.MauSacId,
-                        Sku = dtoBienThe.Sku.Trim(),
-                        GiaBan = dtoBienThe.GiaBan,
-                        GiaNiemYet = dtoBienThe.GiaNiemYet,
-                        SoLuongTon = dtoBienThe.SoLuongTon,
-                        DangBan = true,
-                        NgayTao = hienTai,
-                        NgayCapNhat = hienTai
-                    };
-
-                    _context.BienTheSanPhams.Add(bienThe);
-
-                    if (bienThe.SoLuongTon > 0)
-                    {
-                        _context.LichSuTonKhos.Add(new LichSuTonKho
-                        {
-                            Id = Guid.NewGuid(),
-
-                            BienTheSanPhamId = bienThe.Id,
-
-                            DonHangId = null,
-
-                            NguoiThucHienId = null,
-
-                            SoLuongThayDoi = bienThe.SoLuongTon,
-
-                            LoaiGiaoDich = "nhap_hang",
-
-                            GhiChu = "Tồn kho ban đầu khi tạo biến thể.",
-
-                            NgayTao = hienTai
-                        });
+                        var bienThe = TaoEntityBienThe(sanPham.Id, dtoBienThe, hienTai);
+                        _context.BienTheSanPhams.Add(bienThe);
+                        ThemLichSuTonKhoBanDauNeuCo(bienThe, "Tồn kho ban đầu khi tạo biến thể.", hienTai);
                     }
-                }
 
-                await _context.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-            }
-            catch (DbUpdateException ex)
-                when (ex.InnerException is PostgresException pg &&
-                      pg.SqlState == PostgresErrorCodes.UniqueViolation)
-            {
-                await transaction.RollbackAsync(cancellationToken);
+                    await DbLockHelper.LuuHoacNemLoiTrungAsync(
+                        _context,
+                        () => new CatalogServiceException(409, "SKU, slug hoặc tổ hợp kích cỡ và màu sắc đã tồn tại."),
+                        cancellationToken);
+                    return true;
+                },
+                cancellationToken);
 
-                throw new CatalogServiceException(
-                    409,
-                    "SKU, slug hoặc tổ hợp kích cỡ và màu sắc đã tồn tại."
-                );
-            }
-            catch
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                throw;
-            }
-
-            return (await LayChiTietAdminAsync(
-                sanPham.Id,
-                cancellationToken
-            ))!;
+            return (await LayChiTietAdminAsync(sanPham.Id, cancellationToken))!;
         }
 
         // =====================================================
         // 4. CAP NHAT THONG TIN SAN PHAM
         // =====================================================
 
-        public async Task<SanPhamAdminChiTietResponseDto?>
-            CapNhatAsync(
-                Guid id,
-                CapNhatSanPhamRequestDto dto,
-                CancellationToken cancellationToken)
+        public async Task<SanPhamAdminChiTietResponseDto?> CapNhatAsync(
+            Guid id,
+            CapNhatSanPhamRequestDto dto,
+            CancellationToken cancellationToken)
         {
-            var sanPham = await _context.SanPhams
-                .FirstOrDefaultAsync(
-                    x => x.Id == id,
-                    cancellationToken
-                );
-
+            var sanPham = await _context.SanPhams.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (sanPham == null)
             {
                 return null;
             }
 
-            await KiemTraDanhMucVaThuongHieuAsync(
-                dto.DanhMucId,
-                dto.ThuongHieuId,
-                cancellationToken
-            );
+            await KiemTraDanhMucVaThuongHieuAsync(dto.DanhMucId, dto.ThuongHieuId, cancellationToken);
 
             string ten = dto.Ten.Trim();
-
             if (string.IsNullOrWhiteSpace(ten))
             {
-                throw new CatalogServiceException(
-                    400,
-                    "Tên sản phẩm không được để trống."
-                );
+                throw new CatalogServiceException(400, "Tên sản phẩm không được để trống.");
             }
 
             sanPham.DanhMucId = dto.DanhMucId;
             sanPham.ThuongHieuId = dto.ThuongHieuId;
             sanPham.Ten = ten;
-
             // Khong thay doi slug sau khi da tao.
-
             sanPham.MoTa = dto.MoTa?.Trim();
             sanPham.ChatLieu = dto.ChatLieu?.Trim();
             sanPham.DoiTuong = dto.DoiTuong;
@@ -308,268 +204,123 @@ namespace FashionStore.API.Services
             sanPham.NgayCapNhat = DateTimeOffset.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
-
-            return await LayChiTietAdminAsync(
-                id,
-                cancellationToken
-            );
+            return await LayChiTietAdminAsync(id, cancellationToken);
         }
 
         // =====================================================
         // 5. CAP NHAT TRANG THAI SAN PHAM
         // =====================================================
 
-        public async Task<SanPhamAdminChiTietResponseDto?>
-            CapNhatTrangThaiAsync(
-                Guid id,
-                CapNhatTrangThaiSanPhamRequestDto dto,
-                CancellationToken cancellationToken)
+        public async Task<SanPhamAdminChiTietResponseDto?> CapNhatTrangThaiAsync(
+            Guid id,
+            CapNhatTrangThaiSanPhamRequestDto dto,
+            CancellationToken cancellationToken)
         {
-            var sanPham = await _context.SanPhams
-                .FirstOrDefaultAsync(
-                    x => x.Id == id,
-                    cancellationToken
-                );
-
+            var sanPham = await _context.SanPhams.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (sanPham == null)
             {
                 return null;
             }
 
-            string[] trangThaiHopLe =
+            if (!TrangThaiSanPhamHopLe.Contains(dto.TrangThai))
             {
-                "nhap",
-                "dang_ban",
-                "an",
-                "ngung_kinh_doanh"
-            };
-
-            if (!trangThaiHopLe.Contains(dto.TrangThai))
-            {
-                throw new CatalogServiceException(
-                    400,
-                    "Trạng thái sản phẩm không hợp lệ."
-                );
+                throw new CatalogServiceException(400, "Trạng thái sản phẩm không hợp lệ.");
             }
 
             if (dto.TrangThai == "dang_ban")
             {
                 bool coBienThe = await _context.BienTheSanPhams
-                    .AnyAsync(
-                        x => x.SanPhamId == id && x.DangBan,
-                        cancellationToken
-                    );
-
+                    .AnyAsync(x => x.SanPhamId == id && x.DangBan, cancellationToken);
                 if (!coBienThe)
                 {
-                    throw new CatalogServiceException(
-                        409,
-                        "Sản phẩm cần có ít nhất một biến thể đang bán."
-                    );
+                    throw new CatalogServiceException(409, "Sản phẩm cần có ít nhất một biến thể đang bán.");
                 }
             }
 
             sanPham.TrangThai = dto.TrangThai;
             sanPham.NgayCapNhat = DateTimeOffset.UtcNow;
-
             await _context.SaveChangesAsync(cancellationToken);
 
-            return await LayChiTietAdminAsync(
-                id,
-                cancellationToken
-            );
+            return await LayChiTietAdminAsync(id, cancellationToken);
         }
 
         // =====================================================
         // 6. THEM BIEN THE VAO SAN PHAM
         // =====================================================
 
-        public async Task<BienTheSanPhamResponseDto>
-            ThemBienTheAsync(
-                Guid sanPhamId,
-                TaoBienTheSanPhamRequestDto dto,
-                CancellationToken cancellationToken)
+        public async Task<BienTheSanPhamResponseDto> ThemBienTheAsync(
+            Guid sanPhamId,
+            TaoBienTheSanPhamRequestDto dto,
+            CancellationToken cancellationToken)
         {
-            var sanPham = await _context.SanPhams
-                .FirstOrDefaultAsync(
-                    x => x.Id == sanPhamId,
-                    cancellationToken
-                );
-
-            if (sanPham == null)
-            {
-                throw new CatalogServiceException(
-                    404,
-                    "Không tìm thấy sản phẩm."
-                );
-            }
+            var sanPham = await _context.SanPhams.FirstOrDefaultAsync(x => x.Id == sanPhamId, cancellationToken)
+                ?? throw new CatalogServiceException(404, "Không tìm thấy sản phẩm.");
 
             if (sanPham.TrangThai == "ngung_kinh_doanh")
             {
                 throw new CatalogServiceException(
                     409,
-                    "Không thể thêm biến thể cho sản phẩm đã ngừng kinh doanh."
-                );
+                    "Không thể thêm biến thể cho sản phẩm đã ngừng kinh doanh.");
             }
 
-            await KiemTraDanhSachBienTheAsync(
-                new List<TaoBienTheSanPhamRequestDto> { dto },
-                cancellationToken
-            );
+            await KiemTraDanhSachBienTheAsync(new List<TaoBienTheSanPhamRequestDto> { dto }, cancellationToken);
 
-            bool trungToHop = await _context.BienTheSanPhams
-                .AnyAsync(
-                    x =>
-                        x.SanPhamId == sanPhamId &&
-                        x.KichCoId == dto.KichCoId &&
-                        x.MauSacId == dto.MauSacId,
-                    cancellationToken
-                );
-
+            bool trungToHop = await _context.BienTheSanPhams.AnyAsync(
+                x => x.SanPhamId == sanPhamId &&
+                     x.KichCoId == dto.KichCoId &&
+                     x.MauSacId == dto.MauSacId,
+                cancellationToken);
             if (trungToHop)
             {
                 throw new CatalogServiceException(
                     409,
-                    "Tổ hợp kích cỡ và màu sắc đã tồn tại trong sản phẩm."
-                );
+                    "Tổ hợp kích cỡ và màu sắc đã tồn tại trong sản phẩm.");
             }
 
             DateTimeOffset hienTai = DateTimeOffset.UtcNow;
-
-            var bienThe = new BienTheSanPham
-            {
-                Id = Guid.NewGuid(),
-                SanPhamId = sanPhamId,
-                KichCoId = dto.KichCoId,
-                MauSacId = dto.MauSacId,
-                Sku = dto.Sku.Trim(),
-                GiaBan = dto.GiaBan,
-                GiaNiemYet = dto.GiaNiemYet,
-                SoLuongTon = dto.SoLuongTon,
-                DangBan = true,
-                NgayTao = hienTai,
-                NgayCapNhat = hienTai
-            };
-
+            var bienThe = TaoEntityBienThe(sanPhamId, dto, hienTai);
             _context.BienTheSanPhams.Add(bienThe);
+            ThemLichSuTonKhoBanDauNeuCo(bienThe, "Tồn kho ban đầu khi thêm biến thể.", hienTai);
 
-            if (bienThe.SoLuongTon > 0)
-            {
-                _context.LichSuTonKhos.Add(new LichSuTonKho
-                {
-                    Id = Guid.NewGuid(),
+            await DbLockHelper.LuuHoacNemLoiTrungAsync(
+                _context,
+                () => new CatalogServiceException(409, "SKU hoặc tổ hợp biến thể đã tồn tại."),
+                cancellationToken);
 
-                    BienTheSanPhamId = bienThe.Id,
-
-                    DonHangId = null,
-
-                    NguoiThucHienId = null,
-
-                    SoLuongThayDoi = bienThe.SoLuongTon,
-
-                    LoaiGiaoDich = "nhap_hang",
-
-                    GhiChu = "Tồn kho ban đầu khi thêm biến thể.",
-
-                    NgayTao = hienTai
-                });
-            }
-
-            try
-            {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException ex)
-                when (ex.InnerException is PostgresException pg &&
-                      pg.SqlState == PostgresErrorCodes.UniqueViolation)
-            {
-                throw new CatalogServiceException(
-                    409,
-                    "SKU hoặc tổ hợp biến thể đã tồn tại."
-                );
-            }
-
-            var ketQua = await _context.BienTheSanPhams
-                .AsNoTracking()
-                .Include(x => x.KichCo)
-                .Include(x => x.MauSac)
-                .FirstAsync(
-                    x => x.Id == bienThe.Id,
-                    cancellationToken
-                );
-
-            return TaoResponseBienThe(ketQua);
+            return await LayChiTietBienTheAsync(bienThe.Id, cancellationToken);
         }
 
         // =====================================================
         // 7. CAP NHAT BIEN THE
         // =====================================================
 
-        public async Task<BienTheSanPhamResponseDto?>
-            CapNhatBienTheAsync(
-                Guid id,
-                CapNhatBienTheRequestDto dto,
-                CancellationToken cancellationToken)
+        public async Task<BienTheSanPhamResponseDto?> CapNhatBienTheAsync(
+            Guid id,
+            CapNhatBienTheRequestDto dto,
+            CancellationToken cancellationToken)
         {
-            var bienThe = await _context.BienTheSanPhams
-                .FirstOrDefaultAsync(
-                    x => x.Id == id,
-                    cancellationToken
-                );
-
+            var bienThe = await _context.BienTheSanPhams.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (bienThe == null)
             {
                 return null;
             }
 
             string sku = dto.Sku.Trim();
-
             bool skuDaTonTai = await _context.BienTheSanPhams
-                .AnyAsync(
-                    x => x.Id != id &&
-                         x.Sku.ToLower() == sku.ToLower(),
-                    cancellationToken
-                );
-
+                .AnyAsync(x => x.Id != id && x.Sku.ToLower() == sku.ToLower(), cancellationToken);
             if (skuDaTonTai)
             {
-                throw new CatalogServiceException(
-                    409,
-                    "SKU đã được sử dụng."
-                );
+                throw new CatalogServiceException(409, "SKU đã được sử dụng.");
             }
 
-            KiemTraGiaBienThe(
-                dto.GiaBan,
-                dto.GiaNiemYet,
-                0
-            );
+            KiemTraGiaBienThe(dto.GiaBan, dto.GiaNiemYet, 0);
 
             if (!dto.DangBan && bienThe.DangBan)
             {
-                var sanPham = await _context.SanPhams
-                    .FirstAsync(
-                        x => x.Id == bienThe.SanPhamId,
-                        cancellationToken
-                    );
-
-                if (sanPham.TrangThai == "dang_ban")
-                {
-                    int soBienTheDangBan = await _context.BienTheSanPhams
-                        .CountAsync(
-                            x => x.SanPhamId == bienThe.SanPhamId &&
-                                 x.DangBan,
-                            cancellationToken
-                        );
-
-                    if (soBienTheDangBan <= 1)
-                    {
-                        throw new CatalogServiceException(
-                            409,
-                            "Không thể ngừng biến thể cuối cùng khi sản phẩm đang kinh doanh."
-                        );
-                    }
-                }
+                await KiemTraKhongPhaiBienTheCuoiDangBanAsync(
+                    bienThe.SanPhamId,
+                    "Không thể ngừng biến thể cuối cùng khi sản phẩm đang kinh doanh.",
+                    cancellationToken);
             }
 
             bienThe.Sku = sku;
@@ -577,30 +328,12 @@ namespace FashionStore.API.Services
             bienThe.GiaNiemYet = dto.GiaNiemYet;
             bienThe.DangBan = dto.DangBan;
 
-            try
-            {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException ex)
-                when (ex.InnerException is PostgresException pg &&
-                      pg.SqlState == PostgresErrorCodes.UniqueViolation)
-            {
-                throw new CatalogServiceException(
-                    409,
-                    "SKU đã được sử dụng."
-                );
-            }
+            await DbLockHelper.LuuHoacNemLoiTrungAsync(
+                _context,
+                () => new CatalogServiceException(409, "SKU đã được sử dụng."),
+                cancellationToken);
 
-            var ketQua = await _context.BienTheSanPhams
-                .AsNoTracking()
-                .Include(x => x.KichCo)
-                .Include(x => x.MauSac)
-                .FirstAsync(
-                    x => x.Id == id,
-                    cancellationToken
-                );
-
-            return TaoResponseBienThe(ketQua);
+            return await LayChiTietBienTheAsync(id, cancellationToken);
         }
 
         // =====================================================
@@ -611,12 +344,7 @@ namespace FashionStore.API.Services
             Guid id,
             CancellationToken cancellationToken)
         {
-            var bienThe = await _context.BienTheSanPhams
-                .FirstOrDefaultAsync(
-                    x => x.Id == id,
-                    cancellationToken
-                );
-
+            var bienThe = await _context.BienTheSanPhams.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (bienThe == null)
             {
                 return false;
@@ -627,431 +355,71 @@ namespace FashionStore.API.Services
                 return true;
             }
 
-            var sanPham = await _context.SanPhams
-                .FirstAsync(
-                    x => x.Id == bienThe.SanPhamId,
-                    cancellationToken
-                );
-
-            if (sanPham.TrangThai == "dang_ban")
-            {
-                int soBienTheDangBan = await _context.BienTheSanPhams
-                    .CountAsync(
-                        x => x.SanPhamId == bienThe.SanPhamId &&
-                             x.DangBan,
-                        cancellationToken
-                    );
-
-                if (soBienTheDangBan <= 1)
-                {
-                    throw new CatalogServiceException(
-                        409,
-                        "Không thể ngừng biến thể cuối cùng khi sản phẩm đang kinh doanh. Hãy ẩn hoặc ngừng kinh doanh sản phẩm trước."
-                    );
-                }
-            }
+            await KiemTraKhongPhaiBienTheCuoiDangBanAsync(
+                bienThe.SanPhamId,
+                "Không thể ngừng biến thể cuối cùng khi sản phẩm đang kinh doanh. Hãy ẩn hoặc ngừng kinh doanh sản phẩm trước.",
+                cancellationToken);
 
             bienThe.DangBan = false;
             bienThe.NgayCapNhat = DateTimeOffset.UtcNow;
-
             await _context.SaveChangesAsync(cancellationToken);
-
             return true;
-        }
-
-        // =====================================================
-        // CAC HAM KIEM TRA DU LIEU
-        // =====================================================
-
-        private async Task KiemTraDanhMucVaThuongHieuAsync(
-            Guid danhMucId,
-            Guid? thuongHieuId,
-            CancellationToken cancellationToken)
-        {
-            bool danhMucHopLe = await _context.DanhMucs
-                .AnyAsync(
-                    x => x.Id == danhMucId &&
-                         x.DangHoatDong,
-                    cancellationToken
-                );
-
-            if (!danhMucHopLe)
-            {
-                throw new CatalogServiceException(
-                    400,
-                    "Danh mục không tồn tại hoặc đã ngừng hoạt động."
-                );
-            }
-
-            if (thuongHieuId.HasValue)
-            {
-                bool thuongHieuHopLe = await _context.ThuongHieus
-                    .AnyAsync(
-                        x => x.Id == thuongHieuId.Value &&
-                             x.DangHoatDong,
-                        cancellationToken
-                    );
-
-                if (!thuongHieuHopLe)
-                {
-                    throw new CatalogServiceException(
-                        400,
-                        "Thương hiệu không tồn tại hoặc đã ngừng hoạt động."
-                    );
-                }
-            }
-        }
-
-        private async Task KiemTraDanhSachBienTheAsync(
-            List<TaoBienTheSanPhamRequestDto> danhSach,
-            CancellationToken cancellationToken)
-        {
-            if (danhSach == null || danhSach.Count == 0)
-            {
-                throw new CatalogServiceException(
-                    400,
-                    "Phải có ít nhất một biến thể."
-                );
-            }
-
-            var danhSachSku = new HashSet<string>(
-                StringComparer.OrdinalIgnoreCase
-            );
-
-            var danhSachToHop = new HashSet<string>(
-                StringComparer.OrdinalIgnoreCase
-            );
-
-            foreach (var x in danhSach)
-            {
-                string sku = x.Sku?.Trim() ?? string.Empty;
-
-                if (string.IsNullOrWhiteSpace(sku))
-                {
-                    throw new CatalogServiceException(
-                        400,
-                        "SKU không được để trống."
-                    );
-                }
-
-                if (!danhSachSku.Add(sku))
-                {
-                    throw new CatalogServiceException(
-                        409,
-                        $"SKU {sku} bị trùng trong danh sách biến thể."
-                    );
-                }
-
-                KiemTraGiaBienThe(
-                    x.GiaBan,
-                    x.GiaNiemYet,
-                    x.SoLuongTon
-                );
-
-                string toHop =
-                    $"{x.KichCoId?.ToString() ?? "null"}_" +
-                    $"{x.MauSacId?.ToString() ?? "null"}";
-
-                if (!danhSachToHop.Add(toHop))
-                {
-                    throw new CatalogServiceException(
-                        409,
-                        "Tổ hợp kích cỡ và màu sắc bị trùng trong sản phẩm."
-                    );
-                }
-            }
-
-            var cacSku = danhSachSku
-                .Select(x => x.ToLower())
-                .ToList();
-
-            bool skuDaTonTai = await _context.BienTheSanPhams
-                .AnyAsync(
-                    x => cacSku.Contains(x.Sku.ToLower()),
-                    cancellationToken
-                );
-
-            if (skuDaTonTai)
-            {
-                throw new CatalogServiceException(
-                    409,
-                    "Một hoặc nhiều SKU đã tồn tại trong hệ thống."
-                );
-            }
-
-            var cacKichCoId = danhSach
-                .Where(x => x.KichCoId.HasValue)
-                .Select(x => x.KichCoId!.Value)
-                .Distinct()
-                .ToList();
-
-            if (cacKichCoId.Count > 0)
-            {
-                var kichCoHopLe = await _context.KichCos
-                    .Where(x =>
-                        cacKichCoId.Contains(x.Id) &&
-                        x.DangHoatDong
-                    )
-                    .Select(x => x.Id)
-                    .ToListAsync(cancellationToken);
-
-                if (kichCoHopLe.Count != cacKichCoId.Count)
-                {
-                    throw new CatalogServiceException(
-                        400,
-                        "Có kích cỡ không tồn tại hoặc đã ngừng hoạt động."
-                    );
-                }
-            }
-
-            var cacMauSacId = danhSach
-                .Where(x => x.MauSacId.HasValue)
-                .Select(x => x.MauSacId!.Value)
-                .Distinct()
-                .ToList();
-
-            if (cacMauSacId.Count > 0)
-            {
-                var mauSacHopLe = await _context.MauSacs
-                    .Where(x =>
-                        cacMauSacId.Contains(x.Id) &&
-                        x.DangHoatDong
-                    )
-                    .Select(x => x.Id)
-                    .ToListAsync(cancellationToken);
-
-                if (mauSacHopLe.Count != cacMauSacId.Count)
-                {
-                    throw new CatalogServiceException(
-                        400,
-                        "Có màu sắc không tồn tại hoặc đã ngừng hoạt động."
-                    );
-                }
-            }
-        }
-
-        private static void KiemTraGiaBienThe(
-            decimal giaBan,
-            decimal? giaNiemYet,
-            int soLuongTon)
-        {
-            if (giaBan < 0)
-            {
-                throw new CatalogServiceException(
-                    400,
-                    "Giá bán không được âm."
-                );
-            }
-
-            if (giaNiemYet.HasValue &&
-                giaNiemYet.Value < giaBan)
-            {
-                throw new CatalogServiceException(
-                    400,
-                    "Giá niêm yết phải lớn hơn hoặc bằng giá bán."
-                );
-            }
-
-            if (soLuongTon < 0)
-            {
-                throw new CatalogServiceException(
-                    400,
-                    "Số lượng tồn không được âm."
-                );
-            }
-        }
-
-        // =====================================================
-        // TAO SLUG KHONG TRUNG
-        // =====================================================
-
-        private async Task<string> TaoSlugKhongTrungAsync(
-            string ten,
-            CancellationToken cancellationToken)
-        {
-            string slugGoc = SlugHelper.TaoSlug(ten);
-
-            if (string.IsNullOrWhiteSpace(slugGoc))
-            {
-                throw new CatalogServiceException(
-                    400,
-                    "Không thể tạo slug từ tên sản phẩm."
-                );
-            }
-
-            string slug = slugGoc;
-            int soThuTu = 2;
-
-            while (await _context.SanPhams
-                .AnyAsync(x => x.Slug == slug, cancellationToken))
-            {
-                slug = $"{slugGoc}-{soThuTu}";
-                soThuTu++;
-            }
-
-            return slug;
-        }
-
-        // =====================================================
-        // CAC HAM TAO RESPONSE DTO
-        // =====================================================
-
-        private static SanPhamAdminChiTietResponseDto TaoResponseSanPham(
-            SanPham x)
-        {
-            return new SanPhamAdminChiTietResponseDto
-            {
-                Id = x.Id,
-                Ten = x.Ten,
-                Slug = x.Slug,
-
-                DanhMucId = x.DanhMucId,
-                TenDanhMuc = x.DanhMuc.Ten,
-
-                ThuongHieuId = x.ThuongHieuId,
-                TenThuongHieu = x.ThuongHieu?.Ten,
-
-                MoTa = x.MoTa,
-                ChatLieu = x.ChatLieu,
-                DoiTuong = x.DoiTuong,
-                TrangThai = x.TrangThai,
-                NoiBat = x.NoiBat,
-
-                TongSoBienThe = x.BienTheSanPhams.Count,
-
-                SoBienTheDangBan = x.BienTheSanPhams.Count(
-                    b => b.DangBan
-                ),
-
-                NgayTao = x.NgayTao,
-                NgayCapNhat = x.NgayCapNhat
-            };
-        }
-
-        private static BienTheSanPhamResponseDto TaoResponseBienThe(
-            BienTheSanPham x)
-        {
-            return new BienTheSanPhamResponseDto
-            {
-                Id = x.Id,
-
-                KichCoId = x.KichCoId,
-                TenKichCo = x.KichCo?.TenHienThi,
-
-                MauSacId = x.MauSacId,
-                TenMauSac = x.MauSac?.Ten,
-                MaHex = x.MauSac?.MaHex,
-
-                Sku = x.Sku,
-                GiaBan = x.GiaBan,
-                GiaNiemYet = x.GiaNiemYet,
-                SoLuongTon = x.SoLuongTon,
-                DangBan = x.DangBan,
-                NgayTao = x.NgayTao
-            };
         }
 
         // =====================================================
         // 9. DANH SACH SAN PHAM CONG KHAI
         // =====================================================
 
-        public async Task<PhanTrangResponseDto<SanPhamCongKhaiResponseDto>>
-            LayDanhSachCongKhaiAsync(
-                SanPhamQueryDto query,
-                CancellationToken cancellationToken)
+        public async Task<PhanTrangResponseDto<SanPhamCongKhaiResponseDto>> LayDanhSachCongKhaiAsync(
+            SanPhamQueryDto query,
+            CancellationToken cancellationToken)
         {
-            if (query.GiaTu.HasValue &&
-                query.GiaDen.HasValue &&
-                query.GiaTu.Value > query.GiaDen.Value)
+            if (query.GiaTu.HasValue && query.GiaDen.HasValue && query.GiaTu.Value > query.GiaDen.Value)
             {
-                throw new CatalogServiceException(
-                    400,
-                    "Giá từ không được lớn hơn giá đến."
-                );
+                throw new CatalogServiceException(400, "Giá từ không được lớn hơn giá đến.");
             }
 
             int trang = query.Trang;
             int kichThuocTrang = query.KichThuocTrang;
-
             if (trang < 1 || kichThuocTrang < 1 || kichThuocTrang > 50)
             {
-                throw new CatalogServiceException(
-                    400,
-                    "Thông tin phân trang không hợp lệ."
-                );
+                throw new CatalogServiceException(400, "Thông tin phân trang không hợp lệ.");
             }
 
-            // Tránh tràn số khi tính vị trí Skip.
-            long viTriBoQua = ((long)trang - 1) * kichThuocTrang;
-
-            if (viTriBoQua > int.MaxValue)
-            {
-                throw new CatalogServiceException(
-                    400,
-                    "Số trang vượt quá giới hạn."
-                );
-            }
+            int viTriBoQua = PaginationHelper.TinhViTriBoQua(
+                trang,
+                kichThuocTrang,
+                msg => new CatalogServiceException(400, msg));
 
             string sapXep = query.SapXep.Trim().ToLowerInvariant();
-
-            string[] cacKieuSapXep =
+            if (!CacKieuSapXepHopLe.Contains(sapXep))
             {
-                "moi-nhat",
-                "cu-nhat",
-                "gia-tang",
-                "gia-giam",
-                "ten-a-z",
-                "ten-z-a"
-            };
-
-            if (!cacKieuSapXep.Contains(sapXep))
-            {
-                throw new CatalogServiceException(
-                    400,
-                    "Kiểu sắp xếp không hợp lệ."
-                );
+                throw new CatalogServiceException(400, "Kiểu sắp xếp không hợp lệ.");
             }
 
             var danhSach = _context.SanPhams
                 .AsNoTracking()
-                .Where(x =>
-                    x.TrangThai == "dang_ban" &&
-                    x.BienTheSanPhams.Any(b => b.DangBan)
-                );
+                .Where(x => x.TrangThai == "dang_ban" && x.BienTheSanPhams.Any(b => b.DangBan));
 
-            // LOC TU KHOA
             if (!string.IsNullOrWhiteSpace(query.TuKhoa))
             {
                 string tuKhoa = query.TuKhoa.Trim().ToLower();
-
                 danhSach = danhSach.Where(x =>
                     x.Ten.ToLower().Contains(tuKhoa) ||
-                    (x.MoTa != null &&
-                     x.MoTa.ToLower().Contains(tuKhoa)) ||
-                    x.BienTheSanPhams.Any(b =>
-                        b.DangBan &&
-                        b.Sku.ToLower().Contains(tuKhoa)
-                    )
-                );
+                    (x.MoTa != null && x.MoTa.ToLower().Contains(tuKhoa)) ||
+                    x.BienTheSanPhams.Any(b => b.DangBan && b.Sku.ToLower().Contains(tuKhoa)));
             }
 
-            // LOC DANH MUC
             if (query.DanhMucId.HasValue)
             {
-                danhSach = danhSach.Where(x =>
-                    x.DanhMucId == query.DanhMucId.Value
-                );
+                danhSach = danhSach.Where(x => x.DanhMucId == query.DanhMucId.Value);
             }
 
-            // LOC THUONG HIEU
             if (query.ThuongHieuId.HasValue)
             {
-                danhSach = danhSach.Where(x =>
-                    x.ThuongHieuId == query.ThuongHieuId.Value
-                );
+                danhSach = danhSach.Where(x => x.ThuongHieuId == query.ThuongHieuId.Value);
             }
 
-            // LOC SIZE, MAU SAC VA GIA
             bool coBoLocBienThe =
                 query.KichCoId.HasValue ||
                 query.MauSacId.HasValue ||
@@ -1063,191 +431,89 @@ namespace FashionStore.API.Services
                 danhSach = danhSach.Where(x =>
                     x.BienTheSanPhams.Any(b =>
                         b.DangBan &&
-
-                        (!query.KichCoId.HasValue ||
-                         b.KichCoId == query.KichCoId.Value) &&
-
-                        (!query.MauSacId.HasValue ||
-                         b.MauSacId == query.MauSacId.Value) &&
-
-                        (!query.GiaTu.HasValue ||
-                         b.GiaBan >= query.GiaTu.Value) &&
-
-                        (!query.GiaDen.HasValue ||
-                         b.GiaBan <= query.GiaDen.Value)
-                    )
-                );
+                        (!query.KichCoId.HasValue || b.KichCoId == query.KichCoId.Value) &&
+                        (!query.MauSacId.HasValue || b.MauSacId == query.MauSacId.Value) &&
+                        (!query.GiaTu.HasValue || b.GiaBan >= query.GiaTu.Value) &&
+                        (!query.GiaDen.HasValue || b.GiaBan <= query.GiaDen.Value)));
             }
 
-            // LOC SAN PHAM NOI BAT
             if (query.NoiBat.HasValue)
             {
-                danhSach = danhSach.Where(x =>
-                    x.NoiBat == query.NoiBat.Value
-                );
+                danhSach = danhSach.Where(x => x.NoiBat == query.NoiBat.Value);
             }
 
-            // LOC SAN PHAM CO MO HINH 3D
+            // Giu EndsWith(".glb") truc tiep trong query de EF Core dich duoc sang SQL.
             if (query.CoMoHinh3D.HasValue)
             {
                 danhSach = query.CoMoHinh3D.Value
-                    ? danhSach.Where(x => x.AnhSanPhams.Any(
-                        a => a.DuongDanLuuTru.ToLower().EndsWith(".glb")))
-                    : danhSach.Where(x => !x.AnhSanPhams.Any(
-                        a => a.DuongDanLuuTru.ToLower().EndsWith(".glb")));
+                    ? danhSach.Where(x => x.AnhSanPhams.Any(a => a.DuongDanLuuTru.ToLower().EndsWith(".glb")))
+                    : danhSach.Where(x => !x.AnhSanPhams.Any(a => a.DuongDanLuuTru.ToLower().EndsWith(".glb")));
             }
 
-            int tongSoBanGhi = await danhSach.CountAsync(
-                cancellationToken
-            );
+            int tongSoBanGhi = await danhSach.CountAsync(cancellationToken);
 
-            // SAP XEP
-            IOrderedQueryable<SanPham> danhSachSapXep;
-
-            switch (sapXep)
+            IOrderedQueryable<SanPham> danhSachSapXep = sapXep switch
             {
-                case "cu-nhat":
-                    danhSachSapXep = danhSach
-                        .OrderBy(x => x.NgayTao);
-                    break;
+                "cu-nhat" => danhSach.OrderBy(x => x.NgayTao),
+                "gia-tang" => danhSach.OrderBy(x => x.BienTheSanPhams.Where(b => b.DangBan).Min(b => (decimal?)b.GiaBan)),
+                "gia-giam" => danhSach.OrderByDescending(x => x.BienTheSanPhams.Where(b => b.DangBan).Min(b => (decimal?)b.GiaBan)),
+                "ten-a-z" => danhSach.OrderBy(x => x.Ten),
+                "ten-z-a" => danhSach.OrderByDescending(x => x.Ten),
+                _ => danhSach.OrderByDescending(x => x.NgayTao)
+            };
 
-                case "gia-tang":
-                    danhSachSapXep = danhSach
-                        .OrderBy(x =>
-                            x.BienTheSanPhams
-                                .Where(b => b.DangBan)
-                                .Min(b => (decimal?)b.GiaBan)
-                        );
-                    break;
-
-                case "gia-giam":
-                    danhSachSapXep = danhSach
-                        .OrderByDescending(x =>
-                            x.BienTheSanPhams
-                                .Where(b => b.DangBan)
-                                .Min(b => (decimal?)b.GiaBan)
-                        );
-                    break;
-
-                case "ten-a-z":
-                    danhSachSapXep = danhSach
-                        .OrderBy(x => x.Ten);
-                    break;
-
-                case "ten-z-a":
-                    danhSachSapXep = danhSach
-                        .OrderByDescending(x => x.Ten);
-                    break;
-
-                default:
-                    danhSachSapXep = danhSach
-                        .OrderByDescending(x => x.NgayTao);
-                    break;
-            }
-
-            danhSachSapXep = danhSachSapXep
-                .ThenBy(x => x.Id);
-
-            // CHUYEN DU LIEU SANG DTO
             var danhSachSanPham = await danhSachSapXep
-                .Skip((int)viTriBoQua)
+                .ThenBy(x => x.Id)
+                .Skip(viTriBoQua)
                 .Take(kichThuocTrang)
                 .Select(x => new SanPhamCongKhaiResponseDto
                 {
                     Id = x.Id,
                     Ten = x.Ten,
                     Slug = x.Slug,
-
                     DanhMucId = x.DanhMucId,
                     TenDanhMuc = x.DanhMuc.Ten,
-
                     ThuongHieuId = x.ThuongHieuId,
-                    TenThuongHieu = x.ThuongHieu != null
-                        ? x.ThuongHieu.Ten
-                        : null,
-
+                    TenThuongHieu = x.ThuongHieu != null ? x.ThuongHieu.Ten : null,
                     ChatLieu = x.ChatLieu,
                     DoiTuong = x.DoiTuong,
                     NoiBat = x.NoiBat,
-
-                    GiaThapNhat = x.BienTheSanPhams
-                        .Where(b => b.DangBan)
-                        .Min(b => (decimal?)b.GiaBan) ?? 0,
-
-                    GiaCaoNhat = x.BienTheSanPhams
-                        .Where(b => b.DangBan)
-                        .Max(b => (decimal?)b.GiaBan) ?? 0,
-
-                    ConHang = x.BienTheSanPhams.Any(
-                        b => b.DangBan && b.SoLuongTon > 0
-                    ),
-
+                    GiaThapNhat = x.BienTheSanPhams.Where(b => b.DangBan).Min(b => (decimal?)b.GiaBan) ?? 0,
+                    GiaCaoNhat = x.BienTheSanPhams.Where(b => b.DangBan).Max(b => (decimal?)b.GiaBan) ?? 0,
+                    ConHang = x.BienTheSanPhams.Any(b => b.DangBan && b.SoLuongTon > 0),
                     DuongDanAnhChinh = x.AnhSanPhams
                         .Where(a => !a.DuongDanLuuTru.ToLower().EndsWith(".glb"))
                         .OrderByDescending(a => a.LaAnhChinh)
                         .ThenBy(a => a.ThuTuHienThi)
                         .Select(a => a.DuongDanLuuTru)
                         .FirstOrDefault(),
-
-                    CoMoHinh3D = x.AnhSanPhams.Any(
-                        a => a.DuongDanLuuTru.ToLower().EndsWith(".glb")
-                    ),
-
+                    CoMoHinh3D = x.AnhSanPhams.Any(a => a.DuongDanLuuTru.ToLower().EndsWith(".glb")),
                     DuongDanMoHinh3D = x.AnhSanPhams
                         .Where(a => a.DuongDanLuuTru.ToLower().EndsWith(".glb"))
                         .OrderBy(a => a.ThuTuHienThi)
                         .ThenBy(a => a.NgayTao)
                         .Select(a => a.DuongDanLuuTru)
                         .FirstOrDefault(),
-
                     NgayTao = x.NgayTao
                 })
                 .ToListAsync(cancellationToken);
 
-            // CHUYEN DUONG DAN STORAGE THANH URL CONG KHAI
             foreach (var sanPham in danhSachSanPham)
             {
-                if (!string.IsNullOrWhiteSpace(
-                    sanPham.DuongDanAnhChinh))
-                {
-                    sanPham.DuongDanAnhChinh =
-                        _storage.TaoUrlCongKhai(
-                            sanPham.DuongDanAnhChinh
-                        );
-                }
-
-                if (!string.IsNullOrWhiteSpace(
-                    sanPham.DuongDanMoHinh3D))
-                {
-                    sanPham.DuongDanMoHinh3D =
-                        _storage.TaoUrlCongKhai(
-                            sanPham.DuongDanMoHinh3D
-                        );
-                }
+                sanPham.DuongDanAnhChinh = TaoUrlCongKhaiNeuCo(sanPham.DuongDanAnhChinh);
+                sanPham.DuongDanMoHinh3D = TaoUrlCongKhaiNeuCo(sanPham.DuongDanMoHinh3D);
             }
 
-            int tongSoTrang = (int)Math.Ceiling(
-                tongSoBanGhi / (double)kichThuocTrang
-            );
-
-            return new PhanTrangResponseDto<SanPhamCongKhaiResponseDto>
-            {
-                Items = danhSachSanPham,
-                Trang = trang,
-                KichThuocTrang = kichThuocTrang,
-                TongSoBanGhi = tongSoBanGhi,
-                TongSoTrang = tongSoTrang
-            };
+            return PaginationHelper.TaoKetQua(danhSachSanPham, trang, kichThuocTrang, tongSoBanGhi);
         }
 
         // =====================================================
         // 10. CHI TIET SAN PHAM CONG KHAI
         // =====================================================
 
-        public async Task<SanPhamChiTietCongKhaiResponseDto?>
-            LayChiTietCongKhaiAsync(
-                string slug,
-                CancellationToken cancellationToken)
+        public async Task<SanPhamChiTietCongKhaiResponseDto?> LayChiTietCongKhaiAsync(
+            string slug,
+            CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(slug))
             {
@@ -1259,11 +525,7 @@ namespace FashionStore.API.Services
             var sanPham = await _context.SanPhams
                 .AsNoTracking()
                 .AsSplitQuery()
-                .Where(x =>
-                    x.Slug == slug &&
-                    x.TrangThai == "dang_ban" &&
-                    x.BienTheSanPhams.Any(b => b.DangBan)
-                )
+                .Where(x => x.Slug == slug && x.TrangThai == "dang_ban" && x.BienTheSanPhams.Any(b => b.DangBan))
                 .Include(x => x.DanhMuc)
                 .Include(x => x.ThuongHieu)
                 .Include(x => x.BienTheSanPhams)
@@ -1278,145 +540,360 @@ namespace FashionStore.API.Services
                 return null;
             }
 
-            var cacBienThe = sanPham.BienTheSanPhams
-                .Where(x => x.DangBan)
-                .ToList();
+            var cacBienThe = sanPham.BienTheSanPhams.Where(x => x.DangBan).ToList();
 
-            decimal giaThapNhat = cacBienThe.Min(x => x.GiaBan);
-            decimal giaCaoNhat = cacBienThe.Max(x => x.GiaBan);
-
-            var ketQua = new SanPhamChiTietCongKhaiResponseDto
+            return new SanPhamChiTietCongKhaiResponseDto
             {
                 Id = sanPham.Id,
                 Ten = sanPham.Ten,
                 Slug = sanPham.Slug,
-
                 DanhMucId = sanPham.DanhMucId,
                 TenDanhMuc = sanPham.DanhMuc.Ten,
-
                 ThuongHieuId = sanPham.ThuongHieuId,
                 TenThuongHieu = sanPham.ThuongHieu?.Ten,
-
                 MoTa = sanPham.MoTa,
                 ChatLieu = sanPham.ChatLieu,
                 DoiTuong = sanPham.DoiTuong,
                 NoiBat = sanPham.NoiBat,
-
-                GiaThapNhat = giaThapNhat,
-                GiaCaoNhat = giaCaoNhat,
-
+                GiaThapNhat = cacBienThe.Min(x => x.GiaBan),
+                GiaCaoNhat = cacBienThe.Max(x => x.GiaBan),
                 ConHang = cacBienThe.Any(x => x.SoLuongTon > 0),
-
                 NgayTao = sanPham.NgayTao,
-
-                // DANH SACH BIEN THE
                 BienThes = cacBienThe
-                    .OrderBy(x => x.KichCo != null
-                        ? x.KichCo.ThuTuHienThi
-                        : int.MaxValue)
-                    .ThenBy(x => x.MauSac != null
-                        ? x.MauSac.ThuTuHienThi
-                        : int.MaxValue)
+                    .OrderBy(x => x.KichCo != null ? x.KichCo.ThuTuHienThi : int.MaxValue)
+                    .ThenBy(x => x.MauSac != null ? x.MauSac.ThuTuHienThi : int.MaxValue)
                     .Select(x => new BienTheCongKhaiResponseDto
                     {
                         Id = x.Id,
-
                         KichCoId = x.KichCoId,
                         TenKichCo = x.KichCo?.TenHienThi,
-
                         MauSacId = x.MauSacId,
                         TenMauSac = x.MauSac?.Ten,
                         MaHex = x.MauSac?.MaHex,
-
                         GiaBan = x.GiaBan,
                         GiaNiemYet = x.GiaNiemYet,
                         SoLuongTon = x.SoLuongTon,
                         ConHang = x.SoLuongTon > 0
                     })
                     .ToList(),
-
                 AnhSanPhams = sanPham.AnhSanPhams
                     .OrderByDescending(x => x.LaAnhChinh)
                     .ThenBy(x => x.ThuTuHienThi)
                     .Select(x => new AnhSanPhamCongKhaiResponseDto
                     {
                         Id = x.Id,
-                        DuongDanAnh = x.DuongDanLuuTru,
+                        DuongDanAnh = TaoUrlCongKhaiNeuCo(x.DuongDanLuuTru) ?? x.DuongDanLuuTru,
                         MoTaAnh = x.MoTaAnh,
                         LaAnhChinh = x.LaAnhChinh,
                         ThuTuHienThi = x.ThuTuHienThi,
-                        LoaiMedia = x.DuongDanLuuTru.EndsWith(".glb", StringComparison.OrdinalIgnoreCase)
-                            ? "mo_hinh_3d"
-                            : "hinh_anh",
+                        LoaiMedia = MediaHelper.LayLoaiMedia(x.DuongDanLuuTru),
                         BienTheSanPhamId = x.BienTheSanPhamId
                     })
                     .ToList()
             };
+        }
 
-            // CHUYEN DUONG DAN STORAGE THANH URL CONG KHAI
-            foreach (var anh in ketQua.AnhSanPhams)
-            {
-                if (!string.IsNullOrWhiteSpace(anh.DuongDanAnh))
+        // =====================================================
+        // 11. SAN PHAM NOI BAT & MOI NHAT
+        // =====================================================
+
+        public async Task<List<SanPhamCongKhaiResponseDto>> LaySanPhamNoiBatAsync(
+            int soLuong,
+            CancellationToken cancellationToken)
+        {
+            var ketQua = await LayDanhSachCongKhaiAsync(
+                new SanPhamQueryDto
                 {
-                    anh.DuongDanAnh =
-                        _storage.TaoUrlCongKhai(anh.DuongDanAnh);
+                    Trang = 1,
+                    KichThuocTrang = Math.Clamp(soLuong, 1, 20),
+                    NoiBat = true,
+                    SapXep = "moi-nhat"
+                },
+                cancellationToken);
+            return ketQua.Items;
+        }
+
+        public async Task<List<SanPhamCongKhaiResponseDto>> LaySanPhamMoiNhatAsync(
+            int soLuong,
+            CancellationToken cancellationToken)
+        {
+            var ketQua = await LayDanhSachCongKhaiAsync(
+                new SanPhamQueryDto
+                {
+                    Trang = 1,
+                    KichThuocTrang = Math.Clamp(soLuong, 1, 20),
+                    SapXep = "moi-nhat"
+                },
+                cancellationToken);
+            return ketQua.Items;
+        }
+
+        // =====================================================
+        // PRIVATE HELPERS
+        // =====================================================
+
+        private static BienTheSanPham TaoEntityBienThe(
+            Guid sanPhamId,
+            TaoBienTheSanPhamRequestDto dto,
+            DateTimeOffset hienTai)
+        {
+            return new BienTheSanPham
+            {
+                Id = Guid.NewGuid(),
+                SanPhamId = sanPhamId,
+                KichCoId = dto.KichCoId,
+                MauSacId = dto.MauSacId,
+                Sku = dto.Sku.Trim(),
+                GiaBan = dto.GiaBan,
+                GiaNiemYet = dto.GiaNiemYet,
+                SoLuongTon = dto.SoLuongTon,
+                DangBan = true,
+                NgayTao = hienTai,
+                NgayCapNhat = hienTai
+            };
+        }
+
+        private void ThemLichSuTonKhoBanDauNeuCo(
+            BienTheSanPham bienThe,
+            string ghiChu,
+            DateTimeOffset hienTai)
+        {
+            if (bienThe.SoLuongTon <= 0)
+            {
+                return;
+            }
+
+            _context.LichSuTonKhos.Add(new LichSuTonKho
+            {
+                Id = Guid.NewGuid(),
+                BienTheSanPhamId = bienThe.Id,
+                DonHangId = null,
+                NguoiThucHienId = null,
+                SoLuongThayDoi = bienThe.SoLuongTon,
+                LoaiGiaoDich = "nhap_hang",
+                GhiChu = ghiChu,
+                NgayTao = hienTai
+            });
+        }
+
+        private async Task<BienTheSanPhamResponseDto> LayChiTietBienTheAsync(
+            Guid bienTheId,
+            CancellationToken cancellationToken)
+        {
+            var ketQua = await _context.BienTheSanPhams
+                .AsNoTracking()
+                .Include(x => x.KichCo)
+                .Include(x => x.MauSac)
+                .FirstAsync(x => x.Id == bienTheId, cancellationToken);
+
+            return TaoResponseBienThe(ketQua);
+        }
+
+        private async Task KiemTraKhongPhaiBienTheCuoiDangBanAsync(
+            Guid sanPhamId,
+            string thongBaoLoi,
+            CancellationToken cancellationToken)
+        {
+            var sanPham = await _context.SanPhams.FirstAsync(x => x.Id == sanPhamId, cancellationToken);
+            if (sanPham.TrangThai != "dang_ban")
+            {
+                return;
+            }
+
+            int soBienTheDangBan = await _context.BienTheSanPhams
+                .CountAsync(x => x.SanPhamId == sanPhamId && x.DangBan, cancellationToken);
+            if (soBienTheDangBan <= 1)
+            {
+                throw new CatalogServiceException(409, thongBaoLoi);
+            }
+        }
+
+        private string? TaoUrlCongKhaiNeuCo(string? duongDan)
+        {
+            return string.IsNullOrWhiteSpace(duongDan)
+                ? duongDan
+                : _storage.TaoUrlCongKhai(duongDan);
+        }
+
+        private async Task KiemTraDanhMucVaThuongHieuAsync(
+            Guid danhMucId,
+            Guid? thuongHieuId,
+            CancellationToken cancellationToken)
+        {
+            bool danhMucHopLe = await _context.DanhMucs
+                .AnyAsync(x => x.Id == danhMucId && x.DangHoatDong, cancellationToken);
+            if (!danhMucHopLe)
+            {
+                throw new CatalogServiceException(400, "Danh mục không tồn tại hoặc đã ngừng hoạt động.");
+            }
+
+            if (thuongHieuId.HasValue)
+            {
+                bool thuongHieuHopLe = await _context.ThuongHieus
+                    .AnyAsync(x => x.Id == thuongHieuId.Value && x.DangHoatDong, cancellationToken);
+                if (!thuongHieuHopLe)
+                {
+                    throw new CatalogServiceException(400, "Thương hiệu không tồn tại hoặc đã ngừng hoạt động.");
+                }
+            }
+        }
+
+        private async Task KiemTraDanhSachBienTheAsync(
+            List<TaoBienTheSanPhamRequestDto> danhSach,
+            CancellationToken cancellationToken)
+        {
+            if (danhSach == null || danhSach.Count == 0)
+            {
+                throw new CatalogServiceException(400, "Phải có ít nhất một biến thể.");
+            }
+
+            var danhSachSku = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var danhSachToHop = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var x in danhSach)
+            {
+                string sku = x.Sku?.Trim() ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(sku))
+                {
+                    throw new CatalogServiceException(400, "SKU không được để trống.");
+                }
+
+                if (!danhSachSku.Add(sku))
+                {
+                    throw new CatalogServiceException(409, $"SKU {sku} bị trùng trong danh sách biến thể.");
+                }
+
+                KiemTraGiaBienThe(x.GiaBan, x.GiaNiemYet, x.SoLuongTon);
+
+                string toHop = $"{x.KichCoId?.ToString() ?? "null"}_{x.MauSacId?.ToString() ?? "null"}";
+                if (!danhSachToHop.Add(toHop))
+                {
+                    throw new CatalogServiceException(409, "Tổ hợp kích cỡ và màu sắc bị trùng trong sản phẩm.");
                 }
             }
 
-            return ketQua;
+            var cacSku = danhSachSku.Select(x => x.ToLower()).ToList();
+            bool skuDaTonTai = await _context.BienTheSanPhams
+                .AnyAsync(x => cacSku.Contains(x.Sku.ToLower()), cancellationToken);
+            if (skuDaTonTai)
+            {
+                throw new CatalogServiceException(409, "Một hoặc nhiều SKU đã tồn tại trong hệ thống.");
+            }
+
+            var cacKichCoId = danhSach
+                .Where(x => x.KichCoId.HasValue)
+                .Select(x => x.KichCoId!.Value)
+                .Distinct()
+                .ToList();
+
+            if (cacKichCoId.Count > 0)
+            {
+                var kichCoHopLe = await _context.KichCos
+                    .Where(x => cacKichCoId.Contains(x.Id) && x.DangHoatDong)
+                    .Select(x => x.Id)
+                    .ToListAsync(cancellationToken);
+                if (kichCoHopLe.Count != cacKichCoId.Count)
+                {
+                    throw new CatalogServiceException(400, "Có kích cỡ không tồn tại hoặc đã ngừng hoạt động.");
+                }
+            }
+
+            var cacMauSacId = danhSach
+                .Where(x => x.MauSacId.HasValue)
+                .Select(x => x.MauSacId!.Value)
+                .Distinct()
+                .ToList();
+
+            if (cacMauSacId.Count > 0)
+            {
+                var mauSacHopLe = await _context.MauSacs
+                    .Where(x => cacMauSacId.Contains(x.Id) && x.DangHoatDong)
+                    .Select(x => x.Id)
+                    .ToListAsync(cancellationToken);
+                if (mauSacHopLe.Count != cacMauSacId.Count)
+                {
+                    throw new CatalogServiceException(400, "Có màu sắc không tồn tại hoặc đã ngừng hoạt động.");
+                }
+            }
         }
 
-        // =====================================================
-        // 11. SAN PHAM NOI BAT
-        // =====================================================
-
-        public async Task<List<SanPhamCongKhaiResponseDto>>
-            LaySanPhamNoiBatAsync(
-                int soLuong,
-                CancellationToken cancellationToken)
+        private static void KiemTraGiaBienThe(decimal giaBan, decimal? giaNiemYet, int soLuongTon)
         {
-            soLuong = Math.Clamp(soLuong, 1, 20);
-
-            var query = new SanPhamQueryDto
+            if (giaBan < 0)
             {
-                Trang = 1,
-                KichThuocTrang = soLuong,
-                NoiBat = true,
-                SapXep = "moi-nhat"
-            };
+                throw new CatalogServiceException(400, "Giá bán không được âm.");
+            }
 
-            var ketQua = await LayDanhSachCongKhaiAsync(
-                query,
-                cancellationToken
-            );
+            if (giaNiemYet.HasValue && giaNiemYet.Value < giaBan)
+            {
+                throw new CatalogServiceException(400, "Giá niêm yết phải lớn hơn hoặc bằng giá bán.");
+            }
 
-            return ketQua.Items;
+            if (soLuongTon < 0)
+            {
+                throw new CatalogServiceException(400, "Số lượng tồn không được âm.");
+            }
         }
 
-        // =====================================================
-        // 12. SAN PHAM MOI NHAT
-        // =====================================================
-
-        public async Task<List<SanPhamCongKhaiResponseDto>>
-            LaySanPhamMoiNhatAsync(
-                int soLuong,
-                CancellationToken cancellationToken)
+        private async Task<string> TaoSlugKhongTrungAsync(string ten, CancellationToken cancellationToken)
         {
-            soLuong = Math.Clamp(soLuong, 1, 20);
-
-            var query = new SanPhamQueryDto
+            string slugGoc = SlugHelper.TaoSlug(ten);
+            if (string.IsNullOrWhiteSpace(slugGoc))
             {
-                Trang = 1,
-                KichThuocTrang = soLuong,
-                SapXep = "moi-nhat"
+                throw new CatalogServiceException(400, "Không thể tạo slug từ tên sản phẩm.");
+            }
+
+            string slug = slugGoc;
+            int soThuTu = 2;
+            while (await _context.SanPhams.AnyAsync(x => x.Slug == slug, cancellationToken))
+            {
+                slug = $"{slugGoc}-{soThuTu}";
+                soThuTu++;
+            }
+
+            return slug;
+        }
+
+        private static SanPhamAdminChiTietResponseDto TaoResponseSanPham(SanPham x)
+        {
+            return new SanPhamAdminChiTietResponseDto
+            {
+                Id = x.Id,
+                Ten = x.Ten,
+                Slug = x.Slug,
+                DanhMucId = x.DanhMucId,
+                TenDanhMuc = x.DanhMuc.Ten,
+                ThuongHieuId = x.ThuongHieuId,
+                TenThuongHieu = x.ThuongHieu?.Ten,
+                MoTa = x.MoTa,
+                ChatLieu = x.ChatLieu,
+                DoiTuong = x.DoiTuong,
+                TrangThai = x.TrangThai,
+                NoiBat = x.NoiBat,
+                TongSoBienThe = x.BienTheSanPhams.Count,
+                SoBienTheDangBan = x.BienTheSanPhams.Count(b => b.DangBan),
+                NgayTao = x.NgayTao,
+                NgayCapNhat = x.NgayCapNhat
             };
+        }
 
-            var ketQua = await LayDanhSachCongKhaiAsync(
-                query,
-                cancellationToken
-            );
-
-            return ketQua.Items;
+        private static BienTheSanPhamResponseDto TaoResponseBienThe(BienTheSanPham x)
+        {
+            return new BienTheSanPhamResponseDto
+            {
+                Id = x.Id,
+                KichCoId = x.KichCoId,
+                TenKichCo = x.KichCo?.TenHienThi,
+                MauSacId = x.MauSacId,
+                TenMauSac = x.MauSac?.Ten,
+                MaHex = x.MauSac?.MaHex,
+                Sku = x.Sku,
+                GiaBan = x.GiaBan,
+                GiaNiemYet = x.GiaNiemYet,
+                SoLuongTon = x.SoLuongTon,
+                DangBan = x.DangBan,
+                NgayTao = x.NgayTao
+            };
         }
     }
 }

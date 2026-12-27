@@ -1,14 +1,10 @@
-﻿namespace FashionStore.API.Services
+namespace FashionStore.API.Services
 {
-    public class GioHangServiceException : Exception
+    public class GioHangServiceException : AppServiceException
     {
-        public int StatusCode { get; }
-
-        public GioHangServiceException(
-            string message,
-            int statusCode = 400) : base(message)
+        public GioHangServiceException(string message, int statusCode = 400)
+            : base(statusCode, message)
         {
-            StatusCode = statusCode;
         }
     }
 }

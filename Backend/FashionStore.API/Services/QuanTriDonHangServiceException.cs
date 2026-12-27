@@ -1,16 +1,10 @@
-﻿
 namespace FashionStore.API.Services
 {
-    public class QuanTriDonHangServiceException : Exception
+    public class QuanTriDonHangServiceException : AppServiceException
     {
-        public int StatusCode { get; }
-
-        public QuanTriDonHangServiceException(
-            int statusCode,
-            string message
-        ) : base(message)
+        public QuanTriDonHangServiceException(int statusCode, string message)
+            : base(statusCode, message)
         {
-            StatusCode = statusCode;
         }
     }
 }

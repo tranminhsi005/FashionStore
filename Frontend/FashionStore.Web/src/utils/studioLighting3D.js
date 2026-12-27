@@ -1,5 +1,105 @@
 import * as THREE from "three";
 
+export const TEXTURE_KEYS = [
+  "map",
+  "normalMap",
+  "roughnessMap",
+  "metalnessMap",
+  "aoMap",
+  "emissiveMap",
+  "alphaMap",
+  "bumpMap",
+  "lightMap",
+];
+
+export function disposeObjectTree(root) {
+  if (!root) return;
+  root.traverse((obj) => {
+    if (obj.geometry) {
+      obj.geometry.dispose();
+    }
+    if (obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const mat of mats) {
+        if (!mat) continue;
+        for (const key of TEXTURE_KEYS) {
+          if (mat[key] && typeof mat[key].dispose === "function") {
+            mat[key].dispose();
+          }
+        }
+        mat.dispose();
+      }
+    }
+  });
+}
+
+export function createStudioWebGLRenderer({
+  exposure = 1.05,
+  shadowMap = false,
+} = {}) {
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: true,
+    powerPreference: "high-performance",
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = exposure;
+  renderer.shadowMap.enabled = shadowMap;
+  if (shadowMap) {
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+  }
+  renderer.domElement.style.display = "block";
+  renderer.domElement.style.width = "100%";
+  renderer.domElement.style.height = "100%";
+  return renderer;
+}
+
+export function createStudioLights({
+  hemiIntensity = 0.55,
+  keyColor = 0xffffff,
+  keyIntensity = 2.4,
+  rimColor = 0xff5b1a,
+  rimIntensity = 2.6,
+  fillColor = 0x6f8fe8,
+  fillIntensity = 0.9,
+  castShadow = false,
+} = {}) {
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0xb9c4dd, hemiIntensity);
+
+  const keyLight = new THREE.DirectionalLight(keyColor, keyIntensity);
+  keyLight.position.set(3, 5.5, 4.5);
+  keyLight.castShadow = castShadow;
+  if (castShadow) {
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.left = -2.5;
+    keyLight.shadow.camera.right = 2.5;
+    keyLight.shadow.camera.top = 2.8;
+    keyLight.shadow.camera.bottom = -2.2;
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 16;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.normalBias = 0.02;
+    keyLight.shadow.radius = 5;
+  }
+
+  const rimLight = new THREE.DirectionalLight(rimColor, rimIntensity);
+  rimLight.position.set(-4, 3, -4);
+
+  const fillLight = new THREE.DirectionalLight(fillColor, fillIntensity);
+  fillLight.position.set(4.5, 1.5, -3);
+
+  return { hemiLight, keyLight, rimLight, fillLight };
+}
+
+export function createFloorPlaneMesh(geometry, material, y, x = 0, z = 0) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+
 export function createStudioEnvironment(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();

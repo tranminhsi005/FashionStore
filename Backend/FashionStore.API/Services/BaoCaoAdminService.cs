@@ -22,13 +22,7 @@ namespace FashionStore.API.Services
 
         private static readonly string[] TenThuTrongTuan =
         {
-            "T2",
-            "T3",
-            "T4",
-            "T5",
-            "T6",
-            "T7",
-            "CN",
+            "T2", "T3", "T4", "T5", "T6", "T7", "CN",
         };
 
         private readonly AppDbContext _context;
@@ -45,62 +39,15 @@ namespace FashionStore.API.Services
             string? ngay,
             CancellationToken cancellationToken)
         {
-            DateTimeOffset hienTaiVn = DateTimeOffset.UtcNow.ToOffset(VnOffset);
-            string kyChuan = (ky ?? "thang").Trim().ToLowerInvariant();
-            if (kyChuan is not ("tuan" or "thang" or "nam"))
-            {
-                kyChuan = "thang";
-            }
+            KhoangThoiGianBaoCao khoang = XacDinhKhoangThoiGian(
+                ky,
+                nam,
+                thang,
+                ngay,
+                DateTimeOffset.UtcNow.ToOffset(VnOffset));
 
-            int namChon = Math.Clamp(nam ?? hienTaiVn.Year, 2020, 2100);
-            int thangChon = Math.Clamp(thang ?? hienTaiVn.Month, 1, 12);
-
-            DateTime ngayThamChieuDate = hienTaiVn.Date;
-            if (!string.IsNullOrWhiteSpace(ngay) &&
-                DateTime.TryParseExact(
-                    ngay.Trim(),
-                    "yyyy-MM-dd",
-                    CultureInfo.InvariantCulture,
-                    DateTimeStyles.None,
-                    out DateTime parsedDate))
-            {
-                ngayThamChieuDate = parsedDate.Date;
-            }
-
-            DateTimeOffset tuNgayVn;
-            DateTimeOffset denNgayVn;
-            string nhanKy;
-            int soCotBieuDo;
-
-            if (kyChuan == "tuan")
-            {
-                int lechTuThuHai = ((int)ngayThamChieuDate.DayOfWeek + 6) % 7;
-                DateTime dauTuan = ngayThamChieuDate.AddDays(-lechTuThuHai);
-                tuNgayVn = new DateTimeOffset(dauTuan, VnOffset);
-                denNgayVn = tuNgayVn.AddDays(7);
-                DateTimeOffset chuNhatVn = denNgayVn.AddDays(-1);
-                nhanKy = $"Tuần {tuNgayVn:dd/MM} – {chuNhatVn:dd/MM/yyyy}";
-                namChon = tuNgayVn.Year;
-                thangChon = tuNgayVn.Month;
-                soCotBieuDo = 7;
-            }
-            else if (kyChuan == "nam")
-            {
-                tuNgayVn = new DateTimeOffset(namChon, 1, 1, 0, 0, 0, VnOffset);
-                denNgayVn = tuNgayVn.AddYears(1);
-                nhanKy = $"Năm {namChon}";
-                soCotBieuDo = 12;
-            }
-            else
-            {
-                tuNgayVn = new DateTimeOffset(namChon, thangChon, 1, 0, 0, 0, VnOffset);
-                denNgayVn = tuNgayVn.AddMonths(1);
-                nhanKy = $"Tháng {thangChon:D2}/{namChon}";
-                soCotBieuDo = DateTime.DaysInMonth(namChon, thangChon);
-            }
-
-            DateTimeOffset tuNgayUtc = tuNgayVn.ToUniversalTime();
-            DateTimeOffset denNgayUtc = denNgayVn.ToUniversalTime();
+            DateTimeOffset tuNgayUtc = khoang.TuNgayVn.ToUniversalTime();
+            DateTimeOffset denNgayUtc = khoang.DenNgayVn.ToUniversalTime();
 
             var donHangsTrongKy = await _context.DonHangs
                 .AsNoTracking()
@@ -132,14 +79,10 @@ namespace FashionStore.API.Services
                 })
                 .ToListAsync(cancellationToken);
 
-            int tongSanPhamHienCo = await _context.SanPhams
-                .AsNoTracking()
-                .CountAsync(cancellationToken);
-
+            int tongSanPhamHienCo = await _context.SanPhams.AsNoTracking().CountAsync(cancellationToken);
             int sanPhamDangBan = await _context.SanPhams
                 .AsNoTracking()
                 .CountAsync(x => x.TrangThai == "dang_ban", cancellationToken);
-
             int sanPhamMoiTrongKy = await _context.SanPhams
                 .AsNoTracking()
                 .CountAsync(x => x.NgayTao >= tuNgayUtc && x.NgayTao < denNgayUtc, cancellationToken);
@@ -162,13 +105,12 @@ namespace FashionStore.API.Services
             var lichSuKhoTrongKy = await _context.LichSuTonKhos
                 .AsNoTracking()
                 .Where(x => x.NgayTao >= tuNgayUtc && x.NgayTao < denNgayUtc)
-                .Select(x => new
-                {
-                    x.LoaiGiaoDich,
-                    x.SoLuongThayDoi,
-                    x.NgayTao,
-                })
+                .Select(x => new GiaoDichKhoTrongKy(x.LoaiGiaoDich, x.SoLuongThayDoi, x.NgayTao))
                 .ToListAsync(cancellationToken);
+
+            List<string> nhanCots = TaoDanhSachNhanCot(khoang);
+            var bieuDoDonHang = nhanCots.Select(n => new DiemBieuDoDonHangDto { Nhan = n }).ToList();
+            var bieuDoTonKho = nhanCots.Select(n => new DiemBieuDoTonKhoDto { Nhan = n }).ToList();
 
             // 1. Bao cao Don hang
             int tongSoDon = donHangsTrongKy.Count;
@@ -205,25 +147,9 @@ namespace FashionStore.API.Services
                 })
                 .ToList();
 
-            var bieuDoDonHang = new List<DiemBieuDoDonHangDto>(soCotBieuDo);
-            var bieuDoTonKho = new List<DiemBieuDoTonKhoDto>(soCotBieuDo);
-
-            for (int i = 0; i < soCotBieuDo; i++)
-            {
-                string nhanCot = kyChuan switch
-                {
-                    "tuan" => $"{TenThuTrongTuan[i]} ({tuNgayVn.AddDays(i):dd/MM})",
-                    "nam" => $"T{i + 1}",
-                    _ => $"{i + 1:D2}",
-                };
-
-                bieuDoDonHang.Add(new DiemBieuDoDonHangDto { Nhan = nhanCot });
-                bieuDoTonKho.Add(new DiemBieuDoTonKhoDto { Nhan = nhanCot });
-            }
-
             foreach (var don in donHangsTrongKy)
             {
-                int idx = LayChiSoCot(don.NgayTao, kyChuan, tuNgayVn, soCotBieuDo);
+                int idx = LayChiSoCot(don.NgayTao, khoang.KyChuan, khoang.TuNgayVn, khoang.SoCotBieuDo);
                 if (idx < 0) continue;
 
                 bieuDoDonHang[idx].SoDon += 1;
@@ -235,7 +161,7 @@ namespace FashionStore.API.Services
 
             foreach (var ct in chiTietsTrongKy)
             {
-                int idx = LayChiSoCot(ct.NgayTao, kyChuan, tuNgayVn, soCotBieuDo);
+                int idx = LayChiSoCot(ct.NgayTao, khoang.KyChuan, khoang.TuNgayVn, khoang.SoCotBieuDo);
                 if (idx < 0) continue;
 
                 bieuDoDonHang[idx].SoSanPhamBan += ct.SoLuong;
@@ -258,65 +184,7 @@ namespace FashionStore.API.Services
                 .ToList();
 
             // 3. Bao cao Ton kho
-            int tongNhapTrongKy = 0;
-            int tongXuatBanTrongKy = 0;
-            int tongXuatThuCongTrongKy = 0;
-            int tongHoanHuyTrongKy = 0;
-            int tongDieuChinhTrongKy = 0;
-
-            foreach (var gd in lichSuKhoTrongKy)
-            {
-                int idx = LayChiSoCot(gd.NgayTao, kyChuan, tuNgayVn, soCotBieuDo);
-                string loai = (gd.LoaiGiaoDich ?? string.Empty).Trim().ToLowerInvariant();
-
-                switch (loai)
-                {
-                    case "nhap_hang":
-                    {
-                        int sl = Math.Abs(gd.SoLuongThayDoi);
-                        tongNhapTrongKy += sl;
-                        if (idx >= 0) bieuDoTonKho[idx].NhapKho += sl;
-                        break;
-                    }
-                    case "huy_don":
-                    {
-                        int sl = Math.Abs(gd.SoLuongThayDoi);
-                        tongHoanHuyTrongKy += sl;
-                        if (idx >= 0) bieuDoTonKho[idx].NhapKho += sl;
-                        break;
-                    }
-                    case "dat_hang":
-                    {
-                        int sl = Math.Abs(gd.SoLuongThayDoi);
-                        tongXuatBanTrongKy += sl;
-                        if (idx >= 0) bieuDoTonKho[idx].XuatKho += sl;
-                        break;
-                    }
-                    case "xuat_hang":
-                    {
-                        int sl = Math.Abs(gd.SoLuongThayDoi);
-                        tongXuatThuCongTrongKy += sl;
-                        if (idx >= 0) bieuDoTonKho[idx].XuatKho += sl;
-                        break;
-                    }
-                    default:
-                    {
-                        tongDieuChinhTrongKy += gd.SoLuongThayDoi;
-                        if (idx >= 0)
-                        {
-                            if (gd.SoLuongThayDoi >= 0)
-                            {
-                                bieuDoTonKho[idx].NhapKho += gd.SoLuongThayDoi;
-                            }
-                            else
-                            {
-                                bieuDoTonKho[idx].XuatKho += Math.Abs(gd.SoLuongThayDoi);
-                            }
-                        }
-                        break;
-                    }
-                }
-            }
+            var tongHopKho = TongHopGiaoDichKho(lichSuKhoTrongKy, khoang, bieuDoTonKho);
 
             var canhBaoTonThap = bienThes
                 .Where(x => x.DangBan && x.SoLuongTon <= 5)
@@ -338,13 +206,13 @@ namespace FashionStore.API.Services
 
             return new BaoCaoTongQuanAdminResponseDto
             {
-                KyBaoCao = kyChuan,
-                NhanKy = nhanKy,
-                TuNgay = tuNgayVn,
-                DenNgay = denNgayVn.AddTicks(-1),
-                Nam = namChon,
-                Thang = thangChon,
-                NgayThamChieu = ngayThamChieuDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                KyBaoCao = khoang.KyChuan,
+                NhanKy = khoang.NhanKy,
+                TuNgay = khoang.TuNgayVn,
+                DenNgay = khoang.DenNgayVn.AddTicks(-1),
+                Nam = khoang.NamChon,
+                Thang = khoang.ThangChon,
+                NgayThamChieu = khoang.NgayThamChieuDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 DonHang = new BaoCaoDonHangDto
                 {
                     TongSoDon = tongSoDon,
@@ -373,15 +241,156 @@ namespace FashionStore.API.Services
                     TongSoLuongTonHienTai = bienThes.Sum(x => Math.Max(0, x.SoLuongTon)),
                     BienTheSapHetHang = bienThes.Count(x => x.SoLuongTon > 0 && x.SoLuongTon <= 5),
                     BienTheHetHang = bienThes.Count(x => x.SoLuongTon <= 0),
-                    TongNhapTrongKy = tongNhapTrongKy,
-                    TongXuatBanTrongKy = tongXuatBanTrongKy,
-                    TongXuatThuCongTrongKy = tongXuatThuCongTrongKy,
-                    TongHoanHuyTrongKy = tongHoanHuyTrongKy,
-                    TongDieuChinhTrongKy = tongDieuChinhTrongKy,
+                    TongNhapTrongKy = tongHopKho.Nhap,
+                    TongXuatBanTrongKy = tongHopKho.XuatBan,
+                    TongXuatThuCongTrongKy = tongHopKho.XuatThuCong,
+                    TongHoanHuyTrongKy = tongHopKho.HoanHuy,
+                    TongDieuChinhTrongKy = tongHopKho.DieuChinh,
                     BieuDoTonKho = bieuDoTonKho,
                     CanhBaoTonThap = canhBaoTonThap,
                 },
             };
+        }
+
+        private static KhoangThoiGianBaoCao XacDinhKhoangThoiGian(
+            string? ky,
+            int? nam,
+            int? thang,
+            string? ngay,
+            DateTimeOffset hienTaiVn)
+        {
+            string kyChuan = (ky ?? "thang").Trim().ToLowerInvariant();
+            if (kyChuan is not ("tuan" or "thang" or "nam"))
+            {
+                kyChuan = "thang";
+            }
+
+            int namChon = Math.Clamp(nam ?? hienTaiVn.Year, 2020, 2100);
+            int thangChon = Math.Clamp(thang ?? hienTaiVn.Month, 1, 12);
+
+            DateTime ngayThamChieuDate = hienTaiVn.Date;
+            if (!string.IsNullOrWhiteSpace(ngay) &&
+                DateTime.TryParseExact(
+                    ngay.Trim(),
+                    "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out DateTime parsedDate))
+            {
+                ngayThamChieuDate = parsedDate.Date;
+            }
+
+            if (kyChuan == "tuan")
+            {
+                int lechTuThuHai = ((int)ngayThamChieuDate.DayOfWeek + 6) % 7;
+                DateTimeOffset tuNgayVn = new(ngayThamChieuDate.AddDays(-lechTuThuHai), VnOffset);
+                DateTimeOffset denNgayVn = tuNgayVn.AddDays(7);
+                DateTimeOffset chuNhatVn = denNgayVn.AddDays(-1);
+                return new KhoangThoiGianBaoCao(
+                    kyChuan,
+                    tuNgayVn,
+                    denNgayVn,
+                    $"Tuần {tuNgayVn:dd/MM} – {chuNhatVn:dd/MM/yyyy}",
+                    tuNgayVn.Year,
+                    tuNgayVn.Month,
+                    ngayThamChieuDate,
+                    7);
+            }
+
+            if (kyChuan == "nam")
+            {
+                DateTimeOffset tuNgayVn = new(namChon, 1, 1, 0, 0, 0, VnOffset);
+                return new KhoangThoiGianBaoCao(
+                    kyChuan,
+                    tuNgayVn,
+                    tuNgayVn.AddYears(1),
+                    $"Năm {namChon}",
+                    namChon,
+                    thangChon,
+                    ngayThamChieuDate,
+                    12);
+            }
+
+            DateTimeOffset dauThangVn = new(namChon, thangChon, 1, 0, 0, 0, VnOffset);
+            return new KhoangThoiGianBaoCao(
+                kyChuan,
+                dauThangVn,
+                dauThangVn.AddMonths(1),
+                $"Tháng {thangChon:D2}/{namChon}",
+                namChon,
+                thangChon,
+                ngayThamChieuDate,
+                DateTime.DaysInMonth(namChon, thangChon));
+        }
+
+        private static List<string> TaoDanhSachNhanCot(KhoangThoiGianBaoCao khoang)
+        {
+            var nhanCots = new List<string>(khoang.SoCotBieuDo);
+            for (int i = 0; i < khoang.SoCotBieuDo; i++)
+            {
+                nhanCots.Add(khoang.KyChuan switch
+                {
+                    "tuan" => $"{TenThuTrongTuan[i]} ({khoang.TuNgayVn.AddDays(i):dd/MM})",
+                    "nam" => $"T{i + 1}",
+                    _ => $"{i + 1:D2}",
+                });
+            }
+
+            return nhanCots;
+        }
+
+        private static TongHopKhoTrongKy TongHopGiaoDichKho(
+            List<GiaoDichKhoTrongKy> lichSuKhoTrongKy,
+            KhoangThoiGianBaoCao khoang,
+            List<DiemBieuDoTonKhoDto> bieuDoTonKho)
+        {
+            int tongNhap = 0;
+            int tongXuatBan = 0;
+            int tongXuatThuCong = 0;
+            int tongHoanHuy = 0;
+            int tongDieuChinh = 0;
+
+            foreach (var gd in lichSuKhoTrongKy)
+            {
+                int idx = LayChiSoCot(gd.NgayTao, khoang.KyChuan, khoang.TuNgayVn, khoang.SoCotBieuDo);
+                string loai = (gd.LoaiGiaoDich ?? string.Empty).Trim().ToLowerInvariant();
+                int slTuyetDoi = Math.Abs(gd.SoLuongThayDoi);
+
+                switch (loai)
+                {
+                    case "nhap_hang":
+                        tongNhap += slTuyetDoi;
+                        if (idx >= 0) bieuDoTonKho[idx].NhapKho += slTuyetDoi;
+                        break;
+                    case "huy_don":
+                        tongHoanHuy += slTuyetDoi;
+                        if (idx >= 0) bieuDoTonKho[idx].NhapKho += slTuyetDoi;
+                        break;
+                    case "dat_hang":
+                        tongXuatBan += slTuyetDoi;
+                        if (idx >= 0) bieuDoTonKho[idx].XuatKho += slTuyetDoi;
+                        break;
+                    case "xuat_hang":
+                        tongXuatThuCong += slTuyetDoi;
+                        if (idx >= 0) bieuDoTonKho[idx].XuatKho += slTuyetDoi;
+                        break;
+                    default:
+                        tongDieuChinh += gd.SoLuongThayDoi;
+                        if (idx < 0) break;
+
+                        if (gd.SoLuongThayDoi >= 0)
+                        {
+                            bieuDoTonKho[idx].NhapKho += gd.SoLuongThayDoi;
+                        }
+                        else
+                        {
+                            bieuDoTonKho[idx].XuatKho += slTuyetDoi;
+                        }
+                        break;
+                }
+            }
+
+            return new TongHopKhoTrongKy(tongNhap, tongXuatBan, tongXuatThuCong, tongHoanHuy, tongDieuChinh);
         }
 
         private static int LayChiSoCot(
@@ -400,5 +409,27 @@ namespace FashionStore.API.Services
 
             return idx >= 0 && idx < soCotBieuDo ? idx : -1;
         }
+
+        private readonly record struct KhoangThoiGianBaoCao(
+            string KyChuan,
+            DateTimeOffset TuNgayVn,
+            DateTimeOffset DenNgayVn,
+            string NhanKy,
+            int NamChon,
+            int ThangChon,
+            DateTime NgayThamChieuDate,
+            int SoCotBieuDo);
+
+        private readonly record struct GiaoDichKhoTrongKy(
+            string? LoaiGiaoDich,
+            int SoLuongThayDoi,
+            DateTimeOffset NgayTao);
+
+        private readonly record struct TongHopKhoTrongKy(
+            int Nhap,
+            int XuatBan,
+            int XuatThuCong,
+            int HoanHuy,
+            int DieuChinh);
     }
 }

@@ -1,16 +1,10 @@
-﻿
 namespace FashionStore.API.Services
 {
-    public class ThanhToanServiceException : Exception
+    public class ThanhToanServiceException : AppServiceException
     {
-        public int StatusCode { get; }
-
-        public ThanhToanServiceException(
-            int statusCode,
-            string message
-        ) : base(message)
+        public ThanhToanServiceException(int statusCode, string message)
+            : base(statusCode, message)
         {
-            StatusCode = statusCode;
         }
     }
 }

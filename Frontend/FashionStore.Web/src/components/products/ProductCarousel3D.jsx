@@ -21,21 +21,14 @@ import {
 } from "lucide-react";
 import { Tilt3DCard } from "../ui";
 import { layChiTietSanPham } from "../../services/productService";
-import { dinhDangTienVietNam } from "../../utils/formatCurrency";
+import { dinhDangKhoangGia } from "../../utils/formatCurrency";
 import { layAnh2DChinh, tachMediaSanPham } from "../../utils/mediaType";
+import { prefersReducedMotion } from "../../utils/reducedMotion";
 import ChunkErrorBoundary from "../common/ChunkErrorBoundary";
 import { lazyWithRetry } from "../../utils/lazyWithRetry";
 
 const ProductModelViewer = lazyWithRetry(() => import("./ProductModelViewer"));
 const AddToCartModal = lazyWithRetry(() => import("./AddToCartModal"));
-
-function dinhDangGiaSanPham(sanPham) {
-  const giaThapNhat = Number(sanPham.giaThapNhat || 0);
-  const giaCaoNhat = Number(sanPham.giaCaoNhat || 0);
-  return giaThapNhat === giaCaoNhat
-    ? dinhDangTienVietNam(giaThapNhat)
-    : `${dinhDangTienVietNam(giaThapNhat)} – ${dinhDangTienVietNam(giaCaoNhat)}`;
-}
 
 function timSlideGanTamNhat(track) {
   if (!track || !track.children.length) return 0;
@@ -54,6 +47,148 @@ function timSlideGanTamNhat(track) {
   }
 
   return bestIdx;
+}
+
+function StageSpinner({ label }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
+      <p className="mt-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
+        {label}
+      </p>
+    </div>
+  );
+}
+
+function ViewModeToggle({ is3DShowing, onSelect2D, onSelect3D }) {
+  const getBtnClass = (active) =>
+    `fs-tactile inline-flex items-center gap-1 rounded-pill px-2.5 py-1 font-mono text-[10px] font-semibold uppercase ${
+      active
+        ? "bg-[#0A1A3C] text-white"
+        : "text-ink-secondary hover:text-[#0A1A3C]"
+    }`;
+
+  return (
+    <div
+      role="group"
+      aria-label="Chế độ xem"
+      className="absolute top-3.5 right-3.5 z-20 inline-flex items-center gap-1 rounded-pill border border-line bg-[#FAFAF8]/70 p-1 shadow-subtle backdrop-blur-md"
+    >
+      <button
+        type="button"
+        aria-pressed={!is3DShowing}
+        onClick={onSelect2D}
+        className={getBtnClass(!is3DShowing)}
+      >
+        <ImageIcon size={11} aria-hidden="true" />
+        2D
+      </button>
+      <button
+        type="button"
+        aria-pressed={is3DShowing}
+        onClick={onSelect3D}
+        className={getBtnClass(is3DShowing)}
+      >
+        <Box size={11} aria-hidden="true" />
+        3D
+      </button>
+    </div>
+  );
+}
+
+function CarouselSlideMedia({
+  sp,
+  index,
+  isActive,
+  modelUrl,
+  isFetching3D,
+  is3DShowing,
+  anh2D,
+  onSetForce2D,
+}) {
+  let content;
+
+  if (is3DShowing) {
+    content = (
+      <ChunkErrorBoundary compact>
+        <Suspense fallback={<StageSpinner label="Đang tải trình xem 3D..." />}>
+          <ProductModelViewer
+            src={modelUrl}
+            title={sp.ten}
+            posterUrl={anh2D}
+            allowWheelZoom={false}
+            onFallback2D={anh2D ? () => onSetForce2D(true) : null}
+          />
+        </Suspense>
+      </ChunkErrorBoundary>
+    );
+  } else if (isFetching3D) {
+    content = <StageSpinner label="Đang chuẩn bị mô hình 3D..." />;
+  } else if (anh2D) {
+    const imageEl = (
+      <img
+        src={anh2D}
+        alt={sp.ten}
+        width={720}
+        height={900}
+        loading={index <= 1 ? "eager" : "lazy"}
+        decoding={isActive && index === 0 ? "sync" : "async"}
+        fetchPriority={isActive && index === 0 ? "high" : undefined}
+        className="h-full w-full object-cover"
+      />
+    );
+    content = isActive ? (
+      <Tilt3DCard maxTilt={5} glare={false} className="h-full w-full">
+        {imageEl}
+      </Tilt3DCard>
+    ) : (
+      imageEl
+    );
+  } else if (sp.coMoHinh3D) {
+    content = (
+      <div className="flex h-full flex-col items-center justify-center bg-surface-dark px-6 text-center text-white">
+        <div className="grid h-16 w-16 place-items-center rounded-2xl border border-white/15 bg-white/10 text-lime">
+          <Box size={28} aria-hidden="true" />
+        </div>
+        <p className="mt-4 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-lime">
+          Mô hình 3D tương tác
+        </p>
+        <p className="mt-1.5 text-xs text-white/70">
+          Chọn sản phẩm này để xoay xem 360° trực tiếp
+        </p>
+      </div>
+    );
+  } else {
+    content = (
+      <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
+        <ImageOff size={28} strokeWidth={1.4} aria-hidden="true" />
+        <span className="font-mono text-xs uppercase tracking-[0.12em]">
+          Chưa có hình ảnh
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {isActive && sp.coMoHinh3D && anh2D && (modelUrl || isFetching3D) && (
+        <ViewModeToggle
+          is3DShowing={is3DShowing}
+          onSelect2D={() => onSetForce2D(true)}
+          onSelect3D={() => onSetForce2D(false)}
+        />
+      )}
+
+      {!isActive && sp.coMoHinh3D && (
+        <span className="absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1 rounded-pill bg-cobalt px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-white shadow-glow-cobalt">
+          <Box size={11} aria-hidden="true" />
+          3D · Bấm để xem
+        </span>
+      )}
+
+      {content}
+    </>
+  );
 }
 
 export default function ProductCarousel3D({
@@ -220,17 +355,12 @@ export default function ProductCarousel3D({
       prevBtnRef.current?.focus();
     }
 
-    const reduceMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
     const targetLeft =
       slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2;
 
     track.scrollTo({
       left: Math.max(0, targetLeft),
-      behavior: reduceMotion ? "auto" : "smooth",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
   }
 
@@ -353,133 +483,18 @@ export default function ProductCarousel3D({
               >
                 {/* MEDIA / 3D STAGE */}
                 <div className="relative aspect-[4/5] min-h-[340px] w-full overflow-hidden border-b border-line bg-surface-muted md:aspect-auto md:h-[510px] md:border-r md:border-b-0">
-                  {isActive && sp.coMoHinh3D && anh2D && (modelUrl || isFetching3D) && (
-                    <div
-                      role="group"
-                      aria-label="Chế độ xem"
-                      className="absolute top-3.5 right-3.5 z-20 inline-flex items-center gap-1 rounded-pill border border-line bg-[#FAFAF8]/70 p-1 shadow-subtle backdrop-blur-md"
-                    >
-                      <button
-                        type="button"
-                        aria-pressed={!is3DShowing}
-                        onClick={() =>
-                          setForce2DIds((prev) => ({ ...prev, [sp.id]: true }))
-                        }
-                        className={`fs-tactile inline-flex items-center gap-1 rounded-pill px-2.5 py-1 font-mono text-[10px] font-semibold uppercase ${
-                          !is3DShowing
-                            ? "bg-[#0A1A3C] text-white"
-                            : "text-ink-secondary hover:text-[#0A1A3C]"
-                        }`}
-                      >
-                        <ImageIcon size={11} aria-hidden="true" />
-                        2D
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={is3DShowing}
-                        onClick={() =>
-                          setForce2DIds((prev) => ({ ...prev, [sp.id]: false }))
-                        }
-                        className={`fs-tactile inline-flex items-center gap-1 rounded-pill px-2.5 py-1 font-mono text-[10px] font-semibold uppercase ${
-                          is3DShowing
-                            ? "bg-[#0A1A3C] text-white"
-                            : "text-ink-secondary hover:text-[#0A1A3C]"
-                        }`}
-                      >
-                        <Box size={11} aria-hidden="true" />
-                        3D
-                      </button>
-                    </div>
-                  )}
-
-                  {!isActive && sp.coMoHinh3D && (
-                    <span className="absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1 rounded-pill bg-cobalt px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-white shadow-glow-cobalt">
-                      <Box size={11} aria-hidden="true" />
-                      3D · Bấm để xem
-                    </span>
-                  )}
-
-                  {is3DShowing ? (
-                    <ChunkErrorBoundary compact>
-                      <Suspense
-                        fallback={
-                          <div className="flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
-                            <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
-                            <p className="mt-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
-                              Đang tải trình xem 3D...
-                            </p>
-                          </div>
-                        }
-                      >
-                        <ProductModelViewer
-                          src={modelUrl}
-                          title={sp.ten}
-                          posterUrl={anh2D}
-                          allowWheelZoom={false}
-                          onFallback2D={
-                            anh2D
-                              ? () =>
-                                  setForce2DIds((prev) => ({
-                                    ...prev,
-                                    [sp.id]: true,
-                                  }))
-                              : null
-                          }
-                        />
-                      </Suspense>
-                    </ChunkErrorBoundary>
-                  ) : isFetching3D ? (
-                    <div className="flex h-full flex-col items-center justify-center bg-surface-muted p-6 text-center">
-                      <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-cobalt" />
-                      <p className="mt-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
-                        Đang chuẩn bị mô hình 3D...
-                      </p>
-                    </div>
-                  ) : anh2D ? (
-                    isActive ? (
-                      <Tilt3DCard maxTilt={5} glare={false} className="h-full w-full">
-                        <img
-                          src={anh2D}
-                          alt={sp.ten}
-                          width={720}
-                          height={900}
-                          loading={index <= 1 ? "eager" : "lazy"}
-                          decoding={index === 0 ? "sync" : "async"}
-                          fetchPriority={index === 0 ? "high" : undefined}
-                          className="h-full w-full object-cover"
-                        />
-                      </Tilt3DCard>
-                    ) : (
-                      <img
-                        src={anh2D}
-                        alt={sp.ten}
-                        width={720}
-                        height={900}
-                        loading={index <= 1 ? "eager" : "lazy"}
-                        decoding="async"
-                        className="h-full w-full object-cover"
-                      />
-                    )
-                  ) : sp.coMoHinh3D ? (
-                    <div className="flex h-full flex-col items-center justify-center bg-surface-dark px-6 text-center text-white">
-                      <div className="grid h-16 w-16 place-items-center rounded-2xl border border-white/15 bg-white/10 text-lime">
-                        <Box size={28} aria-hidden="true" />
-                      </div>
-                      <p className="mt-4 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-lime">
-                        Mô hình 3D tương tác
-                      </p>
-                      <p className="mt-1.5 text-xs text-white/70">
-                        Chọn sản phẩm này để xoay xem 360° trực tiếp
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">
-                      <ImageOff size={28} strokeWidth={1.4} aria-hidden="true" />
-                      <span className="font-mono text-xs uppercase tracking-[0.12em]">
-                        Chưa có hình ảnh
-                      </span>
-                    </div>
-                  )}
+                  <CarouselSlideMedia
+                    sp={sp}
+                    index={index}
+                    isActive={isActive}
+                    modelUrl={modelUrl}
+                    isFetching3D={isFetching3D}
+                    is3DShowing={is3DShowing}
+                    anh2D={anh2D}
+                    onSetForce2D={(flag) =>
+                      setForce2DIds((prev) => ({ ...prev, [sp.id]: flag }))
+                    }
+                  />
                 </div>
 
                 {/* PRODUCT INFO PANEL */}
@@ -518,7 +533,7 @@ export default function ProductCarousel3D({
 
                     <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3 border-y border-line py-4">
                       <p className="font-mono text-xl font-bold text-[#FF5B1A] tabular-nums sm:text-2xl">
-                        {dinhDangGiaSanPham(sp)}
+                        {dinhDangKhoangGia(sp.giaThapNhat, sp.giaCaoNhat)}
                       </p>
                       <span
                         className={`rounded-pill px-2.5 py-0.5 text-xs font-semibold ${

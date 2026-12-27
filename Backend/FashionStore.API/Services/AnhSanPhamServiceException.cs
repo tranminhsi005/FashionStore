@@ -1,14 +1,10 @@
-﻿namespace FashionStore.API.Services
+namespace FashionStore.API.Services
 {
-    public class AnhSanPhamServiceException : Exception
+    public class AnhSanPhamServiceException : AppServiceException
     {
-        public int StatusCode { get; }
-
-        public AnhSanPhamServiceException(
-            string message,
-            int statusCode = 400) : base(message)
+        public AnhSanPhamServiceException(string message, int statusCode = 400)
+            : base(statusCode, message)
         {
-            StatusCode = statusCode;
         }
     }
 }

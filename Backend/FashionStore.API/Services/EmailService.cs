@@ -14,6 +14,7 @@ namespace FashionStore.API.Services
     public class EmailService : IEmailService
     {
         private static readonly CultureInfo ViCulture = CultureInfo.GetCultureInfo("vi-VN");
+        private static readonly TimeSpan HttpTimeout = TimeSpan.FromSeconds(15);
 
         private readonly HttpClient _httpClient;
         private readonly EmailOptions _options;
@@ -111,41 +112,15 @@ namespace FashionStore.API.Services
                     ? Encode(thongTin.TenNguoiNhan)
                     : Encode(thongTin.TenKhachHang);
 
-                string linkDonHang = TaoLinkDonHang(thongTin.DonHangId);
-
-                var sbRows = new StringBuilder();
-                foreach (var item in thongTin.ChiTiets)
-                {
-                    string phanLoai = string.Join(" / ", new[]
-                    {
-                        item.TenMauSac,
-                        item.TenKichCo
-                    }.Where(x => !string.IsNullOrWhiteSpace(x)));
-
-                    string tenVaPhanLoai = string.IsNullOrWhiteSpace(phanLoai)
-                        ? Encode(item.TenSanPham)
-                        : $"{Encode(item.TenSanPham)}<br/><span style=\"font-size:12px;color:#475569;\">{Encode(phanLoai)}</span>";
-
-                    sbRows.Append($@"
-<tr>
-  <td style=""padding:10px 8px;border-bottom:1px solid #E5E7CE;color:#0A0A0A;font-size:14px;"">{tenVaPhanLoai}</td>
-  <td style=""padding:10px 8px;border-bottom:1px solid #E5E7CE;text-align:center;color:#0A0A0A;font-size:14px;"">{item.SoLuong}</td>
-  <td style=""padding:10px 8px;border-bottom:1px solid #E5E7CE;text-align:right;color:#0A0A0A;font-size:14px;font-weight:600;"">{DinhDangTien(item.ThanhTien)}</td>
-</tr>");
-                }
-
                 string ghiChuHtml = string.IsNullOrWhiteSpace(thongTin.GhiChuKhachHang)
                     ? ""
                     : $@"<p style=""margin:8px 0 0;color:#475569;font-size:13px;""><strong>Ghi chú:</strong> {Encode(thongTin.GhiChuKhachHang)}</p>";
 
-                string linkButtonHtml = string.IsNullOrWhiteSpace(linkDonHang)
-                    ? ""
-                    : $@"
-<div style=""margin-top:24px;text-align:center;"">
-  <a href=""{Encode(linkDonHang)}"" style=""display:inline-block;background-color:#C94D14;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:12px 26px;border-radius:999px;"">
-    Theo dõi đơn hàng
-  </a>
-</div>";
+                string linkButtonHtml = TaoNutLinkDonHangHtml(
+                    TaoLinkDonHang(thongTin.DonHangId),
+                    mauNen: "#C94D14",
+                    mauChu: "#FFFFFF",
+                    nhanNut: "Theo dõi đơn hàng");
 
                 string tieuDe = $"[FashionStore] Đặt hàng thành công #{thongTin.MaDonHang}";
                 string noiDung = TaoKhungHtml(
@@ -180,7 +155,7 @@ namespace FashionStore.API.Services
     </tr>
   </thead>
   <tbody>
-    {sbRows}
+    {TaoDongSanPhamHtml(thongTin.ChiTiets)}
   </tbody>
 </table>
 
@@ -242,49 +217,11 @@ namespace FashionStore.API.Services
                     ? "bạn"
                     : Encode(thongTin.TenKhachHang);
 
-                string linkDonHang = TaoLinkDonHang(thongTin.DonHangId);
-
-                var sbChiTiet = new StringBuilder();
-                sbChiTiet.Append($@"<div><strong>Mã đơn hàng:</strong> #{Encode(thongTin.MaDonHang)}</div>");
-                sbChiTiet.Append($@"<div><strong>Trạng thái đơn hàng:</strong> {Encode(NhanTrangThaiDon(thongTin.TrangThaiDonHang))}</div>");
-
-                if (!string.IsNullOrWhiteSpace(thongTin.TrangThaiVanChuyen))
-                {
-                    sbChiTiet.Append($@"<div><strong>Trạng thái vận chuyển:</strong> {Encode(NhanTrangThaiVanChuyen(thongTin.TrangThaiVanChuyen))}</div>");
-                }
-
-                sbChiTiet.Append($@"<div><strong>Thanh toán:</strong> {Encode(NhanTrangThaiThanhToan(thongTin.TrangThaiThanhToan))} &bull; {DinhDangTien(thongTin.TongThanhToan)}</div>");
-
-                if (!string.IsNullOrWhiteSpace(thongTin.DonViVanChuyen))
-                {
-                    sbChiTiet.Append($@"<div><strong>Đơn vị vận chuyển:</strong> {Encode(thongTin.DonViVanChuyen)}</div>");
-                }
-
-                if (!string.IsNullOrWhiteSpace(thongTin.MaVanDon))
-                {
-                    sbChiTiet.Append($@"<div><strong>Mã vận đơn:</strong> <span style=""font-family:monospace;font-weight:700;color:#C94D14;"">{Encode(thongTin.MaVanDon)}</span></div>");
-                }
-
-                if (!string.IsNullOrWhiteSpace(thongTin.MaGiaoDichNganHang))
-                {
-                    sbChiTiet.Append($@"<div><strong>Mã giao dịch:</strong> <span style=""font-family:monospace;"">{Encode(thongTin.MaGiaoDichNganHang)}</span></div>");
-                }
-
-                sbChiTiet.Append($@"<div><strong>Thời gian cập nhật:</strong> {DinhDangThoiGian(thongTin.ThoiDiem)}</div>");
-
-                if (!string.IsNullOrWhiteSpace(thongTin.GhiChu))
-                {
-                    sbChiTiet.Append($@"<div style=""margin-top:6px;padding-top:6px;border-top:1px dashed #CBD5B1;""><strong>Ghi chú:</strong> {Encode(thongTin.GhiChu)}</div>");
-                }
-
-                string linkButtonHtml = string.IsNullOrWhiteSpace(linkDonHang)
-                    ? ""
-                    : $@"
-<div style=""margin-top:24px;text-align:center;"">
-  <a href=""{Encode(linkDonHang)}"" style=""display:inline-block;background-color:#162A45;color:#F6F7DF;text-decoration:none;font-weight:700;font-size:14px;padding:12px 26px;border-radius:999px;"">
-    Xem chi tiết đơn hàng
-  </a>
-</div>";
+                string linkButtonHtml = TaoNutLinkDonHangHtml(
+                    TaoLinkDonHang(thongTin.DonHangId),
+                    mauNen: "#162A45",
+                    mauChu: "#F6F7DF",
+                    nhanNut: "Xem chi tiết đơn hàng");
 
                 string noiDung = TaoKhungHtml(
                     nhanDe: nhanDe,
@@ -299,7 +236,7 @@ namespace FashionStore.API.Services
 <table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" style=""background-color:#F6F7DF;border:1px solid #D8DCBC;border-radius:12px;"">
   <tr>
     <td style=""padding:16px;font-size:14px;line-height:1.8;color:#0A0A0A;"">
-      {sbChiTiet}
+      {TaoChiTietCapNhatHtml(thongTin)}
     </td>
   </tr>
 </table>
@@ -346,8 +283,7 @@ namespace FashionStore.API.Services
 
                 throw new AuthServiceException(
                     503,
-                    "Không thể gửi email xác thực lúc này. Vui lòng kiểm tra cấu hình email hoặc thử lại sau."
-                );
+                    "Không thể gửi email xác thực lúc này. Vui lòng kiểm tra cấu hình email hoặc thử lại sau.");
             }
         }
 
@@ -385,12 +321,9 @@ namespace FashionStore.API.Services
 
         private string LayEmailNguoiGui()
         {
-            if (!string.IsNullOrWhiteSpace(_options.FromEmail))
-            {
-                return _options.FromEmail.Trim();
-            }
-
-            return (_options.Username ?? string.Empty).Trim();
+            return !string.IsNullOrWhiteSpace(_options.FromEmail)
+                ? _options.FromEmail.Trim()
+                : (_options.Username ?? string.Empty).Trim();
         }
 
         private async Task GuiQuaProviderAsync(
@@ -408,70 +341,85 @@ namespace FashionStore.API.Services
             if (!CoTheGuiEmail())
             {
                 throw new InvalidOperationException(
-                    "Chưa cấu hình đầy đủ thông tin gửi email (Email:Username / Email:Password hoặc Email:ApiKey)."
-                );
+                    "Chưa cấu hình đầy đủ thông tin gửi email (Email:Username / Email:Password hoặc Email:ApiKey).");
             }
 
             if (provider.Equals("Brevo", StringComparison.OrdinalIgnoreCase))
             {
-                using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                cts.CancelAfter(TimeSpan.FromSeconds(15));
-
-                using var request = new HttpRequestMessage(
-                    HttpMethod.Post,
-                    "https://api.brevo.com/v3/smtp/email");
-                request.Headers.Accept.Add(
-                    new MediaTypeWithQualityHeaderValue("application/json"));
-                request.Headers.Add("api-key", _options.ApiKey.Trim());
-                request.Content = JsonContent.Create(new
-                {
-                    sender = new { name = fromName, email = fromEmail },
-                    to = new[] { new { email = emailNhan } },
-                    subject = tieuDe,
-                    htmlContent = noiDungHtml
-                });
-
-                using var response = await _httpClient.SendAsync(request, cts.Token);
-                if (!response.IsSuccessStatusCode)
-                {
-                    string body = await response.Content.ReadAsStringAsync(cts.Token);
-                    throw new InvalidOperationException(
-                        $"Brevo API trả về {(int)response.StatusCode}: {body}");
-                }
-
+                await GuiQuaHttpApiAsync(
+                    "https://api.brevo.com/v3/smtp/email",
+                    request =>
+                    {
+                        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                        request.Headers.Add("api-key", _options.ApiKey.Trim());
+                    },
+                    new
+                    {
+                        sender = new { name = fromName, email = fromEmail },
+                        to = new[] { new { email = emailNhan } },
+                        subject = tieuDe,
+                        htmlContent = noiDungHtml
+                    },
+                    "Brevo",
+                    cancellationToken);
                 return;
             }
 
             if (provider.Equals("Resend", StringComparison.OrdinalIgnoreCase))
             {
-                using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                cts.CancelAfter(TimeSpan.FromSeconds(15));
-
-                using var request = new HttpRequestMessage(
-                    HttpMethod.Post,
-                    "https://api.resend.com/emails");
-                request.Headers.Authorization = new AuthenticationHeaderValue(
-                    "Bearer",
-                    _options.ApiKey.Trim());
-                request.Content = JsonContent.Create(new
-                {
-                    from = $"{fromName} <{fromEmail}>",
-                    to = new[] { emailNhan },
-                    subject = tieuDe,
-                    html = noiDungHtml
-                });
-
-                using var response = await _httpClient.SendAsync(request, cts.Token);
-                if (!response.IsSuccessStatusCode)
-                {
-                    string body = await response.Content.ReadAsStringAsync(cts.Token);
-                    throw new InvalidOperationException(
-                        $"Resend API trả về {(int)response.StatusCode}: {body}");
-                }
-
+                await GuiQuaHttpApiAsync(
+                    "https://api.resend.com/emails",
+                    request =>
+                    {
+                        request.Headers.Authorization =
+                            new AuthenticationHeaderValue("Bearer", _options.ApiKey.Trim());
+                    },
+                    new
+                    {
+                        from = $"{fromName} <{fromEmail}>",
+                        to = new[] { emailNhan },
+                        subject = tieuDe,
+                        html = noiDungHtml
+                    },
+                    "Resend",
+                    cancellationToken);
                 return;
             }
 
+            await GuiQuaSmtpAsync(fromEmail, fromName, emailNhan, tieuDe, noiDungHtml, cancellationToken);
+        }
+
+        private async Task GuiQuaHttpApiAsync(
+            string url,
+            Action<HttpRequestMessage> cauHinhHeader,
+            object payload,
+            string tenProvider,
+            CancellationToken cancellationToken)
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(HttpTimeout);
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, url);
+            cauHinhHeader(request);
+            request.Content = JsonContent.Create(payload);
+
+            using var response = await _httpClient.SendAsync(request, cts.Token);
+            if (!response.IsSuccessStatusCode)
+            {
+                string body = await response.Content.ReadAsStringAsync(cts.Token);
+                throw new InvalidOperationException(
+                    $"{tenProvider} API trả về {(int)response.StatusCode}: {body}");
+            }
+        }
+
+        private async Task GuiQuaSmtpAsync(
+            string fromEmail,
+            string fromName,
+            string emailNhan,
+            string tieuDe,
+            string noiDungHtml,
+            CancellationToken cancellationToken)
+        {
             // Default: SMTP (Gmail smtp.gmail.com:587 với App Password)
             using var message = new MailMessage
             {
@@ -508,6 +456,89 @@ namespace FashionStore.API.Services
             }
 
             return $"{_options.FrontendBaseUrl.TrimEnd('/')}/don-hang/{donHangId}";
+        }
+
+        private static string TaoNutLinkDonHangHtml(
+            string linkDonHang,
+            string mauNen,
+            string mauChu,
+            string nhanNut)
+        {
+            if (string.IsNullOrWhiteSpace(linkDonHang))
+            {
+                return "";
+            }
+
+            return $@"
+<div style=""margin-top:24px;text-align:center;"">
+  <a href=""{Encode(linkDonHang)}"" style=""display:inline-block;background-color:{mauNen};color:{mauChu};text-decoration:none;font-weight:700;font-size:14px;padding:12px 26px;border-radius:999px;"">
+    {nhanNut}
+  </a>
+</div>";
+        }
+
+        private static string TaoDongSanPhamHtml(IEnumerable<ThongBaoEmailSanPhamDto> chiTiets)
+        {
+            var sbRows = new StringBuilder();
+            foreach (var item in chiTiets)
+            {
+                string phanLoai = string.Join(" / ", new[]
+                {
+                    item.TenMauSac,
+                    item.TenKichCo
+                }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+                string tenVaPhanLoai = string.IsNullOrWhiteSpace(phanLoai)
+                    ? Encode(item.TenSanPham)
+                    : $"{Encode(item.TenSanPham)}<br/><span style=\"font-size:12px;color:#475569;\">{Encode(phanLoai)}</span>";
+
+                sbRows.Append($@"
+<tr>
+  <td style=""padding:10px 8px;border-bottom:1px solid #E5E7CE;color:#0A0A0A;font-size:14px;"">{tenVaPhanLoai}</td>
+  <td style=""padding:10px 8px;border-bottom:1px solid #E5E7CE;text-align:center;color:#0A0A0A;font-size:14px;"">{item.SoLuong}</td>
+  <td style=""padding:10px 8px;border-bottom:1px solid #E5E7CE;text-align:right;color:#0A0A0A;font-size:14px;font-weight:600;"">{DinhDangTien(item.ThanhTien)}</td>
+</tr>");
+            }
+
+            return sbRows.ToString();
+        }
+
+        private static string TaoChiTietCapNhatHtml(ThongBaoEmailCapNhatDonHangDto thongTin)
+        {
+            var sbChiTiet = new StringBuilder();
+            sbChiTiet.Append($@"<div><strong>Mã đơn hàng:</strong> #{Encode(thongTin.MaDonHang)}</div>");
+            sbChiTiet.Append($@"<div><strong>Trạng thái đơn hàng:</strong> {Encode(NhanTrangThaiDon(thongTin.TrangThaiDonHang))}</div>");
+
+            if (!string.IsNullOrWhiteSpace(thongTin.TrangThaiVanChuyen))
+            {
+                sbChiTiet.Append($@"<div><strong>Trạng thái vận chuyển:</strong> {Encode(NhanTrangThaiVanChuyen(thongTin.TrangThaiVanChuyen))}</div>");
+            }
+
+            sbChiTiet.Append($@"<div><strong>Thanh toán:</strong> {Encode(NhanTrangThaiThanhToan(thongTin.TrangThaiThanhToan))} &bull; {DinhDangTien(thongTin.TongThanhToan)}</div>");
+
+            if (!string.IsNullOrWhiteSpace(thongTin.DonViVanChuyen))
+            {
+                sbChiTiet.Append($@"<div><strong>Đơn vị vận chuyển:</strong> {Encode(thongTin.DonViVanChuyen)}</div>");
+            }
+
+            if (!string.IsNullOrWhiteSpace(thongTin.MaVanDon))
+            {
+                sbChiTiet.Append($@"<div><strong>Mã vận đơn:</strong> <span style=""font-family:monospace;font-weight:700;color:#C94D14;"">{Encode(thongTin.MaVanDon)}</span></div>");
+            }
+
+            if (!string.IsNullOrWhiteSpace(thongTin.MaGiaoDichNganHang))
+            {
+                sbChiTiet.Append($@"<div><strong>Mã giao dịch:</strong> <span style=""font-family:monospace;"">{Encode(thongTin.MaGiaoDichNganHang)}</span></div>");
+            }
+
+            sbChiTiet.Append($@"<div><strong>Thời gian cập nhật:</strong> {DinhDangThoiGian(thongTin.ThoiDiem)}</div>");
+
+            if (!string.IsNullOrWhiteSpace(thongTin.GhiChu))
+            {
+                sbChiTiet.Append($@"<div style=""margin-top:6px;padding-top:6px;border-top:1px dashed #CBD5B1;""><strong>Ghi chú:</strong> {Encode(thongTin.GhiChu)}</div>");
+            }
+
+            return sbChiTiet.ToString();
         }
 
         private static string TaoKhoiOtpHtml(string maOtp, int soPhutHetHan)
@@ -578,8 +609,7 @@ namespace FashionStore.API.Services
                     $"[FashionStore] Đã xác nhận thanh toán đơn #{ma}",
                     "THANH TOÁN THÀNH CÔNG",
                     $"Đơn hàng #{ma} đã được xác nhận thanh toán",
-                    "Chúng tôi đã nhận được khoản thanh toán chuyển khoản cho đơn hàng của bạn. Đơn hàng sẽ sớm được chuẩn bị và bàn giao cho đơn vị vận chuyển."
-                );
+                    "Chúng tôi đã nhận được khoản thanh toán chuyển khoản cho đơn hàng của bạn. Đơn hàng sẽ sớm được chuẩn bị và bàn giao cho đơn vị vận chuyển.");
             }
 
             if (info.SuKien == "giao_thanh_cong_cod" ||
@@ -590,8 +620,7 @@ namespace FashionStore.API.Services
                     $"[FashionStore] Giao hàng thành công đơn #{ma}",
                     "GIAO HÀNG THÀNH CÔNG",
                     $"Đơn hàng #{ma} đã được giao thành công!",
-                    "Kiện hàng của bạn đã được giao thành công. Cảm ơn bạn đã tin tưởng và lựa chọn FashionStore — chúc bạn có trải nghiệm thật ưng ý với sản phẩm!"
-                );
+                    "Kiện hàng của bạn đã được giao thành công. Cảm ơn bạn đã tin tưởng và lựa chọn FashionStore — chúc bạn có trải nghiệm thật ưng ý với sản phẩm!");
             }
 
             if (info.SuKien == "admin_huy_don" || info.SuKien == "khach_huy_don" ||
@@ -605,8 +634,7 @@ namespace FashionStore.API.Services
                     $"[FashionStore] Đơn hàng #{ma} đã được hủy",
                     "THÔNG BÁO HỦY ĐƠN",
                     $"Đơn hàng #{ma} đã chuyển sang trạng thái Đã hủy",
-                    $"{nguoiHuy}. Nếu cần hỗ trợ đặt lại sản phẩm hoặc kiểm tra thanh toán, bạn hãy liên hệ với FashionStore nhé."
-                );
+                    $"{nguoiHuy}. Nếu cần hỗ trợ đặt lại sản phẩm hoặc kiểm tra thanh toán, bạn hãy liên hệ với FashionStore nhé.");
             }
 
             if (info.SuKien == "van_chuyen")
@@ -617,26 +645,22 @@ namespace FashionStore.API.Services
                         $"[FashionStore] Đơn #{ma} đã bàn giao vận chuyển",
                         "ĐÃ BÀN GIAO VẬN CHUYỂN",
                         $"Đơn hàng #{ma} đã được lấy hàng",
-                        "Đơn vị vận chuyển đã tiếp nhận kiện hàng của bạn và đang chuẩn bị trung chuyển."
-                    ),
+                        "Đơn vị vận chuyển đã tiếp nhận kiện hàng của bạn và đang chuẩn bị trung chuyển."),
                     "dang_giao" => (
                         $"[FashionStore] Đơn #{ma} đang trên đường giao đến bạn",
                         "ĐANG GIAO HÀNG",
                         $"Đơn hàng #{ma} đang được giao",
-                        "Shipper đang trên đường giao đơn hàng đến địa chỉ của bạn. Vui lòng chú ý điện thoại để nhận hàng thuận tiện nhé."
-                    ),
+                        "Shipper đang trên đường giao đơn hàng đến địa chỉ của bạn. Vui lòng chú ý điện thoại để nhận hàng thuận tiện nhé."),
                     "giao_that_bai" => (
                         $"[FashionStore] Cập nhật giao hàng đơn #{ma}",
                         "GIAO HÀNG CHƯA THÀNH CÔNG",
                         $"Lần giao hàng cho đơn #{ma} chưa thành công",
-                        "Đơn vị vận chuyển chưa thể giao kiện hàng trong lần giao vừa qua. Vui lòng giữ liên lạc hoặc kiểm tra chi tiết đơn hàng để sắp xếp giao lại."
-                    ),
+                        "Đơn vị vận chuyển chưa thể giao kiện hàng trong lần giao vừa qua. Vui lòng giữ liên lạc hoặc kiểm tra chi tiết đơn hàng để sắp xếp giao lại."),
                     _ => (
                         $"[FashionStore] Cập nhật vận chuyển đơn #{ma}",
                         "CẬP NHẬT VẬN CHUYỂN",
                         $"Cập nhật tiến độ giao hàng #{ma}",
-                        "Thông tin vận chuyển cho đơn hàng của bạn vừa được quản trị viên cập nhật."
-                    )
+                        "Thông tin vận chuyển cho đơn hàng của bạn vừa được quản trị viên cập nhật.")
                 };
             }
 
@@ -646,26 +670,22 @@ namespace FashionStore.API.Services
                     $"[FashionStore] Đơn hàng #{ma} đã được xác nhận",
                     "ĐÃ XÁC NHẬN ĐƠN HÀNG",
                     $"Đơn hàng #{ma} đã được xác nhận",
-                    "Quản trị viên đã xác nhận đơn hàng của bạn và sẽ chuyển sang khâu đóng gói ngay sau đây."
-                ),
+                    "Quản trị viên đã xác nhận đơn hàng của bạn và sẽ chuyển sang khâu đóng gói ngay sau đây."),
                 "dang_chuan_bi" => (
                     $"[FashionStore] Đơn hàng #{ma} đang được chuẩn bị",
                     "ĐANG CHUẨN BỊ HÀNG",
                     $"Đơn hàng #{ma} đang được đóng gói",
-                    "FashionStore đang kiểm tra chất lượng và đóng gói cẩn thận sản phẩm trong đơn hàng của bạn."
-                ),
+                    "FashionStore đang kiểm tra chất lượng và đóng gói cẩn thận sản phẩm trong đơn hàng của bạn."),
                 "dang_giao" => (
                     $"[FashionStore] Đơn hàng #{ma} đang giao đến bạn",
                     "ĐANG GIAO HÀNG",
                     $"Đơn hàng #{ma} đang trên đường giao",
-                    "Đơn hàng của bạn đang trên đường vận chuyển đến địa chỉ nhận hàng."
-                ),
+                    "Đơn hàng của bạn đang trên đường vận chuyển đến địa chỉ nhận hàng."),
                 _ => (
                     $"[FashionStore] Cập nhật trạng thái đơn #{ma}",
                     "CẬP NHẬT ĐƠN HÀNG",
                     $"Đơn hàng #{ma}: {NhanTrangThaiDon(info.TrangThaiDonHang)}",
-                    "Trạng thái đơn hàng của bạn vừa được cập nhật."
-                )
+                    "Trạng thái đơn hàng của bạn vừa được cập nhật.")
             };
         }
 
@@ -705,20 +725,13 @@ namespace FashionStore.API.Services
             _ => code ?? "Thanh toán"
         };
 
-        private static string DinhDangTien(decimal soTien)
-        {
-            return $"{soTien.ToString("#,##0", ViCulture)} ₫";
-        }
+        private static string DinhDangTien(decimal soTien) =>
+            $"{soTien.ToString("#,##0", ViCulture)} ₫";
 
-        private static string DinhDangThoiGian(DateTimeOffset utcTime)
-        {
-            var vnZone = TimeSpan.FromHours(7);
-            return utcTime.ToOffset(vnZone).ToString("HH:mm 'ngày' dd/MM/yyyy", ViCulture);
-        }
+        private static string DinhDangThoiGian(DateTimeOffset utcTime) =>
+            utcTime.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm 'ngày' dd/MM/yyyy", ViCulture);
 
-        private static string Encode(string? input)
-        {
-            return WebUtility.HtmlEncode(input ?? string.Empty);
-        }
+        private static string Encode(string? input) =>
+            WebUtility.HtmlEncode(input ?? string.Empty);
     }
 }

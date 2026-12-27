@@ -1,17 +1,28 @@
-﻿
+using System.Linq.Expressions;
 using FashionStore.API.Data;
 using FashionStore.API.DTOs.Catalog;
+using FashionStore.API.Helpers;
 using FashionStore.API.Interfaces;
 using FashionStore.API.Models.Entities;
-
 using Microsoft.EntityFrameworkCore;
-
-using Npgsql;
 
 namespace FashionStore.API.Services
 {
     public class KichCoService : IKichCoService
     {
+        private static readonly Expression<Func<KichCo, KichCoResponseDto>> MapDtoExpr =
+            x => new KichCoResponseDto
+            {
+                Id = x.Id,
+                Ma = x.Ma,
+                TenHienThi = x.TenHienThi,
+                ThuTuHienThi = x.ThuTuHienThi,
+                DangHoatDong = x.DangHoatDong
+            };
+
+        private static readonly Func<KichCo, KichCoResponseDto> MapDto =
+            MapDtoExpr.Compile();
+
         private readonly AppDbContext _context;
 
         public KichCoService(AppDbContext context)
@@ -19,17 +30,11 @@ namespace FashionStore.API.Services
             _context = context;
         }
 
-        // =========================================
-        // LAY DANH SACH KICH CO
-        // =========================================
-
         public async Task<List<KichCoResponseDto>> LayDanhSachAsync(
             bool baoGomNgungHoatDong,
             CancellationToken cancellationToken)
         {
-            var query = _context.KichCos
-                .AsNoTracking()
-                .AsQueryable();
+            var query = _context.KichCos.AsNoTracking();
 
             if (!baoGomNgungHoatDong)
             {
@@ -39,27 +44,15 @@ namespace FashionStore.API.Services
             return await query
                 .OrderBy(x => x.ThuTuHienThi)
                 .ThenBy(x => x.Ma)
-                .Select(x => new KichCoResponseDto
-                {
-                    Id = x.Id,
-                    Ma = x.Ma,
-                    TenHienThi = x.TenHienThi,
-                    ThuTuHienThi = x.ThuTuHienThi,
-                    DangHoatDong = x.DangHoatDong
-                })
+                .Select(MapDtoExpr)
                 .ToListAsync(cancellationToken);
         }
-
-        // =========================================
-        // TAO KICH CO
-        // =========================================
 
         public async Task<KichCoResponseDto> TaoAsync(
             KichCoRequestDto dto,
             CancellationToken cancellationToken)
         {
             string ma = dto.Ma.Trim().ToUpperInvariant();
-
             string ten = dto.TenHienThi.Trim();
 
             bool daTonTai = await _context.KichCos
@@ -67,10 +60,7 @@ namespace FashionStore.API.Services
 
             if (daTonTai)
             {
-                throw new CatalogServiceException(
-                    409,
-                    "Mã kích cỡ đã tồn tại."
-                );
+                throw new CatalogServiceException(409, "Mã kích cỡ đã tồn tại.");
             }
 
             var kichCo = new KichCo
@@ -84,26 +74,13 @@ namespace FashionStore.API.Services
 
             _context.KichCos.Add(kichCo);
 
-            try
-            {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException ex)
-                when (ex.InnerException is PostgresException pg &&
-                      pg.SqlState == PostgresErrorCodes.UniqueViolation)
-            {
-                throw new CatalogServiceException(
-                    409,
-                    "Mã kích cỡ đã tồn tại."
-                );
-            }
+            await DbLockHelper.LuuHoacNemLoiTrungAsync(
+                _context,
+                () => new CatalogServiceException(409, "Mã kích cỡ đã tồn tại."),
+                cancellationToken);
 
-            return TaoResponse(kichCo);
+            return MapDto(kichCo);
         }
-
-        // =========================================
-        // CAP NHAT KICH CO
-        // =========================================
 
         public async Task<KichCoResponseDto?> CapNhatAsync(
             Guid id,
@@ -111,10 +88,7 @@ namespace FashionStore.API.Services
             CancellationToken cancellationToken)
         {
             var kichCo = await _context.KichCos
-                .FirstOrDefaultAsync(
-                    x => x.Id == id,
-                    cancellationToken
-                );
+                .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
             if (kichCo == null)
             {
@@ -122,57 +96,34 @@ namespace FashionStore.API.Services
             }
 
             string ma = dto.Ma.Trim().ToUpperInvariant();
-
             string ten = dto.TenHienThi.Trim();
 
             bool maDaTonTai = await _context.KichCos
-                .AnyAsync(
-                    x => x.Id != id && x.Ma == ma,
-                    cancellationToken
-                );
+                .AnyAsync(x => x.Id != id && x.Ma == ma, cancellationToken);
 
             if (maDaTonTai)
             {
-                throw new CatalogServiceException(
-                    409,
-                    "Mã kích cỡ đã được sử dụng."
-                );
+                throw new CatalogServiceException(409, "Mã kích cỡ đã được sử dụng.");
             }
 
             kichCo.Ma = ma;
             kichCo.TenHienThi = ten;
             kichCo.ThuTuHienThi = dto.ThuTuHienThi;
 
-            try
-            {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException ex)
-                when (ex.InnerException is PostgresException pg &&
-                      pg.SqlState == PostgresErrorCodes.UniqueViolation)
-            {
-                throw new CatalogServiceException(
-                    409,
-                    "Mã kích cỡ đã được sử dụng."
-                );
-            }
+            await DbLockHelper.LuuHoacNemLoiTrungAsync(
+                _context,
+                () => new CatalogServiceException(409, "Mã kích cỡ đã được sử dụng."),
+                cancellationToken);
 
-            return TaoResponse(kichCo);
+            return MapDto(kichCo);
         }
-
-        // =========================================
-        // NGUNG HOAT DONG
-        // =========================================
 
         public async Task<bool> NgungHoatDongAsync(
             Guid id,
             CancellationToken cancellationToken)
         {
             var kichCo = await _context.KichCos
-                .FirstOrDefaultAsync(
-                    x => x.Id == id,
-                    cancellationToken
-                );
+                .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
             if (kichCo == null)
             {
@@ -180,26 +131,9 @@ namespace FashionStore.API.Services
             }
 
             kichCo.DangHoatDong = false;
-
             await _context.SaveChangesAsync(cancellationToken);
 
             return true;
-        }
-
-        // =========================================
-        // TAO RESPONSE
-        // =========================================
-
-        private static KichCoResponseDto TaoResponse(KichCo x)
-        {
-            return new KichCoResponseDto
-            {
-                Id = x.Id,
-                Ma = x.Ma,
-                TenHienThi = x.TenHienThi,
-                ThuTuHienThi = x.ThuTuHienThi,
-                DangHoatDong = x.DangHoatDong
-            };
         }
     }
 }

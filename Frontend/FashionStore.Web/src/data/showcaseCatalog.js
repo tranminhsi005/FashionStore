@@ -1,4 +1,4 @@
-﻿const GLB_URLS = {
+const GLB_URLS = {
   setNau: new URL("../assets/glb/set-nau.glb", import.meta.url).href,
   giayPuma: new URL("../assets/glb/giay-puma.glb", import.meta.url).href,
   aoTayDai: new URL(
@@ -12,27 +12,6 @@
   ).href,
   guoc: new URL("../assets/glb/guoc.glb", import.meta.url).href,
 };
-
-export const HERO_STAGE_MODELS = [
-  {
-    id: "hero-set-nau",
-    label: "Set Nâu Studio",
-    subtitle: "Layering phom hộp · Chiều sâu 3D",
-    url: GLB_URLS.setNau,
-  },
-  {
-    id: "hero-sneaker",
-    label: "Sneaker Street",
-    subtitle: "Đế khối thể thao · Chuẩn tỷ lệ",
-    url: GLB_URLS.giayPuma,
-  },
-  {
-    id: "hero-ao-choang",
-    label: "Áo Choàng Đương Đại",
-    subtitle: "Draping tự nhiên · Phong cách Studio",
-    url: GLB_URLS.setAoChoang,
-  },
-];
 
 export const SHOWCASE_FALLBACK_ITEMS = [
   {

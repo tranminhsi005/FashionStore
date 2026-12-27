@@ -10,6 +10,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { layChiTietDonHang } from "../../services/orderService";
+import { dinhDangDiaChiDayDu } from "../../utils/formatAddress";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { formatDateTime } from "../../utils/formatDate";
 import {
@@ -25,6 +26,70 @@ import EmptyState from "../../components/common/EmptyState";
 import Button from "../../components/common/Button";
 import AlertBanner from "../../components/common/AlertBanner";
 import { useAiDraft } from "../../hooks/useAiAgent";
+
+function taoThongTinVietQr(donHang) {
+  if (donHang.thongTinVietQr) return donHang.thongTinVietQr;
+  const soTien = Math.round(Number(donHang.tongThanhToan || 0));
+  return {
+    maNganHang: "VCB",
+    tenNganHang: "Vietcombank",
+    soTaiKhoan: "1060862045",
+    chuTaiKhoan: "TRAN MINH SI",
+    soTien,
+    noiDungChuyenKhoan: donHang.maDonHang,
+    qrUrl: `https://img.vietqr.io/image/VCB-1060862045-compact2.png?amount=${soTien}&addInfo=${encodeURIComponent(donHang.maDonHang || "")}&accountName=${encodeURIComponent("TRAN MINH SI")}`,
+  };
+}
+
+function CopyFieldButton({ copied, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="fs-tactile inline-flex items-center gap-1 rounded-pill border border-line-strong bg-surface px-2.5 py-1 text-xs font-semibold text-[#0A1A3C] hover:bg-[#0A1A3C] hover:text-white"
+    >
+      {copied ? (
+        <>
+          <Check size={12} className="text-success" />
+          <span>Đã chép</span>
+        </>
+      ) : (
+        <>
+          <Copy size={12} />
+          <span>Sao chép</span>
+        </>
+      )}
+    </button>
+  );
+}
+
+function VietQrInfoRow({
+  label,
+  value,
+  highlight = false,
+  valueClassName = "font-bold text-ink-strong",
+  copyAction = null,
+}) {
+  const rowTone = highlight
+    ? "border-cobalt/35 bg-cobalt-soft/60"
+    : "border-line bg-surface-muted/70";
+
+  return (
+    <div
+      className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border ${rowTone} px-4 py-2.5`}
+    >
+      <span className="text-muted">{label}</span>
+      {copyAction ? (
+        <div className="flex items-center gap-2">
+          <span className={valueClassName}>{value}</span>
+          {copyAction}
+        </div>
+      ) : (
+        <span className={valueClassName}>{value}</span>
+      )}
+    </div>
+  );
+}
 
 export default function OrderDetailPage() {
   const { id } = useParams();
@@ -49,14 +114,17 @@ export default function OrderDetailPage() {
         donHang?.trangThai === "cho_xac_nhan" ||
         donHang?.trangThai === "da_xac_nhan";
       if (!coTheHuy) {
-        setFsDraftNotice("Đơn hàng hiện tại không còn ở trạng thái cho phép hủy.");
+        setFsDraftNotice(
+          "Đơn hàng hiện tại không còn ở trạng thái cho phép hủy.",
+        );
         return;
       }
       setFsDraftNotice("");
       setCancelDraft({
         id: draft.id,
         lyDoHuy: draft.payload?.lyDoHuy || "",
-        summary: draft.summary || "FS đã mở form hủy đơn và điền sẵn lý do nháp.",
+        summary:
+          draft.summary || "FS đã mở form hủy đơn và điền sẵn lý do nháp.",
       });
     },
   });
@@ -155,15 +223,7 @@ export default function OrderDetailPage() {
     donHang.trangThaiThanhToan !== "da_thanh_toan" &&
     donHang.trangThai !== "da_huy" &&
     donHang.trangThai !== "da_giao";
-  const vietQr = donHang.thongTinVietQr || {
-    maNganHang: "VCB",
-    tenNganHang: "Vietcombank",
-    soTaiKhoan: "1060862045",
-    chuTaiKhoan: "TRAN MINH SI",
-    soTien: Math.round(Number(donHang.tongThanhToan || 0)),
-    noiDungChuyenKhoan: donHang.maDonHang,
-    qrUrl: `https://img.vietqr.io/image/VCB-1060862045-compact2.png?amount=${Math.round(Number(donHang.tongThanhToan || 0))}&addInfo=${encodeURIComponent(donHang.maDonHang || "")}&accountName=${encodeURIComponent("TRAN MINH SI")}`,
-  };
+  const vietQr = taoThongTinVietQr(donHang);
   const orderStatus = getOrderStatusInfo(donHang.trangThai);
   const paymentStatus = getPaymentStatusInfo(donHang.trangThaiThanhToan);
 
@@ -175,7 +235,11 @@ export default function OrderDetailPage() {
             role="status"
             className="mb-7 flex items-start gap-3.5 rounded-2xl border border-success-border bg-success-bg p-5 text-success shadow-subtle"
           >
-            <CheckCircle2 size={22} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <CheckCircle2
+              size={22}
+              className="mt-0.5 shrink-0"
+              aria-hidden="true"
+            />
             <div>
               <p className="font-display text-base font-bold">
                 Đặt hàng thành công!
@@ -257,99 +321,54 @@ export default function OrderDetailPage() {
               </div>
 
               <div className="space-y-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-muted/70 px-4 py-2.5">
-                  <span className="text-muted">Ngân hàng</span>
-                  <span className="font-bold text-ink-strong">
-                    {vietQr.tenNganHang} ({vietQr.maNganHang})
-                  </span>
-                </div>
+                <VietQrInfoRow
+                  label="Ngân hàng"
+                  value={`${vietQr.tenNganHang} (${vietQr.maNganHang})`}
+                />
 
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-muted/70 px-4 py-2.5">
-                  <span className="text-muted">Chủ tài khoản</span>
-                  <span className="font-bold text-ink-strong">
-                    {vietQr.chuTaiKhoan}
-                  </span>
-                </div>
+                <VietQrInfoRow
+                  label="Chủ tài khoản"
+                  value={vietQr.chuTaiKhoan}
+                />
 
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-muted/70 px-4 py-2.5">
-                  <span className="text-muted">Số tài khoản</span>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-ink-strong">
-                      {vietQr.soTaiKhoan}
-                    </span>
-                    <button
-                      type="button"
+                <VietQrInfoRow
+                  label="Số tài khoản"
+                  value={vietQr.soTaiKhoan}
+                  valueClassName="font-mono font-bold text-ink-strong"
+                  copyAction={
+                    <CopyFieldButton
+                      copied={daSaoChep === "stk"}
                       onClick={() => xuLySaoChep("stk", vietQr.soTaiKhoan)}
-                      className="fs-tactile inline-flex items-center gap-1 rounded-pill border border-line-strong bg-surface px-2.5 py-1 text-xs font-semibold text-[#0A1A3C] hover:bg-[#0A1A3C] hover:text-white"
-                    >
-                      {daSaoChep === "stk" ? (
-                        <>
-                          <Check size={12} className="text-success" />
-                          <span>Đã chép</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={12} />
-                          <span>Sao chép</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
+                    />
+                  }
+                />
 
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-muted/70 px-4 py-2.5">
-                  <span className="text-muted">Số tiền</span>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-accent tabular-nums">
-                      {dinhDangTienVietNam(vietQr.soTien)}
-                    </span>
-                    <button
-                      type="button"
+                <VietQrInfoRow
+                  label="Số tiền"
+                  value={dinhDangTienVietNam(vietQr.soTien)}
+                  valueClassName="font-mono font-bold text-accent tabular-nums"
+                  copyAction={
+                    <CopyFieldButton
+                      copied={daSaoChep === "tien"}
                       onClick={() => xuLySaoChep("tien", vietQr.soTien)}
-                      className="fs-tactile inline-flex items-center gap-1 rounded-pill border border-line-strong bg-surface px-2.5 py-1 text-xs font-semibold text-[#0A1A3C] hover:bg-[#0A1A3C] hover:text-white"
-                    >
-                      {daSaoChep === "tien" ? (
-                        <>
-                          <Check size={12} className="text-success" />
-                          <span>Đã chép</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={12} />
-                          <span>Sao chép</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
+                    />
+                  }
+                />
 
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cobalt/35 bg-cobalt-soft/60 px-4 py-2.5">
-                  <span className="text-muted">Nội dung chuyển khoản</span>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-cobalt">
-                      {vietQr.noiDungChuyenKhoan}
-                    </span>
-                    <button
-                      type="button"
+                <VietQrInfoRow
+                  label="Nội dung chuyển khoản"
+                  value={vietQr.noiDungChuyenKhoan}
+                  highlight
+                  valueClassName="font-mono font-bold text-cobalt"
+                  copyAction={
+                    <CopyFieldButton
+                      copied={daSaoChep === "noidung"}
                       onClick={() =>
                         xuLySaoChep("noidung", vietQr.noiDungChuyenKhoan)
                       }
-                      className="fs-tactile inline-flex items-center gap-1 rounded-pill border border-line-strong bg-surface px-2.5 py-1 text-xs font-semibold text-[#0A1A3C] hover:bg-[#0A1A3C] hover:text-white"
-                    >
-                      {daSaoChep === "noidung" ? (
-                        <>
-                          <Check size={12} className="text-success" />
-                          <span>Đã chép</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={12} />
-                          <span>Sao chép</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
+                    />
+                  }
+                />
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                   <p className="text-xs text-muted">
@@ -402,9 +421,12 @@ export default function OrderDetailPage() {
               {donHang.soDienThoaiNhan}
             </p>
             <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-              {donHang.diaChiChiTietNhan}, {donHang.phuongXaNhan},{" "}
-              {donHang.quanHuyenNhan && `${donHang.quanHuyenNhan}, `}
-              {donHang.tinhThanhNhan}
+              {dinhDangDiaChiDayDu({
+                diaChiChiTiet: donHang.diaChiChiTietNhan,
+                phuongXa: donHang.phuongXaNhan,
+                quanHuyen: donHang.quanHuyenNhan,
+                tinhThanh: donHang.tinhThanhNhan,
+              })}
             </p>
           </section>
 

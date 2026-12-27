@@ -48,13 +48,12 @@ namespace FashionStore.API.Services
                 AiStorefrontPopularSnapshotDto snapshot =
                     await TaoSnapshotMoiAsync(cancellationToken);
 
-                int ttlMinutes = Math.Clamp(_options.CacheMinutes, 1, 15);
                 _cache.Set(
                     CacheKey,
                     snapshot,
                     new MemoryCacheEntryOptions
                     {
-                        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(ttlMinutes),
+                        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(LaySoPhutCache()),
                     });
 
                 return snapshot;
@@ -65,11 +64,13 @@ namespace FashionStore.API.Services
             }
         }
 
+        private int LaySoPhutCache() => Math.Clamp(_options.CacheMinutes, 1, 15);
+
         private async Task<AiStorefrontPopularSnapshotDto> TaoSnapshotMoiAsync(
             CancellationToken cancellationToken)
         {
             DateTimeOffset nowVn = DateTimeOffset.UtcNow.ToOffset(VnOffset);
-            int ttlMinutes = Math.Clamp(_options.CacheMinutes, 1, 15);
+            int ttlMinutes = LaySoPhutCache();
 
             var sanPhamsDangBan = await _context.SanPhams
                 .AsNoTracking()
@@ -103,47 +104,14 @@ namespace FashionStore.API.Services
             var mapSanPham = sanPhamsDangBan.ToDictionary(x => x.Id, x => x);
 
             // Dem luot mua 30 ngay gan nhat (KHONG lay doanh thu hay du lieu khach hang)
-            DateTimeOffset tu30NgayUtc = DateTimeOffset.UtcNow.AddDays(-30);
-            var topBanChay30Ngay = await _context.ChiTietDonHangs
-                .AsNoTracking()
-                .Where(ct =>
-                    ct.DonHang.NgayTao >= tu30NgayUtc &&
-                    ct.DonHang.TrangThai != "da_huy" &&
-                    ct.SanPhamId.HasValue &&
-                    ct.SanPham != null &&
-                    ct.SanPham.TrangThai == "dang_ban")
-                .GroupBy(ct => ct.SanPhamId!.Value)
-                .Select(g => new
-                {
-                    SanPhamId = g.Key,
-                    TongSoLuong = g.Sum(x => x.SoLuong),
-                })
-                .OrderByDescending(x => x.TongSoLuong)
-                .Take(10)
-                .ToListAsync(cancellationToken);
-
-            if (topBanChay30Ngay.Count == 0)
+            var topBanChay = await LayTopBanChayAsync(DateTimeOffset.UtcNow.AddDays(-30), cancellationToken);
+            if (topBanChay.Count == 0)
             {
-                topBanChay30Ngay = await _context.ChiTietDonHangs
-                    .AsNoTracking()
-                    .Where(ct =>
-                        ct.DonHang.TrangThai != "da_huy" &&
-                        ct.SanPhamId.HasValue &&
-                        ct.SanPham != null &&
-                        ct.SanPham.TrangThai == "dang_ban")
-                    .GroupBy(ct => ct.SanPhamId!.Value)
-                    .Select(g => new
-                    {
-                        SanPhamId = g.Key,
-                        TongSoLuong = g.Sum(x => x.SoLuong),
-                    })
-                    .OrderByDescending(x => x.TongSoLuong)
-                    .Take(10)
-                    .ToListAsync(cancellationToken);
+                topBanChay = await LayTopBanChayAsync(null, cancellationToken);
             }
 
-            List<AiPublicProductSummaryDto> banChayNhat = new();
-            foreach (var item in topBanChay30Ngay)
+            var banChayNhat = new List<AiPublicProductSummaryDto>();
+            foreach (var item in topBanChay)
             {
                 if (mapSanPham.TryGetValue(item.SanPhamId, out var sp))
                 {
@@ -151,32 +119,34 @@ namespace FashionStore.API.Services
                 }
             }
 
-            var noiBatHot = sanPhamsDangBan
-                .Where(x => x.NoiBat)
-                .OrderByDescending(x => x.NgayTao)
+            var summaries = sanPhamsDangBan.Select(x => (Product: x, Summary: MapSummary(x, null))).ToList();
+
+            var noiBatHot = summaries
+                .Where(x => x.Product.NoiBat)
+                .OrderByDescending(x => x.Product.NgayTao)
                 .Take(10)
-                .Select(x => MapSummary(x, null))
+                .Select(x => x.Summary)
                 .ToList();
 
-            var moiNhat = sanPhamsDangBan
-                .OrderByDescending(x => x.NgayTao)
+            var moiNhat = summaries
+                .OrderByDescending(x => x.Product.NgayTao)
                 .Take(10)
-                .Select(x => MapSummary(x, null))
+                .Select(x => x.Summary)
                 .ToList();
 
-            var dangGiamGia = sanPhamsDangBan
-                .Select(x => MapSummary(x, null))
+            var dangGiamGia = summaries
+                .Select(x => x.Summary)
                 .Where(x => x.PhanTramGiamToiDa > 0)
                 .OrderByDescending(x => x.PhanTramGiamToiDa)
                 .Take(10)
                 .ToList();
 
-            var coMoHinh3D = sanPhamsDangBan
-                .Where(HasModel3D)
-                .OrderByDescending(x => x.NoiBat)
-                .ThenByDescending(x => x.NgayTao)
+            var coMoHinh3D = summaries
+                .Where(x => HasModel3D(x.Product))
+                .OrderByDescending(x => x.Product.NoiBat)
+                .ThenByDescending(x => x.Product.NgayTao)
                 .Take(10)
-                .Select(x => MapSummary(x, null))
+                .Select(x => x.Summary)
                 .ToList();
 
             var danhMucs = await _context.DanhMucs
@@ -184,24 +154,14 @@ namespace FashionStore.API.Services
                 .Where(x => x.DangHoatDong)
                 .OrderBy(x => x.ThuTuHienThi)
                 .ThenBy(x => x.Ten)
-                .Select(x => new AiCatalogRefItemDto
-                {
-                    Id = x.Id,
-                    Ten = x.Ten,
-                    Slug = x.Slug,
-                })
+                .Select(x => new AiCatalogRefItemDto { Id = x.Id, Ten = x.Ten, Slug = x.Slug })
                 .ToListAsync(cancellationToken);
 
             var thuongHieus = await _context.ThuongHieus
                 .AsNoTracking()
                 .Where(x => x.DangHoatDong)
                 .OrderBy(x => x.Ten)
-                .Select(x => new AiCatalogRefItemDto
-                {
-                    Id = x.Id,
-                    Ten = x.Ten,
-                    Slug = x.Slug,
-                })
+                .Select(x => new AiCatalogRefItemDto { Id = x.Id, Ten = x.Ten, Slug = x.Slug })
                 .ToListAsync(cancellationToken);
 
             var mauSacs = await _context.MauSacs
@@ -209,12 +169,7 @@ namespace FashionStore.API.Services
                 .Where(x => x.DangHoatDong)
                 .OrderBy(x => x.ThuTuHienThi)
                 .ThenBy(x => x.Ten)
-                .Select(x => new AiCatalogRefItemDto
-                {
-                    Id = x.Id,
-                    Ten = x.Ten,
-                    MaHex = x.MaHex,
-                })
+                .Select(x => new AiCatalogRefItemDto { Id = x.Id, Ten = x.Ten, MaHex = x.MaHex })
                 .ToListAsync(cancellationToken);
 
             var kichCos = await _context.KichCos
@@ -222,12 +177,7 @@ namespace FashionStore.API.Services
                 .Where(x => x.DangHoatDong)
                 .OrderBy(x => x.ThuTuHienThi)
                 .ThenBy(x => x.Ma)
-                .Select(x => new AiCatalogRefItemDto
-                {
-                    Id = x.Id,
-                    Ten = x.TenHienThi,
-                    Ma = x.Ma,
-                })
+                .Select(x => new AiCatalogRefItemDto { Id = x.Id, Ten = x.TenHienThi, Ma = x.Ma })
                 .ToListAsync(cancellationToken);
 
             return new AiStorefrontPopularSnapshotDto
@@ -246,6 +196,36 @@ namespace FashionStore.API.Services
             };
         }
 
+        private Task<List<TopBanChayProjection>> LayTopBanChayAsync(
+            DateTimeOffset? tuNgayUtc,
+            CancellationToken cancellationToken)
+        {
+            var query = _context.ChiTietDonHangs
+                .AsNoTracking()
+                .Where(ct =>
+                    ct.DonHang.TrangThai != "da_huy" &&
+                    ct.SanPhamId.HasValue &&
+                    ct.SanPham != null &&
+                    ct.SanPham.TrangThai == "dang_ban");
+
+            if (tuNgayUtc.HasValue)
+            {
+                DateTimeOffset mocThoiGian = tuNgayUtc.Value;
+                query = query.Where(ct => ct.DonHang.NgayTao >= mocThoiGian);
+            }
+
+            return query
+                .GroupBy(ct => ct.SanPhamId!.Value)
+                .Select(g => new TopBanChayProjection
+                {
+                    SanPhamId = g.Key,
+                    TongSoLuong = g.Sum(x => x.SoLuong),
+                })
+                .OrderByDescending(x => x.TongSoLuong)
+                .Take(10)
+                .ToListAsync(cancellationToken);
+        }
+
         private static bool HasModel3D(PublicProductProjection sp)
         {
             return sp.AnhUrls.Any(url =>
@@ -253,16 +233,21 @@ namespace FashionStore.API.Services
                 url.Split('?', '#')[0].EndsWith(".glb", StringComparison.OrdinalIgnoreCase));
         }
 
+        private static List<string> LayGiaTriDuyNhat(IEnumerable<string?> values)
+        {
+            return values
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Cast<string>()
+                .ToList();
+        }
+
         private static AiPublicProductSummaryDto MapSummary(
             PublicProductProjection sp,
             int? tongLuotMua)
         {
-            decimal giaThapNhat = sp.BienThes.Count > 0
-                ? sp.BienThes.Min(bt => bt.GiaBan)
-                : 0;
-            decimal giaCaoNhat = sp.BienThes.Count > 0
-                ? sp.BienThes.Max(bt => bt.GiaBan)
-                : 0;
+            decimal giaThapNhat = sp.BienThes.Count > 0 ? sp.BienThes.Min(bt => bt.GiaBan) : 0;
+            decimal giaCaoNhat = sp.BienThes.Count > 0 ? sp.BienThes.Max(bt => bt.GiaBan) : 0;
 
             var bienTheGiam = sp.BienThes
                 .Where(bt => bt.GiaNiemYet.HasValue && bt.GiaNiemYet.Value > bt.GiaBan)
@@ -272,15 +257,12 @@ namespace FashionStore.API.Services
                 ? bienTheGiam.Min(bt => bt.GiaNiemYet!.Value)
                 : null;
 
-            decimal phanTramGiamToiDa = 0;
-            if (bienTheGiam.Count > 0)
-            {
-                phanTramGiamToiDa = bienTheGiam
-                    .Max(bt => Math.Round(
-                        (bt.GiaNiemYet!.Value - bt.GiaBan) * 100m / bt.GiaNiemYet.Value,
-                        0,
-                        MidpointRounding.AwayFromZero));
-            }
+            decimal phanTramGiamToiDa = bienTheGiam.Count > 0
+                ? bienTheGiam.Max(bt => Math.Round(
+                    (bt.GiaNiemYet!.Value - bt.GiaBan) * 100m / bt.GiaNiemYet.Value,
+                    0,
+                    MidpointRounding.AwayFromZero))
+                : 0;
 
             return new AiPublicProductSummaryDto
             {
@@ -294,20 +276,16 @@ namespace FashionStore.API.Services
                 PhanTramGiamToiDa = phanTramGiamToiDa,
                 ConHang = sp.BienThes.Any(bt => bt.SoLuongTon > 0),
                 CoMoHinh3D = HasModel3D(sp),
-                MauSacs = sp.BienThes
-                    .Select(bt => bt.TenMauSac)
-                    .Where(x => !string.IsNullOrWhiteSpace(x))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .Cast<string>()
-                    .ToList(),
-                KichCos = sp.BienThes
-                    .Select(bt => bt.TenKichCo)
-                    .Where(x => !string.IsNullOrWhiteSpace(x))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .Cast<string>()
-                    .ToList(),
+                MauSacs = LayGiaTriDuyNhat(sp.BienThes.Select(bt => bt.TenMauSac)),
+                KichCos = LayGiaTriDuyNhat(sp.BienThes.Select(bt => bt.TenKichCo)),
                 TongLuotMua = tongLuotMua,
             };
+        }
+
+        private sealed class TopBanChayProjection
+        {
+            public Guid SanPhamId { get; set; }
+            public int TongSoLuong { get; set; }
         }
 
         private sealed class PublicProductProjection

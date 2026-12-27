@@ -1,29 +1,18 @@
 import axiosClient from "../api/axiosClient";
 
-export async function guiTinNhanStorefront({ message, history, currentRoute }) {
+async function guiTinNhan(endpoint, { message, history, currentRoute }) {
   const response = await axiosClient.post(
-    "/ai-agent/storefront/chat",
-    {
-      message,
-      history,
-      currentRoute,
-    },
+    endpoint,
+    { message, history, currentRoute },
     { timeout: 48000 },
   );
-
   return response.data?.data;
 }
 
-export async function guiTinNhanAdmin({ message, history, currentRoute }) {
-  const response = await axiosClient.post(
-    "/ai-agent/admin/chat",
-    {
-      message,
-      history,
-      currentRoute,
-    },
-    { timeout: 48000 },
-  );
+export function guiTinNhanStorefront(payload) {
+  return guiTinNhan("/ai-agent/storefront/chat", payload);
+}
 
-  return response.data?.data;
+export function guiTinNhanAdmin(payload) {
+  return guiTinNhan("/ai-agent/admin/chat", payload);
 }

@@ -14,13 +14,9 @@ import {
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { triggerFlyToCart } from "../../utils/flyToCart";
 import { layAnh2DChinh, tachMediaSanPham } from "../../utils/mediaType";
+import { prefersReducedMotion } from "../../utils/reducedMotion";
 
 gsap.registerPlugin(ScrollTrigger);
-
-function formatCompactPrice(gia) {
-  if (gia === null || gia === undefined) return "Liên hệ";
-  return dinhDangTienVietNam(gia);
-}
 
 function SplitTextChars({ text, className = "" }) {
   return (
@@ -151,11 +147,7 @@ function HomePage() {
 
   // Core GSAP + ScrollTrigger Choreography (Hero + Marquee)
   useEffect(() => {
-    const rm =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (rm) return undefined;
+    if (prefersReducedMotion()) return undefined;
 
     const ctx = gsap.context(() => {
       // Hero Intro: split char flip + arch reveal + footer row slide-up
@@ -301,11 +293,7 @@ function HomePage() {
 
   // Shop heading split-char 3D flip + staggered arch cards matching Fashion Store (2).html
   useEffect(() => {
-    if (dangTai) return undefined;
-    const rm =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (rm) return undefined;
+    if (dangTai || prefersReducedMotion()) return undefined;
 
     const ctx = gsap.context(() => {
       if (shopHeadingRef.current) {
@@ -617,7 +605,7 @@ function HomePage() {
 
                   <div className="mt-3.5 space-y-2.5">
                     <strong className="block text-base font-bold text-[#0A1A3C] tabular-nums">
-                      {formatCompactPrice(item.giaThapNhat)}
+                      {dinhDangTienVietNam(item.giaThapNhat)}
                     </strong>
                     <div className="grid grid-cols-2 gap-2">
                       <button

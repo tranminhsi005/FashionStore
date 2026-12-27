@@ -1,14 +1,10 @@
-﻿namespace FashionStore.API.Services
+namespace FashionStore.API.Services
 {
-    public class DiaChiServiceException : Exception
+    public class DiaChiServiceException : AppServiceException
     {
-        public int StatusCode { get; }
-
-        public DiaChiServiceException(
-            string message,
-            int statusCode = 400) : base(message)
+        public DiaChiServiceException(string message, int statusCode = 400)
+            : base(statusCode, message)
         {
-            StatusCode = statusCode;
         }
     }
 }

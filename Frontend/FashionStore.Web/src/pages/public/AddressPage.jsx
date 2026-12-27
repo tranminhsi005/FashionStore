@@ -9,6 +9,7 @@ import {
   xoaDiaChi,
 } from "../../services/addressService";
 import { layThongBaoLoi } from "../../utils/apiError";
+import { dinhDangDiaChiDayDu } from "../../utils/formatAddress";
 import Loading from "../../components/common/Loading";
 import AlertBanner from "../../components/common/AlertBanner";
 import EmptyState from "../../components/common/EmptyState";
@@ -28,6 +29,23 @@ const FORM_MAC_DINH = {
   diaChiChiTiet: "",
   laMacDinh: false,
 };
+
+function taoFormDiaChi(nguon, ghiDe = {}, macDinhFallback = false) {
+  return {
+    tenNguoiNhan: ghiDe.tenNguoiNhan ?? nguon?.tenNguoiNhan ?? "",
+    soDienThoai: ghiDe.soDienThoai ?? nguon?.soDienThoai ?? "",
+    tinhThanh: ghiDe.tinhThanh ?? nguon?.tinhThanh ?? "",
+    quanHuyen: ghiDe.quanHuyen ?? nguon?.quanHuyen ?? "",
+    phuongXa: ghiDe.phuongXa ?? nguon?.phuongXa ?? "",
+    diaChiChiTiet: ghiDe.diaChiChiTiet ?? nguon?.diaChiChiTiet ?? "",
+    laMacDinh:
+      typeof ghiDe.laMacDinh === "boolean"
+        ? ghiDe.laMacDinh
+        : nguon
+          ? Boolean(nguon.laMacDinh)
+          : macDinhFallback,
+  };
+}
 
 export default function AddressPage() {
   const [danhSachDiaChi, setDanhSachDiaChi] = useState([]);
@@ -56,35 +74,12 @@ export default function AddressPage() {
           ? danhSachDiaChi.find((dc) => dc.id === p.diaChiId)
           : null;
 
-      if (targetItem) {
-        setDangSuaId(targetItem.id);
-        setForm({
-          tenNguoiNhan: p.tenNguoiNhan ?? targetItem.tenNguoiNhan ?? "",
-          soDienThoai: p.soDienThoai ?? targetItem.soDienThoai ?? "",
-          tinhThanh: p.tinhThanh ?? targetItem.tinhThanh ?? "",
-          quanHuyen: p.quanHuyen ?? targetItem.quanHuyen ?? "",
-          phuongXa: p.phuongXa ?? targetItem.phuongXa ?? "",
-          diaChiChiTiet: p.diaChiChiTiet ?? targetItem.diaChiChiTiet ?? "",
-          laMacDinh:
-            typeof p.laMacDinh === "boolean" ? p.laMacDinh : Boolean(targetItem.laMacDinh),
-        });
-      } else {
-        setDangSuaId(null);
-        setForm({
-          tenNguoiNhan: p.tenNguoiNhan ?? "",
-          soDienThoai: p.soDienThoai ?? "",
-          tinhThanh: p.tinhThanh ?? "",
-          quanHuyen: p.quanHuyen ?? "",
-          phuongXa: p.phuongXa ?? "",
-          diaChiChiTiet: p.diaChiChiTiet ?? "",
-          laMacDinh:
-            typeof p.laMacDinh === "boolean"
-              ? p.laMacDinh
-              : danhSachDiaChi.length === 0,
-        });
-      }
+      setDangSuaId(targetItem ? targetItem.id : null);
+      setForm(taoFormDiaChi(targetItem, p, danhSachDiaChi.length === 0));
       setHienForm(true);
-      setFsDraftSummary(draft.summary || "FS đã mở biểu mẫu và điền sẵn địa chỉ nháp.");
+      setFsDraftSummary(
+        draft.summary || "FS đã mở biểu mẫu và điền sẵn địa chỉ nháp.",
+      );
     },
   });
 
@@ -137,15 +132,7 @@ export default function AddressPage() {
 
   function moFormCapNhat(diaChi) {
     setDangSuaId(diaChi.id);
-    setForm({
-      tenNguoiNhan: diaChi.tenNguoiNhan || "",
-      soDienThoai: diaChi.soDienThoai || "",
-      tinhThanh: diaChi.tinhThanh || "",
-      quanHuyen: diaChi.quanHuyen || "",
-      phuongXa: diaChi.phuongXa || "",
-      diaChiChiTiet: diaChi.diaChiChiTiet || "",
-      laMacDinh: diaChi.laMacDinh,
-    });
+    setForm(taoFormDiaChi(diaChi));
     setLoi("");
     setThongBao("");
     setHienForm(true);
@@ -466,9 +453,7 @@ export default function AddressPage() {
                   </div>
 
                   <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-                    {diaChi.diaChiChiTiet}, {diaChi.phuongXa},{" "}
-                    {diaChi.quanHuyen && `${diaChi.quanHuyen}, `}
-                    {diaChi.tinhThanh}
+                    {dinhDangDiaChiDayDu(diaChi)}
                   </p>
                 </div>
 

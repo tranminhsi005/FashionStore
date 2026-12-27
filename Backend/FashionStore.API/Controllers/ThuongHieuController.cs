@@ -1,4 +1,4 @@
-
+using FashionStore.API.DTOs.Catalog;
 using FashionStore.API.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,37 +7,13 @@ namespace FashionStore.API.Controllers
 {
     [ApiController]
     [Route("api/v1/thuong-hieu")]
-    public class ThuongHieuController : ControllerBase
+    public class ThuongHieuController
+        : PublicCatalogControllerBase<ThuongHieuRequestDto, ThuongHieuResponseDto, IThuongHieuService>
     {
-        private readonly IThuongHieuService _service;
-
         public ThuongHieuController(IThuongHieuService service)
+            : base(service)
         {
-            _service = service;
         }
-
-        // GET: api/v1/thuong-hieu
-
-        [HttpGet]
-        [AllowAnonymous]
-        public async Task<IActionResult> LayDanhSach(
-            CancellationToken cancellationToken)
-        {
-            var ketQua = await _service.LayDanhSachAsync(
-                false,
-                cancellationToken
-            );
-
-            Response.Headers.CacheControl = "public, max-age=300, stale-while-revalidate=600";
-
-            return Ok(new
-            {
-                success = true,
-                data = ketQua
-            });
-        }
-
-        // GET: api/v1/thuong-hieu/{slug}
 
         [HttpGet("{slug}")]
         [AllowAnonymous]
@@ -45,10 +21,7 @@ namespace FashionStore.API.Controllers
             string slug,
             CancellationToken cancellationToken)
         {
-            var ketQua = await _service.LayTheoSlugAsync(
-                slug,
-                cancellationToken
-            );
+            var ketQua = await Service.LayTheoSlugAsync(slug, cancellationToken);
 
             if (ketQua == null)
             {

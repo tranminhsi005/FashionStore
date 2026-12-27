@@ -1,15 +1,10 @@
-﻿
 namespace FashionStore.API.Services
 {
-    public class CatalogServiceException : Exception
+    public class CatalogServiceException : AppServiceException
     {
-        public int StatusCode { get; }
-
-        public CatalogServiceException(
-            int statusCode,
-            string message) : base(message)
+        public CatalogServiceException(int statusCode, string message)
+            : base(statusCode, message)
         {
-            StatusCode = statusCode;
         }
     }
 }

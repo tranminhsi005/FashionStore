@@ -1,15 +1,3 @@
-@property --fs-orb-a {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
-@keyframes fs-agent-spin {
-  to {
-    --fs-orb-a: 360deg;
-  }
-}
-
 @keyframes fs-agent-up {
   from {
     opacity: 0;
@@ -86,28 +74,6 @@
     right: 12px;
     bottom: 12px;
   }
-}
-
-.fs-agent-logo {
-  width: 42px;
-  height: 42px;
-  flex: none;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 15px;
-  letter-spacing: 0.02em;
-  background: conic-gradient(
-    from var(--fs-orb-a, 0deg),
-    #fa5a0f,
-    #ff9a4d,
-    #0f1d3d,
-    #2f6bff,
-    #fa5a0f
-  );
-  animation: fs-agent-spin 5s linear infinite;
 }
 
 .fs-agent-panel {
@@ -362,7 +328,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fs-agent-logo,
   .fs-agent-msg,
   .fs-agent-dots i,
   .fs-agent-voice,

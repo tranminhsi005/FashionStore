@@ -1,13 +1,10 @@
 namespace FashionStore.API.Services
 {
-    public class AiAgentServiceException : Exception
+    public class AiAgentServiceException : AppServiceException
     {
-        public int StatusCode { get; }
-
         public AiAgentServiceException(int statusCode, string message)
-            : base(message)
+            : base(statusCode, message)
         {
-            StatusCode = statusCode;
         }
     }
 }

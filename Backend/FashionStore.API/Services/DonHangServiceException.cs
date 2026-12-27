@@ -1,16 +1,10 @@
-﻿
 namespace FashionStore.API.Services
 {
-    public class DonHangServiceException : Exception
+    public class DonHangServiceException : AppServiceException
     {
-        public int StatusCode { get; }
-
-        public DonHangServiceException(
-            int statusCode,
-            string message
-        ) : base(message)
+        public DonHangServiceException(int statusCode, string message)
+            : base(statusCode, message)
         {
-            StatusCode = statusCode;
         }
     }
 }

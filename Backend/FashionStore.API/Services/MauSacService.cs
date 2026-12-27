@@ -1,19 +1,31 @@
-﻿
+using System.Linq.Expressions;
 using System.Text.RegularExpressions;
-
 using FashionStore.API.Data;
 using FashionStore.API.DTOs.Catalog;
+using FashionStore.API.Helpers;
 using FashionStore.API.Interfaces;
 using FashionStore.API.Models.Entities;
-
 using Microsoft.EntityFrameworkCore;
-
-using Npgsql;
 
 namespace FashionStore.API.Services
 {
     public class MauSacService : IMauSacService
     {
+        private static readonly Regex MaHexRegex = new(@"^#[0-9A-F]{6}$", RegexOptions.Compiled);
+
+        private static readonly Expression<Func<MauSac, MauSacResponseDto>> MapDtoExpr =
+            x => new MauSacResponseDto
+            {
+                Id = x.Id,
+                Ten = x.Ten,
+                MaHex = x.MaHex,
+                ThuTuHienThi = x.ThuTuHienThi,
+                DangHoatDong = x.DangHoatDong
+            };
+
+        private static readonly Func<MauSac, MauSacResponseDto> MapDto =
+            MapDtoExpr.Compile();
+
         private readonly AppDbContext _context;
 
         public MauSacService(AppDbContext context)
@@ -21,17 +33,11 @@ namespace FashionStore.API.Services
             _context = context;
         }
 
-        // =========================================
-        // LAY DANH SACH MAU SAC
-        // =========================================
-
         public async Task<List<MauSacResponseDto>> LayDanhSachAsync(
             bool baoGomNgungHoatDong,
             CancellationToken cancellationToken)
         {
-            var query = _context.MauSacs
-                .AsNoTracking()
-                .AsQueryable();
+            var query = _context.MauSacs.AsNoTracking();
 
             if (!baoGomNgungHoatDong)
             {
@@ -41,41 +47,23 @@ namespace FashionStore.API.Services
             return await query
                 .OrderBy(x => x.ThuTuHienThi)
                 .ThenBy(x => x.Ten)
-                .Select(x => new MauSacResponseDto
-                {
-                    Id = x.Id,
-                    Ten = x.Ten,
-                    MaHex = x.MaHex,
-                    ThuTuHienThi = x.ThuTuHienThi,
-                    DangHoatDong = x.DangHoatDong
-                })
+                .Select(MapDtoExpr)
                 .ToListAsync(cancellationToken);
         }
-
-        // =========================================
-        // TAO MAU SAC
-        // =========================================
 
         public async Task<MauSacResponseDto> TaoAsync(
             MauSacRequestDto dto,
             CancellationToken cancellationToken)
         {
             string ten = dto.Ten.Trim();
-
             string? maHex = ChuanHoaMaHex(dto.MaHex);
 
             bool daTonTai = await _context.MauSacs
-                .AnyAsync(
-                    x => x.Ten.ToLower() == ten.ToLower(),
-                    cancellationToken
-                );
+                .AnyAsync(x => x.Ten.ToLower() == ten.ToLower(), cancellationToken);
 
             if (daTonTai)
             {
-                throw new CatalogServiceException(
-                    409,
-                    "Tên màu sắc đã tồn tại."
-                );
+                throw new CatalogServiceException(409, "Tên màu sắc đã tồn tại.");
             }
 
             var mauSac = new MauSac
@@ -89,26 +77,13 @@ namespace FashionStore.API.Services
 
             _context.MauSacs.Add(mauSac);
 
-            try
-            {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException ex)
-                when (ex.InnerException is PostgresException pg &&
-                      pg.SqlState == PostgresErrorCodes.UniqueViolation)
-            {
-                throw new CatalogServiceException(
-                    409,
-                    "Tên màu sắc đã tồn tại."
-                );
-            }
+            await DbLockHelper.LuuHoacNemLoiTrungAsync(
+                _context,
+                () => new CatalogServiceException(409, "Tên màu sắc đã tồn tại."),
+                cancellationToken);
 
-            return TaoResponse(mauSac);
+            return MapDto(mauSac);
         }
-
-        // =========================================
-        // CAP NHAT MAU SAC
-        // =========================================
 
         public async Task<MauSacResponseDto?> CapNhatAsync(
             Guid id,
@@ -116,10 +91,7 @@ namespace FashionStore.API.Services
             CancellationToken cancellationToken)
         {
             var mauSac = await _context.MauSacs
-                .FirstOrDefaultAsync(
-                    x => x.Id == id,
-                    cancellationToken
-                );
+                .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
             if (mauSac == null)
             {
@@ -127,58 +99,36 @@ namespace FashionStore.API.Services
             }
 
             string ten = dto.Ten.Trim();
-
             string? maHex = ChuanHoaMaHex(dto.MaHex);
 
             bool tenDaTonTai = await _context.MauSacs
                 .AnyAsync(
-                    x => x.Id != id &&
-                         x.Ten.ToLower() == ten.ToLower(),
-                    cancellationToken
-                );
+                    x => x.Id != id && x.Ten.ToLower() == ten.ToLower(),
+                    cancellationToken);
 
             if (tenDaTonTai)
             {
-                throw new CatalogServiceException(
-                    409,
-                    "Tên màu sắc đã được sử dụng."
-                );
+                throw new CatalogServiceException(409, "Tên màu sắc đã được sử dụng.");
             }
 
             mauSac.Ten = ten;
             mauSac.MaHex = maHex;
             mauSac.ThuTuHienThi = dto.ThuTuHienThi;
 
-            try
-            {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException ex)
-                when (ex.InnerException is PostgresException pg &&
-                      pg.SqlState == PostgresErrorCodes.UniqueViolation)
-            {
-                throw new CatalogServiceException(
-                    409,
-                    "Tên màu sắc đã được sử dụng."
-                );
-            }
+            await DbLockHelper.LuuHoacNemLoiTrungAsync(
+                _context,
+                () => new CatalogServiceException(409, "Tên màu sắc đã được sử dụng."),
+                cancellationToken);
 
-            return TaoResponse(mauSac);
+            return MapDto(mauSac);
         }
-
-        // =========================================
-        // NGUNG HOAT DONG
-        // =========================================
 
         public async Task<bool> NgungHoatDongAsync(
             Guid id,
             CancellationToken cancellationToken)
         {
             var mauSac = await _context.MauSacs
-                .FirstOrDefaultAsync(
-                    x => x.Id == id,
-                    cancellationToken
-                );
+                .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
             if (mauSac == null)
             {
@@ -186,15 +136,10 @@ namespace FashionStore.API.Services
             }
 
             mauSac.DangHoatDong = false;
-
             await _context.SaveChangesAsync(cancellationToken);
 
             return true;
         }
-
-        // =========================================
-        // CHUAN HOA MA HEX
-        // =========================================
 
         private static string? ChuanHoaMaHex(string? maHex)
         {
@@ -205,33 +150,12 @@ namespace FashionStore.API.Services
 
             maHex = maHex.Trim().ToUpperInvariant();
 
-            if (!Regex.IsMatch(
-                maHex,
-                @"^#[0-9A-F]{6}$"))
+            if (!MaHexRegex.IsMatch(maHex))
             {
-                throw new CatalogServiceException(
-                    400,
-                    "Mã HEX phải có định dạng #RRGGBB."
-                );
+                throw new CatalogServiceException(400, "Mã HEX phải có định dạng #RRGGBB.");
             }
 
             return maHex;
-        }
-
-        // =========================================
-        // TAO RESPONSE
-        // =========================================
-
-        private static MauSacResponseDto TaoResponse(MauSac x)
-        {
-            return new MauSacResponseDto
-            {
-                Id = x.Id,
-                Ten = x.Ten,
-                MaHex = x.MaHex,
-                ThuTuHienThi = x.ThuTuHienThi,
-                DangHoatDong = x.DangHoatDong
-            };
         }
     }
 }

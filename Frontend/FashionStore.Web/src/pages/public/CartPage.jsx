@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -16,6 +16,12 @@ import {
   xoaSanPhamKhoiGioHang,
   xoaTatCaGioHang,
 } from "../../services/cartService";
+import {
+  docMucGioHangDaChon,
+  laMucGioHangCoTheMua,
+  luuMucGioHangDaChon,
+  xoaKhoaThanhToan,
+} from "../../utils/checkoutSession";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layThongBaoLoi } from "../../utils/apiError";
 import Loading from "../../components/common/Loading";
@@ -23,27 +29,6 @@ import AlertBanner from "../../components/common/AlertBanner";
 import EmptyState from "../../components/common/EmptyState";
 import Button from "../../components/common/Button";
 import ConfirmModal from "../../components/common/ConfirmModal";
-
-const STORAGE_SELECTED_KEY = "fashionstore_selected_cart_ids";
-
-function docDanhSachDaChon() {
-  try {
-    const raw = sessionStorage.getItem(STORAGE_SELECTED_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function luuDanhSachDaChon(ids) {
-  try {
-    sessionStorage.setItem(STORAGE_SELECTED_KEY, JSON.stringify(ids));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
 
 export default function CartPage() {
   const navigate = useNavigate();
@@ -55,7 +40,7 @@ export default function CartPage() {
     taiGioHang,
   } = useCart();
 
-  const [daChonIds, setDaChonIds] = useState(() => docDanhSachDaChon());
+  const [daChonIds, setDaChonIds] = useState(() => docMucGioHangDaChon());
   const [dangXuLyId, setDangXuLyId] = useState(null);
   const [loi, setLoi] = useState("");
   const [thongBao, setThongBao] = useState("");
@@ -126,7 +111,7 @@ export default function CartPage() {
       setDaChonIds((prev) => {
         if (!Array.isArray(prev)) return prev;
         const next = prev.filter((id) => id !== item.id);
-        luuDanhSachDaChon(next);
+        luuMucGioHangDaChon(next);
         return next;
       });
       setThongBao(`Đã xóa "${item.tenSanPham}" khỏi giỏ hàng.`);
@@ -148,7 +133,7 @@ export default function CartPage() {
       const ketQua = await xoaTatCaGioHang();
       await capNhatDuLieuSauApi(ketQua);
       setDaChonIds([]);
-      luuDanhSachDaChon([]);
+      luuMucGioHangDaChon([]);
       setThongBao("Đã xóa toàn bộ giỏ hàng.");
       setMoXacNhanXoaTatCa(false);
     } catch (error) {
@@ -190,12 +175,7 @@ export default function CartPage() {
 
   const items = gioHang?.items || [];
   const dangCoSanPham = items.length > 0;
-  const coTheMuaIds = items
-    .filter(
-      (item) =>
-        item.conTheMua && item.soLuongTon > 0 && item.soLuong <= item.soLuongTon,
-    )
-    .map((item) => item.id);
+  const coTheMuaIds = items.filter(laMucGioHangCoTheMua).map((item) => item.id);
 
   const selectedIds =
     daChonIds === null
@@ -221,13 +201,13 @@ export default function CartPage() {
       ? selectedIds.filter((itemId) => itemId !== id)
       : [...selectedIds, id];
     setDaChonIds(next);
-    luuDanhSachDaChon(next);
+    luuMucGioHangDaChon(next);
   }
 
   function toggleChonTatCa() {
     const next = daChonTatCa ? [] : coTheMuaIds;
     setDaChonIds(next);
-    luuDanhSachDaChon(next);
+    luuMucGioHangDaChon(next);
   }
 
   function xuLyTienHanhThanhToan() {
@@ -236,8 +216,8 @@ export default function CartPage() {
       return;
     }
 
-    luuDanhSachDaChon(selectedIds);
-    sessionStorage.removeItem("fashionstore_checkout_key");
+    luuMucGioHangDaChon(selectedIds);
+    xoaKhoaThanhToan();
     navigate("/thanh-toan", {
       state: { selectedCartItemIds: selectedIds },
     });
@@ -331,10 +311,7 @@ export default function CartPage() {
                 {items.map((item) => {
                   const dangXuLy =
                     dangXuLyId === item.id || dangXuLyId === "tat-ca";
-                  const conTheMua =
-                    item.conTheMua &&
-                    item.soLuongTon > 0 &&
-                    item.soLuong <= item.soLuongTon;
+                  const conTheMua = laMucGioHangCoTheMua(item);
                   const dangChon = conTheMua && selectedSet.has(item.id);
                   const daDatToiDa =
                     conTheMua && item.soLuong >= item.soLuongTon;
