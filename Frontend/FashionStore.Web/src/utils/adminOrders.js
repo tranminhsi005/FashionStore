@@ -1,3 +1,72 @@
+export const ADMIN_ORDERS_UPDATED_EVENT = "fs:admin-orders-updated";
+
+export function thongBaoCapNhatDonHangAdmin() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(ADMIN_ORDERS_UPDATED_EVENT));
+}
+
+export const GOI_Y_GHI_CHU_HANH_DONG = {
+  xac_nhan: [
+    "Đã xác nhận đơn hàng, sẵn sàng chuyển kho chuẩn bị.",
+    "Đã đối chiếu thông tin người nhận và sản phẩm.",
+    "Đã liên hệ xác nhận đơn với khách hàng.",
+    "Đơn hợp lệ, ưu tiên xử lý sớm trong ngày.",
+  ],
+  chuan_bi: [
+    "Đang lấy hàng và kiểm tra chất lượng trước khi đóng gói.",
+    "Đã đóng gói cẩn thận, chờ đơn vị vận chuyển đến lấy.",
+    "Đã kiểm tra đúng size, màu sắc và dán phiếu gửi hàng.",
+    "Đang gấp rút hoàn tất đóng gói để kịp chuyến giao.",
+  ],
+  ban_giao: [
+    "Đã bàn giao kiện hàng nguyên vẹn cho đơn vị vận chuyển.",
+    "Shipper đã đến lấy hàng và cập nhật mã vận đơn.",
+    "Kiện hàng đã xuất kho, dán tem đầy đủ và đúng địa chỉ.",
+  ],
+  dang_giao: [
+    "Đơn hàng đang trên đường giao đến khách hàng.",
+    "Đơn vị vận chuyển đã xác nhận xuất kho giao hàng.",
+    "Khách vui lòng chú ý điện thoại để nhận kiện hàng.",
+  ],
+  giao_that_bai: [
+    "Không liên lạc được với khách hàng khi giao.",
+    "Khách hẹn giao lại vào khung giờ/ngày khác.",
+    "Khách đi vắng, shipper chưa thể bàn giao đơn hàng.",
+    "Thông tin địa chỉ chưa rõ ràng, cần xác minh lại với khách.",
+  ],
+  giao_lai: [
+    "Đã liên hệ lại khách hàng và sắp xếp giao lại.",
+    "Cập nhật mã vận đơn mới để đơn vị vận chuyển giao lại.",
+    "Khách xác nhận có mặt nhận hàng, tiến hành giao lại.",
+  ],
+  huy: [
+    "Khách hàng yêu cầu hủy đơn hàng.",
+    "Không liên lạc được với khách hàng sau nhiều lần gọi.",
+    "Sản phẩm tạm hết hàng trong kho, đã thông báo khách.",
+    "Đơn hàng trùng lặp, hủy theo xác nhận của khách.",
+    "Quá thời hạn thanh toán nhưng chưa nhận được chuyển khoản.",
+  ],
+  xac_nhan_da_giao: [
+    "Khách đã nhận đủ hàng và thanh toán đầy đủ tiền COD.",
+    "Đơn vị vận chuyển đã xác nhận giao thành công và đối soát COD.",
+    "Giao hàng hoàn tất, đã thu đủ tiền mặt từ khách.",
+  ],
+  xac_nhan_da_giao_online: [
+    "Khách đã nhận đủ hàng, đơn thanh toán trực tuyến hoàn tất.",
+    "Đơn vị vận chuyển báo giao thành công, khách không phản ánh lỗi.",
+    "Đã bàn giao tận tay khách hàng, hoàn tất đơn hàng.",
+  ],
+  xac_nhan_chuyen_khoan: [
+    "Đã kiểm tra sao kê Vietcombank và nhận đủ tiền chuyển khoản.",
+    "Nội dung và số tiền chuyển khoản khớp hoàn toàn với đơn hàng.",
+    "Giao dịch VietQR hợp lệ, chuyển bước xử lý đơn hàng.",
+  ],
+};
+
+export function layGoiYGhiChuHanhDong(loaiHanhDong) {
+  return GOI_Y_GHI_CHU_HANH_DONG[loaiHanhDong] || [];
+}
+
 const TEN_TRANG_THAI_DON_ADMIN = {
   cho_xac_nhan: "Chờ xác nhận",
   da_xac_nhan: "Đã xác nhận",

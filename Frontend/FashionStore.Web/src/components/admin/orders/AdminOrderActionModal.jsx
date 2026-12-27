@@ -13,8 +13,54 @@ import {
 import { layThongBaoLoi } from "../../../utils/apiError";
 import {
   kiemTraDuLieuHanhDongDonHang,
+  layGoiYGhiChuHanhDong,
   taoYeuCauHanhDongDonHang,
+  thongBaoCapNhatDonHangAdmin,
 } from "../../../utils/adminOrders";
+
+function QuickNoteChips({ suggestions, value, onSelect, onClear }) {
+  if (!suggestions || suggestions.length === 0) return null;
+  const current = value.trim();
+
+  return (
+    <div className="mb-2.5 space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold text-muted">
+          Gợi ý nhanh (bấm để điền):
+        </span>
+        {current && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="text-[11px] font-semibold text-muted underline underline-offset-2 transition-colors hover:text-ink"
+          >
+            Xóa
+          </button>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {suggestions.map((text) => {
+          const active = current === text;
+          return (
+            <button
+              key={text}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onSelect(text)}
+              className={`rounded-pill border px-2.5 py-1 text-left text-[11px] leading-snug transition-colors ${
+                active
+                  ? "border-cobalt bg-cobalt/10 font-semibold text-cobalt"
+                  : "border-line bg-surface-muted/70 text-ink-secondary hover:border-cobalt hover:text-cobalt"
+              }`}
+            >
+              {text}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 const API_HANH_DONG = {
   trangThai: capNhatTrangThaiDonHangAdmin,
@@ -107,6 +153,7 @@ function OrderActionFormBody({
   const laHuyDon = loaiHanhDong === "huy";
   const laXacNhanCOD = loaiHanhDong === "xac_nhan_da_giao";
   const laXacNhanChuyenKhoan = loaiHanhDong === "xac_nhan_chuyen_khoan";
+  const goiYGhiChu = layGoiYGhiChuHanhDong(loaiHanhDong);
 
   async function xuLyXacNhan(event) {
     event.preventDefault();
@@ -140,6 +187,7 @@ function OrderActionFormBody({
         ? await API_HANH_DONG[yeuCau.loaiApi](donHang.id, yeuCau.payload)
         : undefined;
 
+      thongBaoCapNhatDonHangAdmin();
       onSuccess?.(ketQua);
       onClose();
     } catch (error) {
@@ -173,6 +221,12 @@ function OrderActionFormBody({
           <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
             Lý do hủy đơn hàng <span className="text-danger">*</span>
           </label>
+          <QuickNoteChips
+            suggestions={goiYGhiChu}
+            value={lyDoHuy}
+            onSelect={setLyDoHuy}
+            onClear={() => setLyDoHuy("")}
+          />
           <textarea
             value={lyDoHuy}
             onChange={(event) => setLyDoHuy(event.target.value)}
@@ -264,6 +318,12 @@ function OrderActionFormBody({
           <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
             Ghi chú
           </label>
+          <QuickNoteChips
+            suggestions={goiYGhiChu}
+            value={ghiChu}
+            onSelect={setGhiChu}
+            onClear={() => setGhiChu("")}
+          />
           <textarea
             value={ghiChu}
             onChange={(event) => setGhiChu(event.target.value)}

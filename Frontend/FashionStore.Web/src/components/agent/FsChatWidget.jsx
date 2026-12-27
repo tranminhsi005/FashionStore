@@ -9,10 +9,20 @@ import {
   X,
 } from "lucide-react";
 import { useAiAgent } from "../../hooks/useAiAgent";
+import {
+  DEFAULT_LAUNCHER_SIZE,
+  clampLauncherPos,
+  computeLauncherRatios,
+  loadLauncherPos,
+  resolveLauncherPosFromRatios,
+  saveLauncherPos,
+} from "../../utils/chatLauncherPosition";
 import FsFoxMascot from "./FsFoxMascot";
 import FsOrbCanvas from "./FsOrbCanvas";
 import useVoiceRecognition from "./useVoiceRecognition";
 import "./FsChatWidget.css";
+
+const DRAG_THRESHOLD_PX = 6;
 
 const SUGGESTIONS_STOREFRONT = [
   "Sản phẩm nào đang bán chạy và hot nhất?",
@@ -51,6 +61,7 @@ function renderSafeMessageLines(text) {
 
 export default function FsChatWidget({ mode = "storefront" }) {
   const isAdmin = mode === "admin";
+  const isDraggable = !isAdmin;
   const channel = isAdmin ? "admin" : "storefront";
   const {
     isOpen,
@@ -70,8 +81,25 @@ export default function FsChatWidget({ mode = "storefront" }) {
 
   const [inputValue, setInputValue] = useState("");
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [launcherPos, setLauncherPos] = useState(() =>
+    isDraggable && typeof window !== "undefined"
+      ? loadLauncherPos({
+          width: window.innerWidth,
+          height: window.innerHeight,
+        })
+      : null,
+  );
 
   const logRef = useRef(null);
+  const launcherRef = useRef(null);
+  const dragStateRef = useRef(null);
+  const suppressClickRef = useRef(false);
+  const launcherRatiosRef = useRef(
+    launcherPos
+      ? { xRatio: launcherPos.xRatio, yRatio: launcherPos.yRatio }
+      : null,
+  );
 
   const {
     isSupported: speechSupported,
@@ -85,6 +113,35 @@ export default function FsChatWidget({ mode = "storefront" }) {
     resetVoice,
     markThinking,
   } = useVoiceRecognition();
+
+  useEffect(() => {
+    if (!isDraggable || typeof window === "undefined") return undefined;
+
+    function handleResize() {
+      const viewport = {
+        width: window.innerWidth,
+        height: window.innerHeight,
+      };
+      const el = launcherRef.current;
+      const size = el
+        ? {
+            width: el.offsetWidth || DEFAULT_LAUNCHER_SIZE.width,
+            height: el.offsetHeight || DEFAULT_LAUNCHER_SIZE.height,
+          }
+        : DEFAULT_LAUNCHER_SIZE;
+      const ratios = launcherRatiosRef.current || loadLauncherPos(viewport, size);
+      if (!ratios) return;
+      const resolved = resolveLauncherPosFromRatios(ratios, viewport, size);
+      setLauncherPos({
+        ...resolved,
+        xRatio: ratios.xRatio,
+        yRatio: ratios.yRatio,
+      });
+    }
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [isDraggable]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -137,13 +194,125 @@ export default function FsChatWidget({ mode = "storefront" }) {
     await sendMessage(channel, text);
   }
 
+  function handleLauncherPointerDown(event) {
+    if (!isDraggable) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const el = event.currentTarget;
+    const rect = el.getBoundingClientRect();
+    dragStateRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originLeft: rect.left,
+      originTop: rect.top,
+      width: rect.width || DEFAULT_LAUNCHER_SIZE.width,
+      height: rect.height || DEFAULT_LAUNCHER_SIZE.height,
+      moved: false,
+    };
+    suppressClickRef.current = false;
+    el.setPointerCapture?.(event.pointerId);
+  }
+
+  function handleLauncherPointerMove(event) {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+
+    if (!drag.moved) {
+      drag.moved = true;
+      setIsDragging(true);
+    }
+
+    const viewport = {
+      width: window.innerWidth,
+      height: window.innerHeight,
+    };
+    const size = { width: drag.width, height: drag.height };
+    const nextPos = clampLauncherPos(
+      { x: drag.originLeft + dx, y: drag.originTop + dy },
+      viewport,
+      size,
+    );
+    const ratios = computeLauncherRatios(nextPos, viewport, size);
+    launcherRatiosRef.current = ratios;
+    setLauncherPos({ ...nextPos, ...ratios });
+  }
+
+  function finishLauncherDrag(event) {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragStateRef.current = null;
+    event.currentTarget.releasePointerCapture?.(event.pointerId);
+
+    if (drag.moved) {
+      const viewport = {
+        width: window.innerWidth,
+        height: window.innerHeight,
+      };
+      const size = { width: drag.width, height: drag.height };
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      const saved = saveLauncherPos(
+        { x: drag.originLeft + dx, y: drag.originTop + dy },
+        viewport,
+        size,
+      );
+      launcherRatiosRef.current = {
+        xRatio: saved.xRatio,
+        yRatio: saved.yRatio,
+      };
+      setLauncherPos(saved);
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    }
+
+    setIsDragging(false);
+  }
+
+  function handleLauncherClick() {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    setIsOpen(true);
+  }
+
   if (!isOpen) {
+    const launcherStyle =
+      isDraggable && launcherPos
+        ? {
+            left: `${launcherPos.x}px`,
+            top: `${launcherPos.y}px`,
+            right: "auto",
+            bottom: "auto",
+          }
+        : undefined;
+    const launcherClass = [
+      "fs-agent-launcher",
+      isDraggable ? "fs-agent-launcher--draggable" : "",
+      isDragging ? "fs-agent-launcher--dragging" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
     return (
       <button
+        ref={launcherRef}
         type="button"
-        onClick={() => setIsOpen(true)}
+        draggable={false}
+        onClick={handleLauncherClick}
+        onPointerDown={handleLauncherPointerDown}
+        onPointerMove={handleLauncherPointerMove}
+        onPointerUp={finishLauncherDrag}
+        onPointerCancel={finishLauncherDrag}
+        style={launcherStyle}
+        title={isDraggable ? "Bấm để chat hoặc kéo để di chuyển" : undefined}
         aria-label={isAdmin ? "Mở trợ lý quản trị FS" : "Mở trợ lý mua sắm FS"}
-        className="fs-agent-launcher"
+        className={launcherClass}
       >
         <FsFoxMascot
           as="span"
@@ -168,11 +337,19 @@ export default function FsChatWidget({ mode = "storefront" }) {
     viewMode === "docked"
       ? "fs-agent-panel fs-agent-panel--docked"
       : "fs-agent-panel fs-agent-panel--floating";
+  const anchorLeft =
+    isDraggable &&
+    viewMode === "floating" &&
+    launcherPos &&
+    typeof window !== "undefined" &&
+    launcherPos.x + DEFAULT_LAUNCHER_SIZE.width / 2 < window.innerWidth / 2;
+  const panelStyle = anchorLeft ? { left: "20px", right: "auto" } : undefined;
 
   return (
     <section
       aria-label={isAdmin ? "Trợ lý quản trị FS Admin" : "Trợ lý mua sắm FS"}
       className={panelClass}
+      style={panelStyle}
     >
       {/* HEADER */}
       <header className="fs-agent-header">

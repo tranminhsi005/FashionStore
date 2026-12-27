@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Box, Sparkles } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { layThongBaoLoi } from "../../utils/apiError";
+import { docDichQuayLaiSauDangNhap } from "../../utils/authRedirect";
 import AlertBanner from "../../components/common/AlertBanner";
 import Button from "../../components/common/Button";
 import Input from "../../components/common/Input";
@@ -23,6 +24,12 @@ export default function DangNhapPage() {
   const [dangGui, setDangGui] = useState(false);
 
   const thongBao = location.state?.message;
+  const authReturnState = {
+    ...(location.state?.from ? { from: location.state.from } : {}),
+    ...(location.state?.restoreScrollY !== undefined
+      ? { restoreScrollY: location.state.restoreScrollY }
+      : {}),
+  };
 
   async function xuLySubmit(event) {
     event.preventDefault();
@@ -31,8 +38,8 @@ export default function DangNhapPage() {
 
     try {
       await dangNhap(email, matKhau);
-      const duongDanQuayLai = location.state?.from?.pathname || "/";
-      navigate(duongDanQuayLai, { replace: true });
+      const dich = docDichQuayLaiSauDangNhap(location.state);
+      navigate(dich.to, { replace: true, state: dich.state });
     } catch (error) {
       setLoi(layThongBaoLoi(error));
     } finally {
@@ -98,7 +105,7 @@ export default function DangNhapPage() {
           labelAction={
             <Link
               to="/quen-mat-khau"
-              state={{ email: email.trim() }}
+              state={{ ...authReturnState, email: email.trim() }}
               className="text-xs font-semibold text-[#FF5B1A] underline decoration-[#FF5B1A]/40 underline-offset-4 transition-colors hover:text-[#0A1A3C]"
             >
               Quên mật khẩu?
@@ -122,6 +129,7 @@ export default function DangNhapPage() {
         Chưa có tài khoản?{" "}
         <Link
           to="/dang-ky"
+          state={authReturnState}
           className="font-bold text-ink underline decoration-accent decoration-2 underline-offset-4 transition-colors hover:text-accent"
         >
           Đăng ký thành viên mới

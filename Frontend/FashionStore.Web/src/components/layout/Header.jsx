@@ -12,6 +12,10 @@ import {
 import Navigation from "./Navigation";
 import { useCart } from "../../contexts/CartContext";
 import { useAuth } from "../../contexts/AuthContext";
+import {
+  luuViTriTruocDangNhap,
+  taoStateDangNhap,
+} from "../../utils/authRedirect";
 
 function Header() {
   const location = useLocation();
@@ -97,6 +101,12 @@ function Header() {
 
           <Link
             to={duongDanTaiKhoan}
+            state={daDangNhap ? undefined : taoStateDangNhap(location)}
+            onClick={
+              daDangNhap
+                ? undefined
+                : () => luuViTriTruocDangNhap(location)
+            }
             aria-label={daDangNhap ? "Tài khoản của tôi" : "Đăng nhập"}
             title={daDangNhap ? "Tài khoản của tôi" : "Đăng nhập"}
             className={`${iconButtonClass} ${
@@ -148,7 +158,13 @@ function Header() {
           <div className="mt-3 space-y-1 border-t border-line pt-3">
             <Link
               to={duongDanTaiKhoan}
-              onClick={closeMenu}
+              state={daDangNhap ? undefined : taoStateDangNhap(location)}
+              onClick={() => {
+                if (!daDangNhap) {
+                  luuViTriTruocDangNhap(location);
+                }
+                closeMenu();
+              }}
               className="fs-tactile flex items-center gap-3 rounded-control px-3.5 py-2.5 text-sm font-semibold text-[#0A1A3C]/85 hover:bg-surface-muted hover:text-[#0A1A3C]"
             >
               <UserRound size={16} aria-hidden="true" />

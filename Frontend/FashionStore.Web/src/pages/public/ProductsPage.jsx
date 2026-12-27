@@ -283,7 +283,9 @@ export default function ProductsPage() {
   const routeKey = `${location.pathname}${location.search}`;
 
   const [initialSnapshot] = useState(() =>
-    navigationType === "POP" ? getProductsSnapshot(routeKey) : null,
+    navigationType === "POP" || location.state?.restoreScroll
+      ? getProductsSnapshot(routeKey)
+      : null,
   );
   const restoredQuerySigRef = useRef(
     initialSnapshot?.sanPhams?.length > 0

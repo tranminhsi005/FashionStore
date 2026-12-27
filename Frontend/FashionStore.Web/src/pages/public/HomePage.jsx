@@ -445,7 +445,6 @@ function HomePage() {
           </p>
           <a
             href="#story"
-            data-magnetic="true"
             onClick={(e) => {
               e.preventDefault();
               document
@@ -520,7 +519,6 @@ function HomePage() {
             </p>
             <Link
               to="/san-pham"
-              data-magnetic="true"
               className="rounded-pill border border-[#0A1A3C]/20 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#0A1A3C] transition-colors hover:border-[#FF5B1A] hover:bg-[#FF5B1A] hover:text-white"
             >
               Xem tất cả sản phẩm →
@@ -538,7 +536,7 @@ function HomePage() {
           >
             {[0, 1, 2, 3].map((slot) => (
               <div key={slot} className={slot % 2 === 1 ? "md:mt-10" : ""}>
-                <div className="fs-arch fs-shimmer aspect-[3/4] w-full bg-white" />
+                <div className="fs-arch fs-shimmer aspect-[3/4] w-full bg-[#ECEBE4]" />
                 <div className="mt-4 h-7 w-3/4 rounded bg-[#0A1A3C]/10" />
                 <div className="mt-2 h-4 w-full rounded bg-[#0A1A3C]/10" />
               </div>
@@ -571,14 +569,14 @@ function HomePage() {
                     to={detailLink}
                     onPointerMove={(e) => handleTiltMove(e, 22)}
                     onPointerLeave={handleTiltLeave}
-                    className="fs-arch fs-shop-arch relative block aspect-[3/4] bg-white shadow-[0_0_0_1px_rgba(10,26,60,0.1)]"
+                    className="fs-arch fs-shop-arch relative block aspect-[3/4] bg-[#ECEBE4] shadow-[0_0_0_1px_rgba(10,26,60,0.1)]"
                   >
                     {imgUrl ? (
                       <img
                         src={imgUrl}
                         alt={item.ten}
                         loading="lazy"
-                        className="h-full w-full bg-white object-contain p-1.5 transition-transform duration-600 group-hover:scale-[1.06]"
+                        className="h-full w-full object-cover object-[50%_30%] transition-transform duration-600 group-hover:scale-[1.06]"
                       />
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center bg-[#0A1A3C] p-6 text-center text-[#FAFAF8]">
@@ -610,7 +608,6 @@ function HomePage() {
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
-                        data-magnetic="true"
                         onClick={(e) => handleQuickAdd(item, e.currentTarget)}
                         className={`rounded-pill px-3 py-2 text-xs font-bold text-white transition-colors ${
                           isAdded
@@ -622,7 +619,6 @@ function HomePage() {
                       </button>
                       <button
                         type="button"
-                        data-magnetic="true"
                         onClick={() => handleQuickBuy(item)}
                         className="rounded-pill bg-[#FF5B1A] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#E0480C]"
                       >

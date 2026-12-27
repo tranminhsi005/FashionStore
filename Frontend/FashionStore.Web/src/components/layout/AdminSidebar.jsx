@@ -1,4 +1,5 @@
-﻿import { Link, NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
   Package,
@@ -11,6 +12,8 @@ import {
   Palette,
   Box,
 } from "lucide-react";
+import { layDanhSachDonHangAdmin } from "../../services/adminOrderService";
+import { ADMIN_ORDERS_UPDATED_EVENT } from "../../utils/adminOrders";
 
 const adminMenus = [
   {
@@ -62,6 +65,53 @@ const adminMenus = [
 ];
 
 function AdminSidebar() {
+  const location = useLocation();
+  const [pendingOrderCount, setPendingOrderCount] = useState(0);
+
+  useEffect(() => {
+    const state = { alive: true };
+
+    async function taiSoDonChoXacNhan() {
+      try {
+        const ketQua = await layDanhSachDonHangAdmin({
+          trang: 1,
+          kichThuocTrang: 1,
+          trangThai: "cho_xac_nhan",
+        });
+        if (!state.alive) return;
+        setPendingOrderCount(Math.max(0, Number(ketQua?.tongSoBanGhi || 0)));
+      } catch {
+        // Ignore transient errors so sidebar stays usable
+      }
+    }
+
+    const handleVisibleOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        taiSoDonChoXacNhan();
+      }
+    };
+
+    taiSoDonChoXacNhan();
+    window.addEventListener(ADMIN_ORDERS_UPDATED_EVENT, taiSoDonChoXacNhan);
+    window.addEventListener("focus", handleVisibleOrFocus);
+    document.addEventListener("visibilitychange", handleVisibleOrFocus);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        taiSoDonChoXacNhan();
+      }
+    }, 30000);
+
+    return () => {
+      state.alive = false;
+      window.removeEventListener(ADMIN_ORDERS_UPDATED_EVENT, taiSoDonChoXacNhan);
+      window.removeEventListener("focus", handleVisibleOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibleOrFocus);
+      window.clearInterval(intervalId);
+    };
+  }, [location.pathname]);
+
+  const badgeText = pendingOrderCount > 99 ? "99+" : String(pendingOrderCount);
+
   return (
     <aside className="z-40 w-full shrink-0 border-b border-[#FAFAF8]/20 bg-[#0A1A3C] text-[#FAFAF8] lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:flex-col lg:border-r lg:border-b-0">
       {/* BRAND */}
@@ -97,13 +147,14 @@ function AdminSidebar() {
 
         {adminMenus.map((item) => {
           const Icon = item.icon;
+          const isOrdersItem = item.path === "/admin-preview/don-hang";
           return (
             <NavLink
               key={item.path}
               to={item.path}
               end={item.end}
               className={({ isActive }) =>
-                `fs-tactile flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-semibold ${
+                `fs-tactile flex shrink-0 items-center justify-between gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-semibold ${
                   isActive
                     ? "bg-[#FF5B1A] font-bold text-white shadow-subtle"
                     : "text-[#FAFAF8]/80 hover:bg-white/10 hover:text-white"
@@ -112,12 +163,27 @@ function AdminSidebar() {
             >
               {({ isActive }) => (
                 <>
-                  <Icon
-                    size={16}
-                    aria-hidden="true"
-                    className={isActive ? "text-white" : "text-[#FAFAF8]/65"}
-                  />
-                  <span>{item.label}</span>
+                  <span className="inline-flex items-center gap-2.5">
+                    <Icon
+                      size={16}
+                      aria-hidden="true"
+                      className={isActive ? "text-white" : "text-[#FAFAF8]/65"}
+                    />
+                    <span>{item.label}</span>
+                  </span>
+                  {isOrdersItem && pendingOrderCount > 0 && (
+                    <span
+                      aria-label={`${pendingOrderCount} đơn hàng chờ xác nhận`}
+                      title={`${pendingOrderCount} đơn hàng chờ xác nhận`}
+                      className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-bold tabular-nums ${
+                        isActive
+                          ? "bg-white text-[#FF5B1A]"
+                          : "bg-[#FF5B1A] text-white shadow-subtle"
+                      }`}
+                    >
+                      {badgeText}
+                    </span>
+                  )}
                 </>
               )}
             </NavLink>

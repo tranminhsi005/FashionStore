@@ -36,6 +36,20 @@
   transform: translateY(-4px) scale(1.03);
 }
 
+.fs-agent-launcher--draggable {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.fs-agent-launcher--dragging,
+.fs-agent-launcher--dragging:hover {
+  cursor: grabbing;
+  transition: none !important;
+  transform: scale(1.04);
+}
+
 .fs-agent-launcher:focus-visible {
   outline: 2px solid #fa5a0f;
   outline-offset: 4px;

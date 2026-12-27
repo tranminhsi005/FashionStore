@@ -181,7 +181,7 @@ function MediaUploadPreview({
     <img
       src={anhXemTruoc}
       alt="Xem trước ảnh sản phẩm"
-      className="h-full max-h-[300px] w-full object-contain p-2"
+      className="h-full max-h-[300px] w-full object-contain"
     />
   );
 }
@@ -242,7 +242,7 @@ function MediaLibraryCard({
             src={anh.duongDanAnh}
             alt={anh.moTaAnh || "Ảnh sản phẩm"}
             loading="lazy"
-            className="h-full w-full object-contain"
+            className="h-full w-full object-cover object-[50%_30%]"
           />
         )}
 

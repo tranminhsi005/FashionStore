@@ -15,6 +15,7 @@ import {
   datGoiYPhien,
   xoaGoiYPhien,
 } from "../api/tokenStore";
+import { xoaDichQuayLaiSauDangNhap } from "../utils/authRedirect";
 
 // Tạo Context
 const AuthContext = createContext(null);
@@ -162,6 +163,7 @@ export function AuthProvider({ children }) {
     } finally {
       xoaAccessToken();
       xoaGoiYPhien();
+      xoaDichQuayLaiSauDangNhap();
 
       setNguoiDung(null);
     }

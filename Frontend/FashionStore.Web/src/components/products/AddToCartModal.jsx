@@ -15,6 +15,7 @@ import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { layThongBaoLoi } from "../../utils/apiError";
 import { layAnh2DChinh } from "../../utils/mediaType";
 import { triggerFlyToCart } from "../../utils/flyToCart";
+import { luuViTriTruocDangNhap } from "../../utils/authRedirect";
 import {
   luuMucGioHangDaChon,
   xoaKhoaThanhToan,
@@ -164,9 +165,10 @@ function AddToCartModalBody({
     if (dangThem) return;
 
     if (!daDangNhap) {
+      const redirectState = luuViTriTruocDangNhap(location);
       onClose();
       navigate("/dang-nhap", {
-        state: { from: { pathname: location.pathname } },
+        state: redirectState,
       });
       return;
     }

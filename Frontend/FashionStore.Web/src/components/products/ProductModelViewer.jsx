@@ -3,12 +3,14 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import {
+  STUDIO_ENV_INTENSITY,
   createFloorPlaneMesh,
   createRadialFloorTexture,
   createStudioEnvironment,
   createStudioLights,
   createStudioWebGLRenderer,
   disposeObjectTree,
+  syncFrontalStudioLights,
   tuneStudioGarmentMaterials,
 } from "../../utils/studioLighting3D";
 import { prefersReducedMotion } from "../../utils/reducedMotion";
@@ -28,15 +30,16 @@ const STUDIO_PRESETS = {
     label: "Studio",
     backdrop:
       "radial-gradient(circle at 50% 35%, #FAFAF8 0%, #F4F3EF 100%)",
-    exposure: 1.05,
-    hemiIntensity: 0.55,
+    exposure: 0.82,
+    envIntensity: STUDIO_ENV_INTENSITY,
+    hemiIntensity: 0.38,
     keyColor: 0xffffff,
-    keyIntensity: 2.4,
-    rimColor: 0xff5b1a,
-    rimIntensity: 2.6,
-    fillColor: 0x6f8fe8,
-    fillIntensity: 0.9,
-    shadowOpacity: 0.24,
+    keyIntensity: 1.15,
+    rimColor: 0xfff5ec,
+    rimIntensity: 0.32,
+    fillColor: 0xf0f4ff,
+    fillIntensity: 0.35,
+    shadowOpacity: 0.22,
     dark: false,
   },
   cyber: {
@@ -44,15 +47,16 @@ const STUDIO_PRESETS = {
     label: "Obsidian",
     backdrop:
       "radial-gradient(circle at 50% 36%, #102552 0%, #0A1A3C 58%, #060F26 100%)",
-    exposure: 1.12,
-    hemiIntensity: 0.5,
-    keyColor: 0xffffff,
-    keyIntensity: 2.5,
-    rimColor: 0xff5b1a,
-    rimIntensity: 3.0,
-    fillColor: 0x6f8fe8,
-    fillIntensity: 1.15,
-    shadowOpacity: 0.34,
+    exposure: 0.88,
+    envIntensity: 0.48,
+    hemiIntensity: 0.35,
+    keyColor: 0xf8fbff,
+    keyIntensity: 1.2,
+    rimColor: 0xffb38a,
+    rimIntensity: 0.55,
+    fillColor: 0xdce7ff,
+    fillIntensity: 0.4,
+    shadowOpacity: 0.3,
     dark: true,
   },
   warm: {
@@ -60,21 +64,23 @@ const STUDIO_PRESETS = {
     label: "Warm",
     backdrop:
       "radial-gradient(circle at 50% 35%, #FAFAF8 0%, #F4F3EF 58%, #EAE9E3 100%)",
-    exposure: 1.05,
-    hemiIntensity: 0.58,
-    keyColor: 0xfff3e0,
-    keyIntensity: 2.35,
-    rimColor: 0xff5b1a,
-    rimIntensity: 2.8,
-    fillColor: 0xffd1a8,
-    fillIntensity: 0.85,
-    shadowOpacity: 0.24,
+    exposure: 0.84,
+    envIntensity: STUDIO_ENV_INTENSITY,
+    hemiIntensity: 0.4,
+    keyColor: 0xfff2e2,
+    keyIntensity: 1.12,
+    rimColor: 0xffd2b3,
+    rimIntensity: 0.35,
+    fillColor: 0xffe4cc,
+    fillIntensity: 0.34,
+    shadowOpacity: 0.22,
     dark: false,
   },
 };
 
 function applyPresetToRig(rig, preset) {
   rig.renderer.toneMappingExposure = preset.exposure;
+  rig.scene.environmentIntensity = preset.envIntensity;
   rig.hemiLight.intensity = preset.hemiIntensity;
   rig.keyLight.color.setHex(preset.keyColor);
   rig.keyLight.intensity = preset.keyIntensity;
@@ -228,7 +234,7 @@ export default function ProductModelViewer({
 
       envRenderTarget = createStudioEnvironment(renderer);
       scene.environment = envRenderTarget.texture;
-      scene.environmentIntensity = 1;
+      scene.environmentIntensity = activePreset.envIntensity;
 
       const camera = new THREE.PerspectiveCamera(
         36,
@@ -238,7 +244,7 @@ export default function ProductModelViewer({
       );
       camera.position.set(0.85, 1.35, 3.1);
 
-      const { hemiLight, keyLight, rimLight, fillLight } = createStudioLights({
+      const lights = createStudioLights({
         hemiIntensity: activePreset.hemiIntensity,
         keyColor: activePreset.keyColor,
         keyIntensity: activePreset.keyIntensity,
@@ -248,7 +254,16 @@ export default function ProductModelViewer({
         fillIntensity: activePreset.fillIntensity,
         castShadow: true,
       });
-      scene.add(hemiLight, keyLight, rimLight, fillLight);
+      const { hemiLight, keyLight, rimLight, fillLight } = lights;
+      scene.add(
+        hemiLight,
+        keyLight,
+        keyLight.target,
+        rimLight,
+        rimLight.target,
+        fillLight,
+        fillLight.target,
+      );
 
       const shadowFloorGeo = new THREE.PlaneGeometry(12, 12);
       const shadowFloorMat = new THREE.ShadowMaterial({
@@ -324,6 +339,7 @@ export default function ProductModelViewer({
         position: camera.position.clone(),
         target: new THREE.Vector3(0, 0.85, 0),
       };
+      syncFrontalStudioLights(lights, camera, controls.target);
 
       sceneRigRef.current = {
         renderer,
@@ -340,6 +356,7 @@ export default function ProductModelViewer({
           camera.position.copy(initialView.position);
           controls.target.copy(initialView.target);
           controls.update();
+          syncFrontalStudioLights(lights, camera, controls.target);
         },
       };
 
@@ -398,6 +415,7 @@ export default function ProductModelViewer({
           controls.minDistance = Math.max(camSetup.radius * 0.45, 0.95);
           controls.maxDistance = Math.max(camSetup.radius * 2.2, 5.5);
           controls.update();
+          syncFrontalStudioLights(lights, camera, controls.target);
 
           initialView.position.copy(camSetup.position);
           initialView.target.copy(camSetup.target);
@@ -457,6 +475,7 @@ export default function ProductModelViewer({
         effectState.animationFrameId = requestAnimationFrame(animate);
         controls.autoRotate = !effectState.isDragging && autoRotateRef.current;
         controls.update();
+        syncFrontalStudioLights(lights, camera, controls.target);
         renderer.render(scene, camera);
       };
 

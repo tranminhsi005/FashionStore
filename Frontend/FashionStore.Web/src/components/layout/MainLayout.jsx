@@ -2,9 +2,10 @@ import { useEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
-import { CustomCursor, PageMotion, Preloader } from "../ui";
+import { PageMotion, Preloader } from "../ui";
 import FsChatWidget from "../agent/FsChatWidget";
 import { useAiAgent } from "../../hooks/useAiAgent";
+import { xoaDichQuayLaiSauDangNhap } from "../../utils/authRedirect";
 import {
   getSavedScrollPosition,
   saveScrollPosition,
@@ -18,6 +19,12 @@ function MainLayout() {
   const isFirstRenderRef = useRef(true);
   const progressBarRef = useRef(null);
   const isHomePage = location.pathname === "/";
+  const restoreScroll = Boolean(location.state?.restoreScroll);
+  const restoreScrollY =
+    typeof location.state?.restoreScrollY === "number" &&
+    Number.isFinite(location.state.restoreScrollY)
+      ? Math.max(0, Math.round(location.state.restoreScrollY))
+      : null;
 
   useEffect(() => {
     if ("scrollRestoration" in window.history) {
@@ -119,9 +126,15 @@ function MainLayout() {
     window.addEventListener("pointerdown", cancelOnUserInput, { passive: true });
     window.addEventListener("keydown", cancelOnUserInput, { passive: true });
 
-    if (navigationType === "POP") {
+    if (navigationType === "POP" || restoreScroll) {
       isFirstRenderRef.current = false;
-      const targetY = getSavedScrollPosition(locationKey, routeKey);
+      if (restoreScroll) {
+        xoaDichQuayLaiSauDangNhap();
+      }
+      const targetY =
+        restoreScroll && restoreScrollY !== null
+          ? restoreScrollY
+          : getSavedScrollPosition(locationKey, routeKey);
 
       if (targetY !== null) {
         restoreState.active = true;
@@ -134,7 +147,7 @@ function MainLayout() {
         applyTargetScroll();
 
         const startedAt = performance.now();
-        const maxWaitMs = 950;
+        const maxWaitMs = restoreScroll ? 1800 : 950;
 
         const tick = () => {
           if (!restoreState.active) return;
@@ -198,7 +211,15 @@ function MainLayout() {
       window.removeEventListener("keydown", cancelOnUserInput);
       saveScrollPosition(locationKey, routeKey, leavingY);
     };
-  }, [location.key, location.pathname, location.search, location.hash, navigationType]);
+  }, [
+    location.key,
+    location.pathname,
+    location.search,
+    location.hash,
+    navigationType,
+    restoreScroll,
+    restoreScrollY,
+  ]);
 
   return (
     <div
@@ -207,7 +228,6 @@ function MainLayout() {
       }`}
     >
       {isHomePage && <Preloader />}
-      <CustomCursor />
       <div ref={progressBarRef} className="fs-progress-bar" aria-hidden="true" />
       <Header />
       <main className={isHomePage ? "flex-1" : "flex-1 pt-20 sm:pt-22"}>

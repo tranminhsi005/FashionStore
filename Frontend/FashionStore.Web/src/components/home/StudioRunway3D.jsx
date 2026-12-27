@@ -6,12 +6,14 @@ import { SHOWCASE_FALLBACK_ITEMS } from "../../data/showcaseCatalog";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
 import { prefersReducedMotion } from "../../utils/reducedMotion";
 import {
+  STUDIO_ENV_INTENSITY,
   createFloorPlaneMesh,
   createRadialFloorTexture,
   createStudioEnvironment,
   createStudioLights,
   createStudioWebGLRenderer,
   disposeObjectTree,
+  syncFrontalStudioLights,
   tuneStudioGarmentMaterials,
 } from "../../utils/studioLighting3D";
 
@@ -156,7 +158,7 @@ export default function StudioRunway3D({
     const rm = prefersReducedMotion();
     let renderer;
     try {
-      renderer = createStudioWebGLRenderer({ exposure: 1.05, shadowMap: false });
+      renderer = createStudioWebGLRenderer({ exposure: 0.82, shadowMap: false });
     } catch {
       Promise.resolve().then(() => setWebglFailed(true));
       return undefined;
@@ -177,13 +179,12 @@ export default function StudioRunway3D({
 
     const envTarget = createStudioEnvironment(renderer);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 1;
+    scene.environmentIntensity = STUDIO_ENV_INTENSITY;
 
-    const rig = new THREE.Group();
-    scene.add(rig);
-
-    const { hemiLight, keyLight, rimLight, fillLight } = createStudioLights();
-    rig.add(
+    const lights = createStudioLights();
+    const { hemiLight, keyLight, rimLight, fillLight } = lights;
+    scene.add(
+      hemiLight,
       keyLight,
       keyLight.target,
       rimLight,
@@ -191,7 +192,7 @@ export default function StudioRunway3D({
       fillLight,
       fillLight.target,
     );
-    scene.add(hemiLight);
+    const focusTarget = new THREE.Vector3();
 
     const tGlow = createRadialFloorTexture("rgba(255,91,26,0.34)");
     const tBlob = createRadialFloorTexture("rgba(10,26,60,0.38)");
@@ -308,10 +309,7 @@ export default function StudioRunway3D({
         cam.updateProjectionMatrix();
       }
 
-      rig.position.set(P.x, 0, P.z);
-      keyLight.target.position.set(P.x, 0, P.z);
-      rimLight.target.position.set(P.x, 0, P.z);
-      fillLight.target.position.set(P.x, 0, P.z);
+      syncFrontalStudioLights(lights, cam, focusTarget.set(P.x, P.y, P.z));
 
       if (!dragRef.current.down) {
         dragRef.current.dr *= 0.93;
@@ -681,7 +679,6 @@ export default function StudioRunway3D({
                 {onQuickAdd && (
                   <button
                     type="button"
-                    data-magnetic="true"
                     onClick={(e) => onQuickAdd(currentItem, e.currentTarget)}
                     className="rounded-pill bg-[#0A1A3C] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#060F26]"
                   >
@@ -691,7 +688,6 @@ export default function StudioRunway3D({
                 {onQuickBuy && (
                   <button
                     type="button"
-                    data-magnetic="true"
                     onClick={() => onQuickBuy(currentItem)}
                     className="rounded-pill bg-[#FF5B1A] px-3.5 py-2 text-xs font-bold text-white transition-transform hover:-translate-y-0.5 hover:bg-[#E0480C]"
                   >

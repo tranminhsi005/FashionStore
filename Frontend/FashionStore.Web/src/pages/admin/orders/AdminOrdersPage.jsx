@@ -21,6 +21,7 @@ import {
   getPaymentStatusInfo,
 } from "../../../utils/statusConfig";
 import { layThongBaoLoi } from "../../../utils/apiError";
+import { thongBaoCapNhatDonHangAdmin } from "../../../utils/adminOrders";
 import FsDraftBanner from "../../../components/agent/FsDraftBanner";
 import { useAiDraft } from "../../../hooks/useAiAgent";
 
@@ -117,6 +118,7 @@ function AdminOrdersPage({ cheDoVanChuyen = false }) {
     setTrangThai("");
     setTrang(1);
     setLanTaiLai((giaTri) => giaTri + 1);
+    thongBaoCapNhatDonHangAdmin();
   }
 
   const soDonChoXacNhan = danhSach.filter(

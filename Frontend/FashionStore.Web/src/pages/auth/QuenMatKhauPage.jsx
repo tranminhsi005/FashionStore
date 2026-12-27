@@ -29,6 +29,12 @@ export default function QuenMatKhauPage() {
 
   const [buoc, setBuoc] = useState("email"); // "email" | "reset"
   const [email, setEmail] = useState(location.state?.email || "");
+  const authReturnState = {
+    ...(location.state?.from ? { from: location.state.from } : {}),
+    ...(location.state?.restoreScrollY !== undefined
+      ? { restoreScrollY: location.state.restoreScrollY }
+      : {}),
+  };
   const [maOtp, setMaOtp] = useState("");
   const [matKhauMoi, setMatKhauMoi] = useState("");
   const [xacNhanMatKhau, setXacNhanMatKhau] = useState("");
@@ -123,6 +129,7 @@ export default function QuenMatKhauPage() {
       navigate("/dang-nhap", {
         replace: true,
         state: {
+          ...authReturnState,
           message:
             res?.message ||
             "Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.",
@@ -275,6 +282,7 @@ export default function QuenMatKhauPage() {
         Nhớ lại mật khẩu rồi?{" "}
         <Link
           to="/dang-nhap"
+          state={authReturnState}
           className="font-bold text-ink underline decoration-accent decoration-2 underline-offset-4 transition-colors hover:text-accent"
         >
           Đăng nhập ngay

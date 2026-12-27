@@ -33,8 +33,15 @@ export function disposeObjectTree(root) {
   });
 }
 
+export const STUDIO_ENV_INTENSITY = 0.45;
+
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
+const _toCam = new THREE.Vector3();
+const _forward = new THREE.Vector3();
+const _right = new THREE.Vector3();
+
 export function createStudioWebGLRenderer({
-  exposure = 1.05,
+  exposure = 0.82,
   shadowMap = false,
 } = {}) {
   const renderer = new THREE.WebGLRenderer({
@@ -57,19 +64,19 @@ export function createStudioWebGLRenderer({
 }
 
 export function createStudioLights({
-  hemiIntensity = 0.55,
+  hemiIntensity = 0.38,
   keyColor = 0xffffff,
-  keyIntensity = 2.4,
-  rimColor = 0xff5b1a,
-  rimIntensity = 2.6,
-  fillColor = 0x6f8fe8,
-  fillIntensity = 0.9,
+  keyIntensity = 1.15,
+  rimColor = 0xfff5ec,
+  rimIntensity = 0.32,
+  fillColor = 0xf0f4ff,
+  fillIntensity = 0.35,
   castShadow = false,
 } = {}) {
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0xb9c4dd, hemiIntensity);
+  const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x9aa4b8, hemiIntensity);
 
   const keyLight = new THREE.DirectionalLight(keyColor, keyIntensity);
-  keyLight.position.set(3, 5.5, 4.5);
+  keyLight.position.set(0.35, 1.4, 4.2);
   keyLight.castShadow = castShadow;
   if (castShadow) {
     keyLight.shadow.mapSize.set(1024, 1024);
@@ -85,12 +92,71 @@ export function createStudioLights({
   }
 
   const rimLight = new THREE.DirectionalLight(rimColor, rimIntensity);
-  rimLight.position.set(-4, 3, -4);
+  rimLight.position.set(0, 2.0, -3.2);
 
   const fillLight = new THREE.DirectionalLight(fillColor, fillIntensity);
-  fillLight.position.set(4.5, 1.5, -3);
+  fillLight.position.set(-2.8, 0.6, 2.2);
 
   return { hemiLight, keyLight, rimLight, fillLight };
+}
+
+// Keep key/fill/rim aligned to the active camera angle so rotating the model
+// or orbiting around it always illuminates the visible face evenly from the front.
+export function syncFrontalStudioLights(lights, camera, target) {
+  if (!lights || !camera) return;
+  const { keyLight, fillLight, rimLight } = lights;
+  const tx = target?.x ?? 0;
+  const ty = target?.y ?? 0;
+  const tz = target?.z ?? 0;
+
+  _toCam.set(camera.position.x - tx, camera.position.y - ty, camera.position.z - tz);
+  if (_toCam.lengthSq() < 1e-4) {
+    _toCam.set(0, 0, 1);
+  }
+
+  _forward.set(_toCam.x, 0, _toCam.z);
+  if (_forward.lengthSq() < 1e-4) {
+    _forward.set(0, 0, 1);
+  } else {
+    _forward.normalize();
+  }
+
+  _right.crossVectors(WORLD_UP, _forward);
+  if (_right.lengthSq() < 1e-4) {
+    _right.set(1, 0, 0);
+  } else {
+    _right.normalize();
+  }
+
+  if (keyLight) {
+    keyLight.position.set(
+      tx + _forward.x * 4.2 + _right.x * 0.35,
+      ty + 1.4,
+      tz + _forward.z * 4.2 + _right.z * 0.35,
+    );
+    keyLight.target.position.set(tx, ty, tz);
+    keyLight.target.updateMatrixWorld();
+  }
+
+  if (fillLight) {
+    fillLight.position.set(
+      tx + _forward.x * 2.2 - _right.x * 2.8,
+      ty + 0.6,
+      tz + _forward.z * 2.2 - _right.z * 2.8,
+    );
+    fillLight.target.position.set(tx, ty, tz);
+    fillLight.target.updateMatrixWorld();
+  }
+
+  if (rimLight) {
+    rimLight.position.set(
+      tx - _forward.x * 3.2,
+      ty + 2.0,
+      tz - _forward.z * 3.2,
+    );
+    rimLight.target.position.set(tx, ty, tz);
+    rimLight.target.updateMatrixWorld();
+  }
 }
 
 export function createFloorPlaneMesh(geometry, material, y, x = 0, z = 0) {
@@ -107,7 +173,7 @@ export function createStudioEnvironment(renderer) {
   const envScene = new THREE.Scene();
   const boxGeo = new THREE.BoxGeometry(26, 16, 26);
   const boxMat = new THREE.MeshBasicMaterial({
-    color: 0xcfd6e4,
+    color: 0x8c96a8,
     side: THREE.BackSide,
   });
   envScene.add(new THREE.Mesh(boxGeo, boxMat));
@@ -129,10 +195,10 @@ export function createStudioEnvironment(renderer) {
     tempMats.push(mat);
   };
 
-  addPanel(10, 6, 0, 7.5, 2, 0xffffff, 5);
-  addPanel(3, 9, 8, 2, 4, 0xffffff, 4);
-  addPanel(2, 8, -8, 2, -3, 0xff5b1a, 6);
-  addPanel(8, 4, 0, 1, -10, 0x2e54b8, 2.5);
+  addPanel(10, 6, 0, 7.5, 2, 0xffffff, 1.35);
+  addPanel(5, 8, 7, 2, 5, 0xf8f9fc, 1.1);
+  addPanel(5, 8, -7, 2, 5, 0xf4f6fb, 0.95);
+  addPanel(8, 4, 0, 1.5, -10, 0xd8e0ee, 0.7);
 
   const envRenderTarget = pmrem.fromScene(envScene, 0.03);
 
@@ -180,10 +246,10 @@ export function tuneStudioGarmentMaterials(
       if (!mat) continue;
       mat.side = THREE.DoubleSide;
       if ("envMapIntensity" in mat) {
-        mat.envMapIntensity = 1;
+        mat.envMapIntensity = STUDIO_ENV_INTENSITY;
       }
       if (typeof mat.metalness === "number") {
-        mat.metalness = Math.min(mat.metalness, 0.35);
+        mat.metalness = Math.min(mat.metalness, 0.25);
       }
       for (const key of [
         "map",

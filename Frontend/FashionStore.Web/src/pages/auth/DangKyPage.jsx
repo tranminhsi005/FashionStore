@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Box,
@@ -27,8 +27,16 @@ import {
 
 export default function DangKyPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { dangKy } = useAuth();
   const { demNguocGiay, batDauDemNguoc } = useOtpCountdown();
+
+  const authReturnState = {
+    ...(location.state?.from ? { from: location.state.from } : {}),
+    ...(location.state?.restoreScrollY !== undefined
+      ? { restoreScrollY: location.state.restoreScrollY }
+      : {}),
+  };
 
   const [buoc, setBuoc] = useState("form"); // "form" | "otp"
   const [hoTen, setHoTen] = useState("");
@@ -138,6 +146,7 @@ export default function DangKyPage() {
       navigate("/dang-nhap", {
         replace: true,
         state: {
+          ...authReturnState,
           message:
             "Xác thực email và đăng ký tài khoản thành công. Hãy đăng nhập để tiếp tục.",
         },
@@ -335,6 +344,7 @@ export default function DangKyPage() {
         Đã có tài khoản?{" "}
         <Link
           to="/dang-nhap"
+          state={authReturnState}
           className="font-bold text-ink underline decoration-accent decoration-2 underline-offset-4 transition-colors hover:text-accent"
         >
           Đăng nhập

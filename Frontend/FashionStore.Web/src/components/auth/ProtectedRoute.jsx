@@ -24,7 +24,11 @@ export default function ProtectedRoute({ requiredRoles = [] }) {
         to="/dang-nhap"
         replace
         state={{
-          from: location,
+          from: {
+            pathname: location.pathname,
+            search: location.search,
+            hash: location.hash,
+          },
         }}
       />
     );

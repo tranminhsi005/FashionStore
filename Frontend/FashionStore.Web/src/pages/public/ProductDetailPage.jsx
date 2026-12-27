@@ -36,6 +36,7 @@ import QuantityStepper from "../../components/products/QuantityStepper";
 import FsDraftBanner from "../../components/agent/FsDraftBanner";
 import { useAiDraft } from "../../hooks/useAiAgent";
 import { lazyWithRetry } from "../../utils/lazyWithRetry";
+import { luuViTriTruocDangNhap } from "../../utils/authRedirect";
 
 const AddToCartModal = lazyWithRetry(() =>
   import("../../components/products/AddToCartModal"),
@@ -233,7 +234,7 @@ export default function ProductDetailPage() {
   function xuLyMoFormThemVaoGio(mode = "cart") {
     if (!daDangNhap) {
       navigate("/dang-nhap", {
-        state: { from: { pathname: location.pathname } },
+        state: luuViTriTruocDangNhap(location),
       });
       return;
     }
@@ -263,8 +264,8 @@ export default function ProductDetailPage() {
             </button>
             <Skeleton variant="text" className="!h-4 w-56" />
           </div>
-          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-12">
-            <div className="aspect-square w-full animate-pulse rounded-[24px] border border-line bg-surface-subtle" />
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12">
+            <div className="aspect-[3/4] w-full animate-pulse rounded-[24px] border border-line bg-surface-subtle" />
             <div className="bento-card min-h-[580px] space-y-5 p-6 sm:p-8">
               <Skeleton variant="text" className="!h-3 w-28" />
               <Skeleton variant="title" className="!h-9 w-4/5" />
@@ -371,7 +372,7 @@ export default function ProductDetailPage() {
         />
 
         {/* PRODUCT SPLIT STAGE */}
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12">
           {/* GALLERY / 3D STUDIO STAGE */}
           <section aria-label="Hình ảnh và mô hình 3D sản phẩm">
             <div className="relative">
@@ -412,7 +413,7 @@ export default function ProductDetailPage() {
               )}
 
               {dangXem3D ? (
-                <div className="relative aspect-square overflow-hidden rounded-[24px] border border-line bg-surface-muted shadow-bento">
+                <div className="relative aspect-[3/4] overflow-hidden rounded-[24px] border border-line bg-surface-muted shadow-bento">
                   <ChunkErrorBoundary compact>
                     <Suspense
                       fallback={
@@ -439,17 +440,17 @@ export default function ProductDetailPage() {
                 </div>
               ) : (
                 <Tilt3DCard maxTilt={4} glare={false} className="rounded-[24px]">
-                  <div className="relative aspect-square overflow-hidden rounded-[24px] border border-line bg-white shadow-bento">
+                  <div className="relative aspect-[3/4] overflow-hidden rounded-[24px] border border-line bg-surface-muted shadow-bento">
                     {anhChinhHienThi ? (
                       <img
                         src={anhChinhHienThi}
                         alt={sanPhamHienThi.ten}
-                        width={800}
+                        width={600}
                         height={800}
                         loading="eager"
                         decoding="sync"
                         fetchPriority="high"
-                        className="h-full w-full bg-white object-contain p-2"
+                        className="h-full w-full object-cover object-[50%_30%]"
                       />
                     ) : (
                       <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-light">

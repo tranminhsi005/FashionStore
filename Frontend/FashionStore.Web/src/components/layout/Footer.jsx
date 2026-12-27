@@ -3,6 +3,10 @@ import { Link, useLocation } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useAuth } from "../../contexts/AuthContext";
+import {
+  luuViTriTruocDangNhap,
+  taoStateDangNhap,
+} from "../../utils/authRedirect";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -71,6 +75,12 @@ function Footer() {
           </Link>
           <Link
             to={daDangNhap ? "/tai-khoan" : "/dang-nhap"}
+            state={daDangNhap ? undefined : taoStateDangNhap(location)}
+            onClick={
+              daDangNhap
+                ? undefined
+                : () => luuViTriTruocDangNhap(location)
+            }
             className="hover:text-[#FF5B1A]"
           >
             {daDangNhap ? "Tài khoản" : "Đăng nhập"}

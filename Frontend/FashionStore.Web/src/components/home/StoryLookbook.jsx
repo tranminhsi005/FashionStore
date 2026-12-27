@@ -348,7 +348,7 @@ export default function StoryLookbook({
                   <img
                     src={slide.imageUrl}
                     alt={slide.displayTitle}
-                    className="h-full w-full object-contain"
+                    className="h-full w-full object-cover object-[50%_30%]"
                     loading="lazy"
                   />
                 ) : (
@@ -399,7 +399,6 @@ export default function StoryLookbook({
               {onQuickAdd && (
                 <button
                   type="button"
-                  data-magnetic="true"
                   onClick={(e) =>
                     onQuickAdd(current.product || current, e.currentTarget)
                   }
@@ -415,7 +414,6 @@ export default function StoryLookbook({
               {onQuickBuy && (
                 <button
                   type="button"
-                  data-magnetic="true"
                   onClick={() => onQuickBuy(current.product || current)}
                   className="rounded-pill bg-[#FF5B1A] px-3.5 py-2 text-xs font-bold text-white transition-transform hover:-translate-y-0.5 hover:bg-[#E0480C]"
                 >
