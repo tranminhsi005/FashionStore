@@ -5,14 +5,13 @@ import {
   RefreshCw,
   Eye,
   ClipboardList,
-  ChevronLeft,
-  ChevronRight,
   Truck,
 } from "lucide-react";
 import Button from "../../../components/common/Button";
 import Loading from "../../../components/common/Loading";
 import StatusBadge from "../../../components/common/StatusBadge";
 import AlertBanner from "../../../components/common/AlertBanner";
+import AdminTablePagination from "../../../components/admin/AdminTablePagination";
 import { layDanhSachDonHangAdmin } from "../../../services/adminOrderService";
 import { dinhDangTienVietNam } from "../../../utils/formatCurrency";
 import { formatDateTime } from "../../../utils/formatDate";
@@ -300,75 +299,77 @@ function AdminOrdersPage({ cheDoVanChuyen = false }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {danhSach.map((donHang) => (
-                    <tr key={donHang.id}>
-                      <td>
-                        <p className="font-mono text-sm font-bold text-ink-strong">
-                          {donHang.maDonHang}
-                        </p>
-                        <p className="mt-0.5 truncate font-mono text-[10px] text-muted">
-                          {donHang.id}
-                        </p>
-                      </td>
-                      <td>
-                        <p className="text-sm font-bold text-ink-strong">
-                          {donHang.tenKhachHang}
-                        </p>
-                        <p className="mt-0.5 text-xs text-muted">
-                          {donHang.emailKhachHang}
-                        </p>
-                      </td>
-                      <td>
-                        <p className="text-sm font-medium text-ink">
-                          {donHang.tenNguoiNhan}
-                        </p>
-                        <p className="mt-0.5 font-mono text-xs text-muted">
-                          {donHang.soDienThoaiNhan}
-                        </p>
-                      </td>
-                      <td className="text-right">
-                        <p className="font-mono text-sm font-bold text-ink-strong tabular-nums">
-                          {dinhDangTienVietNam(donHang.tongThanhToan)}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-muted">
-                          {getPaymentMethodLabel(
-                            donHang.phuongThucThanhToan,
-                            donHang.congThanhToan,
-                          )}
-                        </p>
-                      </td>
-                      <td>
-                        <StatusBadge
-                          label={
-                            getPaymentStatusInfo(donHang.trangThaiThanhToan)
-                              .label
-                          }
-                          tone={
-                            getPaymentStatusInfo(donHang.trangThaiThanhToan)
-                              .tone
-                          }
-                        />
-                      </td>
-                      <td>
-                        <StatusBadge
-                          label={getOrderStatusInfo(donHang.trangThai).label}
-                          tone={getOrderStatusInfo(donHang.trangThai).tone}
-                        />
-                      </td>
-                      <td className="font-mono text-xs text-muted tabular-nums">
-                        {formatDateTime(donHang.ngayTao)}
-                      </td>
-                      <td className="text-right">
-                        <Link
-                          to={`/admin-preview/don-hang/${donHang.id}`}
-                          className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-surface px-3.5 text-xs font-bold text-ink hover:border-ink hover:bg-surface-muted"
-                        >
-                          <Eye size={14} aria-hidden="true" />
-                          <span>Xem</span>
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
+                  {danhSach.map((donHang) => {
+                    const trangThaiThanhToanInfo = getPaymentStatusInfo(
+                      donHang.trangThaiThanhToan,
+                    );
+                    const trangThaiDonInfo = getOrderStatusInfo(
+                      donHang.trangThai,
+                    );
+                    return (
+                      <tr key={donHang.id}>
+                        <td>
+                          <p className="font-mono text-sm font-bold text-ink-strong">
+                            {donHang.maDonHang}
+                          </p>
+                          <p className="mt-0.5 truncate font-mono text-[10px] text-muted">
+                            {donHang.id}
+                          </p>
+                        </td>
+                        <td>
+                          <p className="text-sm font-bold text-ink-strong">
+                            {donHang.tenKhachHang}
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted">
+                            {donHang.emailKhachHang}
+                          </p>
+                        </td>
+                        <td>
+                          <p className="text-sm font-medium text-ink">
+                            {donHang.tenNguoiNhan}
+                          </p>
+                          <p className="mt-0.5 font-mono text-xs text-muted">
+                            {donHang.soDienThoaiNhan}
+                          </p>
+                        </td>
+                        <td className="text-right">
+                          <p className="font-mono text-sm font-bold text-ink-strong tabular-nums">
+                            {dinhDangTienVietNam(donHang.tongThanhToan)}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted">
+                            {getPaymentMethodLabel(
+                              donHang.phuongThucThanhToan,
+                              donHang.congThanhToan,
+                            )}
+                          </p>
+                        </td>
+                        <td>
+                          <StatusBadge
+                            label={trangThaiThanhToanInfo.label}
+                            tone={trangThaiThanhToanInfo.tone}
+                          />
+                        </td>
+                        <td>
+                          <StatusBadge
+                            label={trangThaiDonInfo.label}
+                            tone={trangThaiDonInfo.tone}
+                          />
+                        </td>
+                        <td className="font-mono text-xs text-muted tabular-nums">
+                          {formatDateTime(donHang.ngayTao)}
+                        </td>
+                        <td className="text-right">
+                          <Link
+                            to={`/admin-preview/don-hang/${donHang.id}`}
+                            className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-surface px-3.5 text-xs font-bold text-ink hover:border-ink hover:bg-surface-muted"
+                          >
+                            <Eye size={14} aria-hidden="true" />
+                            <span>Xem</span>
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
 
                   {danhSach.length === 0 && (
                     <tr>
@@ -391,35 +392,20 @@ function AdminOrdersPage({ cheDoVanChuyen = false }) {
               </table>
             </div>
 
-            <div className="flex flex-col gap-4 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="font-mono text-xs text-muted tabular-nums">
-                TỔNG <strong className="text-ink">{tongSoBanGhi}</strong> ĐƠN ·
-                TRANG {trang} / {tongSoTrang || 1}
-              </p>
-
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="small"
-                  disabled={trang <= 1 || dangTai}
-                  onClick={() => setTrang((giaTri) => giaTri - 1)}
-                >
-                  <ChevronLeft size={15} aria-hidden="true" />
-                  <span>Trước</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="small"
-                  disabled={
-                    dangTai || tongSoTrang === 0 || trang >= tongSoTrang
-                  }
-                  onClick={() => setTrang((giaTri) => giaTri + 1)}
-                >
-                  <span>Sau</span>
-                  <ChevronRight size={15} aria-hidden="true" />
-                </Button>
-              </div>
-            </div>
+            <AdminTablePagination
+              summary={
+                <>
+                  TỔNG <strong className="text-ink">{tongSoBanGhi}</strong> ĐƠN
+                  · TRANG {trang} / {tongSoTrang || 1}
+                </>
+              }
+              disabledPrev={trang <= 1 || dangTai}
+              disabledNext={
+                dangTai || tongSoTrang === 0 || trang >= tongSoTrang
+              }
+              onPrev={() => setTrang((giaTri) => giaTri - 1)}
+              onNext={() => setTrang((giaTri) => giaTri + 1)}
+            />
           </>
         )}
       </section>

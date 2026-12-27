@@ -25,6 +25,20 @@ import { Reveal, Tilt3DCard } from "../../components/ui";
 import { layBaoCaoTongQuanAdmin } from "../../services/adminReportService";
 import { layThongBaoLoi } from "../../utils/apiError";
 import { dinhDangTienVietNam } from "../../utils/formatCurrency";
+import {
+  DANH_SACH_THANG,
+  NHAN_CHU_KY_BIEU_DO,
+  layNgayHomNayVnInput,
+  dichChuyenNgay,
+  dinhDangSoNgan,
+  dinhDangDieuChinhRong,
+  mauThanhTrangThaiDon,
+  taoThamSoBaoCao,
+  tinhPhanTramCot,
+  layLopCotBieuDoDon,
+  layLopCotKho,
+  dinhDangNhanCot,
+} from "../../utils/adminDashboard";
 import FsDraftBanner from "../../components/agent/FsDraftBanner";
 import { useAiDraft } from "../../hooks/useAiAgent";
 
@@ -107,47 +121,699 @@ const PILLAR_OPTIONS = [
   { key: "inventory", label: "Tồn kho" },
 ];
 
-function layNgayHomNayVnInput() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+function DashboardKpiCards({ donHang, sanPham, tonKho }) {
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="rounded-2xl border border-line bg-[#0A1A3C] p-5 text-white">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/70">
+            Doanh thu đơn hàng
+          </span>
+          <TrendingUp size={16} className="text-[#FF5B1A]" aria-hidden="true" />
+        </div>
+        <p className="mt-3 font-mono text-2xl font-bold text-[#FF5B1A] tabular-nums">
+          {dinhDangTienVietNam(donHang?.tongDoanhThu || 0)}
+        </p>
+        <p className="mt-2 text-xs text-white/75">
+          Thực nhận:{" "}
+          <strong className="font-semibold text-white">
+            {dinhDangTienVietNam(donHang?.doanhThuThucNhan || 0)}
+          </strong>
+        </p>
+      </div>
+
+      <div className="rounded-2xl border border-line bg-surface-muted/70 p-5">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+            Đơn hàng trong kỳ
+          </span>
+          <ClipboardList size={16} className="text-[#0A1A3C]" aria-hidden="true" />
+        </div>
+        <p className="mt-3 font-mono text-2xl font-bold text-ink-strong tabular-nums">
+          {dinhDangSoNgan(donHang?.tongSoDon)} đơn
+        </p>
+        <p className="mt-2 text-xs text-muted">
+          Hoàn thành{" "}
+          <strong className="text-emerald-700">
+            {dinhDangSoNgan(donHang?.donHoanThanh)}
+          </strong>{" "}
+          · Hủy{" "}
+          <strong className="text-rose-600">
+            {dinhDangSoNgan(donHang?.donDaHuy)} ({donHang?.tyLeHuy ?? 0}%)
+          </strong>
+        </p>
+      </div>
+
+      <div className="rounded-2xl border border-line bg-surface-muted/70 p-5">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+            Sản phẩm đã bán
+          </span>
+          <Package size={16} className="text-[#FF5B1A]" aria-hidden="true" />
+        </div>
+        <p className="mt-3 font-mono text-2xl font-bold text-ink-strong tabular-nums">
+          {dinhDangSoNgan(sanPham?.tongSoLuongDaBan)} sp
+        </p>
+        <p className="mt-2 text-xs text-muted">
+          Mới tạo: <strong>{dinhDangSoNgan(sanPham?.sanPhamMoiTrongKy)}</strong> ·
+          Đang bán:{" "}
+          <strong>
+            {dinhDangSoNgan(sanPham?.sanPhamDangBan)}/
+            {dinhDangSoNgan(sanPham?.tongSanPhamHienCo)}
+          </strong>
+        </p>
+      </div>
+
+      <div className="rounded-2xl border border-line bg-surface-muted/70 p-5">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+            Tồn kho hiện tại
+          </span>
+          <Warehouse size={16} className="text-[#0A1A3C]" aria-hidden="true" />
+        </div>
+        <p className="mt-3 font-mono text-2xl font-bold text-ink-strong tabular-nums">
+          {dinhDangSoNgan(tonKho?.tongSoLuongTonHienTai)} chiếc
+        </p>
+        <p className="mt-2 text-xs text-muted">
+          Sắp hết (≤5):{" "}
+          <strong className="text-amber-600">
+            {dinhDangSoNgan(tonKho?.bienTheSapHetHang)}
+          </strong>{" "}
+          · Hết hàng:{" "}
+          <strong className="text-rose-600">
+            {dinhDangSoNgan(tonKho?.bienTheHetHang)}
+          </strong>
+        </p>
+      </div>
+    </div>
+  );
 }
 
-function dichChuyenNgay(isoDate, deltaDays) {
-  const parts = String(isoDate || "")
-    .split("-")
-    .map(Number);
-  const base =
-    parts.length === 3 && parts.every((n) => !Number.isNaN(n))
-      ? new Date(parts[0], parts[1] - 1, parts[2])
-      : new Date();
-  base.setDate(base.getDate() + deltaDays);
-  const y = base.getFullYear();
-  const m = String(base.getMonth() + 1).padStart(2, "0");
-  const d = String(base.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+function DashboardOrderReportSection({
+  ky,
+  donHang,
+  bieuDoDonRows,
+  maxBieuDoDon,
+  chiSoBieuDoDon,
+  onChangeChiSo,
+  diemHoverDon,
+  onHoverDon,
+}) {
+  const diemDangXemDon =
+    diemHoverDon !== null && bieuDoDonRows[diemHoverDon]
+      ? bieuDoDonRows[diemHoverDon]
+      : null;
+
+  return (
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.6fr_1fr]">
+      <div className="rounded-2xl border border-line bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+              BIỂU ĐỒ ĐƠN HÀNG & DOANH THU
+            </p>
+            <h3 className="mt-1 font-display text-lg font-bold text-ink-strong">
+              Diễn biến theo {NHAN_CHU_KY_BIEU_DO[ky] || NHAN_CHU_KY_BIEU_DO.thang}
+            </h3>
+          </div>
+
+          <div className="inline-flex rounded-pill border border-line bg-surface-muted p-0.5 text-[11px] font-bold">
+            <button
+              type="button"
+              onClick={() => onChangeChiSo("doanhThu")}
+              className={`rounded-pill px-3 py-1 transition-colors ${
+                chiSoBieuDoDon === "doanhThu"
+                  ? "bg-[#FF5B1A] text-white"
+                  : "text-ink-secondary"
+              }`}
+            >
+              Doanh thu
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeChiSo("soDon")}
+              className={`rounded-pill px-3 py-1 transition-colors ${
+                chiSoBieuDoDon === "soDon"
+                  ? "bg-[#0A1A3C] text-white"
+                  : "text-ink-secondary"
+              }`}
+            >
+              Số đơn
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-3 flex min-h-8 flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-muted/80 px-3.5 py-2 text-xs">
+          {diemDangXemDon ? (
+            <>
+              <span className="font-mono font-bold text-[#0A1A3C]">
+                Mốc {diemDangXemDon.nhan}
+              </span>
+              <span className="text-ink-secondary">
+                Đơn hàng: <strong>{diemDangXemDon.soDon}</strong> · SP bán:{" "}
+                <strong>{diemDangXemDon.soSanPhamBan}</strong> · Doanh thu:{" "}
+                <strong className="text-[#FF5B1A]">
+                  {dinhDangTienVietNam(diemDangXemDon.doanhThu)}
+                </strong>
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="text-muted">
+                Di chuột lên từng cột để xem số liệu chi tiết.
+              </span>
+              <span className="font-mono font-semibold text-ink">
+                TB/đơn: {dinhDangTienVietNam(donHang?.giaTriTrungBinhDon || 0)}
+              </span>
+            </>
+          )}
+        </div>
+
+        <div className="mt-5 overflow-x-auto pb-2">
+          <div
+            className="flex h-52 items-end gap-1.5"
+            style={{
+              minWidth: ky === "thang" ? "640px" : "100%",
+            }}
+          >
+            {bieuDoDonRows.map((row, idx) => {
+              const rawVal =
+                chiSoBieuDoDon === "doanhThu"
+                  ? Number(row.doanhThu || 0)
+                  : Number(row.soDon || 0);
+              const pct = tinhPhanTramCot(rawVal, maxBieuDoDon);
+              const active = diemHoverDon === idx;
+
+              return (
+                <button
+                  key={row.nhan}
+                  type="button"
+                  onMouseEnter={() => onHoverDon(idx)}
+                  onFocus={() => onHoverDon(idx)}
+                  onMouseLeave={() => onHoverDon(null)}
+                  aria-label={`${row.nhan}: ${row.soDon} đơn, ${dinhDangTienVietNam(row.doanhThu)}`}
+                  className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5 focus:outline-none"
+                >
+                  <div className="flex w-full flex-1 items-end justify-center">
+                    <div
+                      className={`w-full max-w-8 rounded-t-lg transition-all duration-200 ${layLopCotBieuDoDon(
+                        rawVal,
+                        chiSoBieuDoDon,
+                        active,
+                      )}`}
+                      style={{ height: `${pct}%` }}
+                    />
+                  </div>
+                  <span
+                    className={`font-mono text-[10px] leading-none ${
+                      active ? "font-bold text-[#FF5B1A]" : "text-muted"
+                    }`}
+                  >
+                    {dinhDangNhanCot(row.nhan, ky)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-5">
+        <div>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+            CƠ CẤU TRẠNG THÁI ĐƠN HÀNG
+          </p>
+          <h3 className="mt-1 font-display text-lg font-bold text-ink-strong">
+            Phân bổ xử lý đơn
+          </h3>
+
+          <div className="mt-5 space-y-3.5">
+            {(donHang?.theoTrangThai || []).map((st) => (
+              <div key={st.trangThai}>
+                <div className="mb-1 flex items-center justify-between text-xs">
+                  <span className="font-semibold text-ink">{st.nhan}</span>
+                  <span className="font-mono text-muted tabular-nums">
+                    <strong className="text-ink">{st.soLuong}</strong> ({st.tyLePhanTram}%)
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-surface-muted">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${mauThanhTrangThaiDon(st.trangThai)}`}
+                    style={{ width: `${Math.min(100, st.tyLePhanTram)}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-xs">
+          <div className="rounded-xl bg-surface-muted/70 p-3">
+            <span className="font-mono text-[10px] uppercase text-muted">
+              Đang xử lý
+            </span>
+            <p className="mt-1 font-mono text-base font-bold text-[#0A1A3C]">
+              {dinhDangSoNgan(donHang?.donDangXuLy)} đơn
+            </p>
+          </div>
+          <div className="rounded-xl bg-surface-muted/70 p-3">
+            <span className="font-mono text-[10px] uppercase text-muted">
+              Giá trị TB/đơn
+            </span>
+            <p className="mt-1 font-mono text-base font-bold text-[#FF5B1A]">
+              {dinhDangTienVietNam(donHang?.giaTriTrungBinhDon || 0)}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
-function dinhDangSoNgan(num) {
-  return Number(num || 0).toLocaleString("vi-VN");
+function DashboardProductReportSection({ sanPham, topSanPhams, maxTopSp }) {
+  return (
+    <div className="rounded-2xl border border-line bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+            BÁO CÁO HIỆU SUẤT SẢN PHẨM
+          </p>
+          <h3 className="mt-1 font-display text-lg font-bold text-ink-strong">
+            Top sản phẩm bán chạy trong kỳ
+          </h3>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+          <span className="rounded-pill bg-surface-muted px-3 py-1 font-semibold text-ink">
+            Tổng SP: {dinhDangSoNgan(sanPham?.tongSanPhamHienCo)}
+          </span>
+          <span className="rounded-pill bg-surface-muted px-3 py-1 font-semibold text-ink">
+            Có phát sinh bán: {dinhDangSoNgan(sanPham?.soSanPhamCoPhatSinhBan)}
+          </span>
+          <Link
+            to="/admin-preview/san-pham"
+            className="rounded-pill bg-[#0A1A3C] px-3 py-1 font-bold text-white hover:bg-[#FF5B1A]"
+          >
+            Quản lý SP →
+          </Link>
+        </div>
+      </div>
+
+      {topSanPhams.length === 0 ? (
+        <p className="mt-6 rounded-xl bg-surface-muted/70 px-4 py-6 text-center text-sm text-muted">
+          Chưa phát sinh đơn hàng bán sản phẩm nào trong khoảng thời gian này.
+        </p>
+      ) : (
+        <div className="mt-5 space-y-3">
+          {topSanPhams.map((sp, idx) => {
+            const pct = Math.max(6, Math.round((sp.soLuongBan / maxTopSp) * 100));
+            return (
+              <div
+                key={`${sp.sanPhamId || sp.tenSanPham}-${idx}`}
+                className="grid grid-cols-1 items-center gap-2 rounded-xl border border-line/70 bg-surface-muted/35 px-3.5 py-2.5 sm:grid-cols-[auto_1.4fr_1.4fr_auto]"
+              >
+                <span
+                  className={`grid h-7 w-7 place-items-center rounded-full font-mono text-xs font-bold ${
+                    idx === 0
+                      ? "bg-[#FF5B1A] text-white"
+                      : "bg-[#0A1A3C] text-white"
+                  }`}
+                >
+                  {idx + 1}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-ink-strong">
+                    {sp.tenSanPham}
+                  </p>
+                  <p className="font-mono text-[11px] text-muted">
+                    Xuất hiện trong {sp.soDonHang} đơn
+                  </p>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
+                    <div
+                      className="h-full rounded-full bg-[#FF5B1A]"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <span className="shrink-0 font-mono text-xs font-bold text-[#0A1A3C] tabular-nums">
+                    {dinhDangSoNgan(sp.soLuongBan)} chiếc
+                  </span>
+                </div>
+                <strong className="font-mono text-sm font-bold text-[#FF5B1A] sm:text-right tabular-nums">
+                  {dinhDangTienVietNam(sp.doanhThu)}
+                </strong>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }
 
-function mauThanhTrangThai(trangThai) {
-  switch (trangThai) {
-    case "da_giao":
-      return "bg-emerald-600";
-    case "dang_giao":
-      return "bg-[#2E54B8]";
-    case "dang_chuan_bi":
-    case "da_xac_nhan":
-      return "bg-[#0A1A3C]";
-    case "da_huy":
-      return "bg-rose-500";
-    default:
-      return "bg-[#FF5B1A]";
-  }
+function DashboardInventoryReportSection({
+  ky,
+  tonKho,
+  bieuDoKhoRows,
+  maxBieuDoKho,
+  diemHoverKho,
+  onHoverKho,
+}) {
+  const diemDangXemKho =
+    diemHoverKho !== null && bieuDoKhoRows[diemHoverKho]
+      ? bieuDoKhoRows[diemHoverKho]
+      : null;
+
+  const inventoryStats = [
+    {
+      label: "Nhập kho",
+      val: `+${dinhDangSoNgan(tonKho?.tongNhapTrongKy)}`,
+      tone: "text-emerald-700",
+    },
+    {
+      label: "Xuất bán đơn",
+      val: `-${dinhDangSoNgan(tonKho?.tongXuatBanTrongKy)}`,
+      tone: "text-[#FF5B1A]",
+    },
+    {
+      label: "Xuất thủ công",
+      val: `-${dinhDangSoNgan(tonKho?.tongXuatThuCongTrongKy)}`,
+      tone: "text-rose-600",
+    },
+    {
+      label: "Hoàn do hủy đơn",
+      val: `+${dinhDangSoNgan(tonKho?.tongHoanHuyTrongKy)}`,
+      tone: "text-[#2E54B8]",
+    },
+    {
+      label: "Điều chỉnh ròng",
+      val: dinhDangDieuChinhRong(tonKho?.tongDieuChinhTrongKy),
+      tone: "text-[#0A1A3C]",
+    },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {inventoryStats.map((stat) => (
+          <div
+            key={stat.label}
+            className="rounded-xl border border-line bg-white p-3.5"
+          >
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+              {stat.label}
+            </p>
+            <p className={`mt-1.5 font-mono text-lg font-bold tabular-nums ${stat.tone}`}>
+              {stat.val}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.4fr_1fr]">
+        <div className="rounded-2xl border border-line bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                BIẾN ĐỘNG NHẬP / XUẤT KHO
+              </p>
+              <h3 className="mt-1 font-display text-lg font-bold text-ink-strong">
+                Lưu chuyển tồn kho trong kỳ
+              </h3>
+            </div>
+
+            <div className="flex items-center gap-3 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#0A1A3C]" />
+                Nhập/Hoàn
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#FF5B1A]" />
+                Xuất kho
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-3 flex min-h-8 flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-muted/80 px-3.5 py-2 text-xs">
+            {diemDangXemKho ? (
+              <>
+                <span className="font-mono font-bold text-[#0A1A3C]">
+                  Mốc {diemDangXemKho.nhan}
+                </span>
+                <span>
+                  Nhập/Hoàn:{" "}
+                  <strong className="text-[#0A1A3C]">
+                    {diemDangXemKho.nhapKho}
+                  </strong>{" "}
+                  · Xuất kho:{" "}
+                  <strong className="text-[#FF5B1A]">
+                    {diemDangXemKho.xuatKho}
+                  </strong>
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="text-muted">
+                  Di chuột lên cột để xem lượng nhập & xuất theo mốc.
+                </span>
+                <span className="font-mono font-semibold text-ink">
+                  Tổng SKU: {dinhDangSoNgan(tonKho?.tongBienThe)}
+                </span>
+              </>
+            )}
+          </div>
+
+          <div className="mt-5 overflow-x-auto pb-2">
+            <div
+              className="flex h-48 items-end gap-1.5"
+              style={{
+                minWidth: ky === "thang" ? "640px" : "100%",
+              }}
+            >
+              {bieuDoKhoRows.map((row, idx) => {
+                const nhapPct = tinhPhanTramCot(row.nhapKho, maxBieuDoKho);
+                const xuatPct = tinhPhanTramCot(row.xuatKho, maxBieuDoKho);
+                const active = diemHoverKho === idx;
+
+                return (
+                  <button
+                    key={row.nhan}
+                    type="button"
+                    onMouseEnter={() => onHoverKho(idx)}
+                    onFocus={() => onHoverKho(idx)}
+                    onMouseLeave={() => onHoverKho(null)}
+                    aria-label={`${row.nhan}: Nhập ${row.nhapKho}, Xuất ${row.xuatKho}`}
+                    className="flex h-full flex-1 flex-col items-center justify-end gap-1.5 focus:outline-none"
+                  >
+                    <div className="flex w-full flex-1 items-end justify-center gap-0.5">
+                      <div
+                        className={`w-1/2 max-w-3.5 rounded-t ${layLopCotKho(
+                          row.nhapKho,
+                          active,
+                          "bg-[#0A1A3C]",
+                          "bg-[#2E54B8]",
+                          "bg-[#0A1A3C]/10",
+                        )}`}
+                        style={{ height: `${nhapPct}%` }}
+                      />
+                      <div
+                        className={`w-1/2 max-w-3.5 rounded-t ${layLopCotKho(
+                          row.xuatKho,
+                          active,
+                          "bg-[#FF5B1A]",
+                          "bg-[#E0480C]",
+                          "bg-[#FF5B1A]/15",
+                        )}`}
+                        style={{ height: `${xuatPct}%` }}
+                      />
+                    </div>
+                    <span
+                      className={`font-mono text-[10px] leading-none ${
+                        active ? "font-bold text-[#FF5B1A]" : "text-muted"
+                      }`}
+                    >
+                      {dinhDangNhanCot(row.nhan, ky)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-line bg-white p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                CẢNH BÁO TỒN THẤP (≤ 5)
+              </p>
+              <h3 className="mt-1 font-display text-lg font-bold text-ink-strong">
+                SKU cần bổ sung
+              </h3>
+            </div>
+            <Link
+              to="/admin-preview/ton-kho"
+              className="font-mono text-[11px] font-bold text-[#FF5B1A] hover:underline"
+            >
+              Kho hàng →
+            </Link>
+          </div>
+
+          {(tonKho?.canhBaoTonThap || []).length === 0 ? (
+            <p className="mt-6 rounded-xl bg-surface-muted/70 px-4 py-6 text-center text-xs text-muted">
+              Tất cả biến thể đang bán đều còn tồn kho an toàn (&gt; 5).
+            </p>
+          ) : (
+            <div className="mt-4 space-y-2.5">
+              {tonKho.canhBaoTonThap.map((sku) => (
+                <Link
+                  key={sku.bienTheId}
+                  to={`/admin-preview/ton-kho/${sku.bienTheId}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-line/80 bg-surface-muted/40 px-3 py-2.5 transition-colors hover:border-[#FF5B1A]"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-ink-strong">
+                      {sku.tenSanPham}
+                    </p>
+                    <p className="mt-0.5 truncate font-mono text-[10px] text-muted">
+                      {sku.sku}
+                      {sku.tenKichCo ? ` · ${sku.tenKichCo}` : ""}
+                      {sku.tenMauSac ? ` · ${sku.tenMauSac}` : ""}
+                    </p>
+                  </div>
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-pill px-2.5 py-1 font-mono text-[11px] font-bold ${
+                      sku.soLuongTon <= 0
+                        ? "bg-rose-100 text-rose-700"
+                        : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    <AlertTriangle size={11} aria-hidden="true" />
+                    {sku.soLuongTon}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DashboardModulesSection() {
+  return (
+    <>
+      {/* PRIMARY MODULES */}
+      <section aria-labelledby="primary-modules-heading">
+        <div className="mb-4 flex items-center justify-between">
+          <h2
+            id="primary-modules-heading"
+            className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-muted"
+          >
+            Phân hệ vận hành chính
+          </h2>
+          <span className="font-mono text-[11px] text-muted-light">
+            04 MODULES
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {primaryModules.map((item, index) => {
+            const Icon = item.icon;
+            return (
+              <Reveal key={item.title} delay={index * 0.05} className="h-full">
+                <Tilt3DCard maxTilt={5} className="rounded-bento">
+                  <Link
+                    to={item.href}
+                    style={{ transformStyle: "preserve-3d" }}
+                    className="group bento-card flex h-full flex-col justify-between p-6 hover:border-ink/30"
+                  >
+                    <div style={{ transform: "translateZ(14px)" }}>
+                      <div className="flex items-center justify-between">
+                        <span
+                          className={`grid h-11 w-11 place-items-center rounded-2xl ${item.badgeClass}`}
+                        >
+                          <Icon size={20} aria-hidden="true" />
+                        </span>
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                          {item.tag}
+                        </span>
+                      </div>
+
+                      <div className="mt-5 flex items-center justify-between gap-2">
+                        <h3 className="font-display text-xl font-bold text-ink-strong">
+                          {item.title}
+                        </h3>
+                        <ArrowUpRight
+                          size={17}
+                          aria-hidden="true"
+                          className="text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
+                        />
+                      </div>
+                      <p className="mt-2 text-xs leading-relaxed text-muted">
+                        {item.description}
+                      </p>
+                    </div>
+
+                    <div
+                      style={{ transform: "translateZ(10px)" }}
+                      className="mt-6 border-t border-line pt-3.5 font-mono text-[11px] font-bold uppercase tracking-wider text-ink group-hover:text-cobalt"
+                    >
+                      Truy cập phân hệ →
+                    </div>
+                  </Link>
+                </Tilt3DCard>
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* CATALOG ATTRIBUTES */}
+      <section aria-labelledby="catalog-modules-heading">
+        <h2
+          id="catalog-modules-heading"
+          className="mb-4 font-mono text-xs font-bold uppercase tracking-[0.14em] text-muted"
+        >
+          Danh mục & Thuộc tính chuẩn hóa
+        </h2>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {catalogModules.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.title}
+                to={item.href}
+                className="group bento-card flex items-start gap-3.5 p-5 hover:-translate-y-0.5 hover:border-ink/30"
+              >
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-surface-muted text-ink-secondary transition-colors group-hover:bg-surface-dark group-hover:text-lime">
+                  <Icon size={17} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="font-display text-base font-bold text-ink-strong">
+                      {item.title}
+                    </h3>
+                    <ArrowUpRight
+                      size={14}
+                      aria-hidden="true"
+                      className="text-muted opacity-0 transition-opacity group-hover:opacity-100"
+                    />
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">
+                    {item.description}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+    </>
+  );
 }
 
 function DashboardPage() {
@@ -207,15 +873,11 @@ function DashboardPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const params =
-      ky === "tuan"
-        ? { ky, ngay }
-        : ky === "nam"
-          ? { ky, nam }
-          : { ky, nam, thang };
+    const params = taoThamSoBaoCao({ ky, ngay, nam, thang });
 
     let active = true;
 
+    // Trì hoãn sang microtask để tránh cảnh báo set-state-in-effect của oxlint.
     Promise.resolve().then(async () => {
       if (!active || controller.signal.aborted) return;
       setDangTai(true);
@@ -284,16 +946,6 @@ function DashboardPage() {
     topSanPhams.length === 0
       ? 1
       : Math.max(1, ...topSanPhams.map((x) => Number(x.soLuongBan || 0)));
-
-  const diemDangXemDon =
-    diemHoverDon !== null && bieuDoDonRows[diemHoverDon]
-      ? bieuDoDonRows[diemHoverDon]
-      : null;
-
-  const diemDangXemKho =
-    diemHoverKho !== null && bieuDoKhoRows[diemHoverKho]
-      ? bieuDoKhoRows[diemHoverKho]
-      : null;
 
   return (
     <div className="space-y-8">
@@ -429,7 +1081,7 @@ function DashboardPage() {
                   onChange={(e) => setThang(Number(e.target.value))}
                   className="h-9 rounded-pill border border-line bg-surface px-3 font-mono text-xs font-semibold text-ink outline-none focus:border-[#0A1A3C]"
                 >
-                  {Array.from({ length: 12 }, (_, idx) => idx + 1).map((m) => (
+                  {DANH_SACH_THANG.map((m) => (
                     <option key={m} value={m}>
                       Tháng {String(m).padStart(2, "0")}
                     </option>
@@ -527,685 +1179,48 @@ function DashboardPage() {
           </div>
         ) : baoCao ? (
           <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-2xl border border-line bg-[#0A1A3C] p-5 text-white">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/70">
-                    Doanh thu đơn hàng
-                  </span>
-                  <TrendingUp size={16} className="text-[#FF5B1A]" aria-hidden="true" />
-                </div>
-                <p className="mt-3 font-mono text-2xl font-bold text-[#FF5B1A] tabular-nums">
-                  {dinhDangTienVietNam(donHang?.tongDoanhThu || 0)}
-                </p>
-                <p className="mt-2 text-xs text-white/75">
-                  Thực nhận:{" "}
-                  <strong className="font-semibold text-white">
-                    {dinhDangTienVietNam(donHang?.doanhThuThucNhan || 0)}
-                  </strong>
-                </p>
-              </div>
+            <DashboardKpiCards
+              donHang={donHang}
+              sanPham={sanPham}
+              tonKho={tonKho}
+            />
 
-              <div className="rounded-2xl border border-line bg-surface-muted/70 p-5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                    Đơn hàng trong kỳ
-                  </span>
-                  <ClipboardList size={16} className="text-[#0A1A3C]" aria-hidden="true" />
-                </div>
-                <p className="mt-3 font-mono text-2xl font-bold text-ink-strong tabular-nums">
-                  {dinhDangSoNgan(donHang?.tongSoDon)} đơn
-                </p>
-                <p className="mt-2 text-xs text-muted">
-                  Hoàn thành{" "}
-                  <strong className="text-emerald-700">
-                    {dinhDangSoNgan(donHang?.donHoanThanh)}
-                  </strong>{" "}
-                  · Hủy{" "}
-                  <strong className="text-rose-600">
-                    {dinhDangSoNgan(donHang?.donDaHuy)} ({donHang?.tyLeHuy ?? 0}%)
-                  </strong>
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-line bg-surface-muted/70 p-5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                    Sản phẩm đã bán
-                  </span>
-                  <Package size={16} className="text-[#FF5B1A]" aria-hidden="true" />
-                </div>
-                <p className="mt-3 font-mono text-2xl font-bold text-ink-strong tabular-nums">
-                  {dinhDangSoNgan(sanPham?.tongSoLuongDaBan)} sp
-                </p>
-                <p className="mt-2 text-xs text-muted">
-                  Mới tạo: <strong>{dinhDangSoNgan(sanPham?.sanPhamMoiTrongKy)}</strong> ·
-                  Đang bán:{" "}
-                  <strong>
-                    {dinhDangSoNgan(sanPham?.sanPhamDangBan)}/
-                    {dinhDangSoNgan(sanPham?.tongSanPhamHienCo)}
-                  </strong>
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-line bg-surface-muted/70 p-5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                    Tồn kho hiện tại
-                  </span>
-                  <Warehouse size={16} className="text-[#0A1A3C]" aria-hidden="true" />
-                </div>
-                <p className="mt-3 font-mono text-2xl font-bold text-ink-strong tabular-nums">
-                  {dinhDangSoNgan(tonKho?.tongSoLuongTonHienTai)} chiếc
-                </p>
-                <p className="mt-2 text-xs text-muted">
-                  Sắp hết (≤5):{" "}
-                  <strong className="text-amber-600">
-                    {dinhDangSoNgan(tonKho?.bienTheSapHetHang)}
-                  </strong>{" "}
-                  · Hết hàng:{" "}
-                  <strong className="text-rose-600">
-                    {dinhDangSoNgan(tonKho?.bienTheHetHang)}
-                  </strong>
-                </p>
-              </div>
-            </div>
-
-            {/* 1. ORDER & REVENUE SECTION */}
             {(nhomBaoCao === "all" || nhomBaoCao === "orders") && (
-              <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.6fr_1fr]">
-                <div className="rounded-2xl border border-line bg-white p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                        BIỂU ĐỒ ĐƠN HÀNG & DOANH THU
-                      </p>
-                      <h3 className="mt-1 font-display text-lg font-bold text-ink-strong">
-                        Diễn biến theo {ky === "tuan" ? "ngày trong tuần" : ky === "nam" ? "12 tháng" : "ngày trong tháng"}
-                      </h3>
-                    </div>
-
-                    <div className="inline-flex rounded-pill border border-line bg-surface-muted p-0.5 text-[11px] font-bold">
-                      <button
-                        type="button"
-                        onClick={() => setChiSoBieuDoDon("doanhThu")}
-                        className={`rounded-pill px-3 py-1 transition-colors ${
-                          chiSoBieuDoDon === "doanhThu"
-                            ? "bg-[#FF5B1A] text-white"
-                            : "text-ink-secondary"
-                        }`}
-                      >
-                        Doanh thu
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setChiSoBieuDoDon("soDon")}
-                        className={`rounded-pill px-3 py-1 transition-colors ${
-                          chiSoBieuDoDon === "soDon"
-                            ? "bg-[#0A1A3C] text-white"
-                            : "text-ink-secondary"
-                        }`}
-                      >
-                        Số đơn
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Interactive hovered bar summary */}
-                  <div className="mt-3 flex min-h-8 flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-muted/80 px-3.5 py-2 text-xs">
-                    {diemDangXemDon ? (
-                      <>
-                        <span className="font-mono font-bold text-[#0A1A3C]">
-                          Mốc {diemDangXemDon.nhan}
-                        </span>
-                        <span className="text-ink-secondary">
-                          Đơn hàng: <strong>{diemDangXemDon.soDon}</strong> · SP bán:{" "}
-                          <strong>{diemDangXemDon.soSanPhamBan}</strong> · Doanh thu:{" "}
-                          <strong className="text-[#FF5B1A]">
-                            {dinhDangTienVietNam(diemDangXemDon.doanhThu)}
-                          </strong>
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-muted">
-                          Di chuột lên từng cột để xem số liệu chi tiết.
-                        </span>
-                        <span className="font-mono font-semibold text-ink">
-                          TB/đơn: {dinhDangTienVietNam(donHang?.giaTriTrungBinhDon || 0)}
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  {/* Responsive column chart */}
-                  <div className="mt-5 overflow-x-auto pb-2">
-                    <div
-                      className="flex h-52 items-end gap-1.5"
-                      style={{
-                        minWidth: ky === "thang" ? "640px" : "100%",
-                      }}
-                    >
-                      {bieuDoDonRows.map((row, idx) => {
-                        const rawVal =
-                          chiSoBieuDoDon === "doanhThu"
-                            ? Number(row.doanhThu || 0)
-                            : Number(row.soDon || 0);
-                        const pct =
-                          rawVal > 0 ? Math.max(6, Math.round((rawVal / maxBieuDoDon) * 100)) : 2;
-                        const active = diemHoverDon === idx;
-
-                        return (
-                          <button
-                            key={row.nhan}
-                            type="button"
-                            onMouseEnter={() => setDiemHoverDon(idx)}
-                            onFocus={() => setDiemHoverDon(idx)}
-                            onMouseLeave={() => setDiemHoverDon(null)}
-                            aria-label={`${row.nhan}: ${row.soDon} đơn, ${dinhDangTienVietNam(row.doanhThu)}`}
-                            className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5 focus:outline-none"
-                          >
-                            <div className="flex w-full flex-1 items-end justify-center">
-                              <div
-                                className={`w-full max-w-8 rounded-t-lg transition-all duration-200 ${
-                                  rawVal === 0
-                                    ? "bg-[#0A1A3C]/10"
-                                    : chiSoBieuDoDon === "doanhThu"
-                                      ? active
-                                        ? "bg-[#0A1A3C]"
-                                        : "bg-[#FF5B1A]"
-                                      : active
-                                        ? "bg-[#FF5B1A]"
-                                        : "bg-[#0A1A3C]"
-                                }`}
-                                style={{ height: `${pct}%` }}
-                              />
-                            </div>
-                            <span
-                              className={`font-mono text-[10px] leading-none ${
-                                active ? "font-bold text-[#FF5B1A]" : "text-muted"
-                              }`}
-                            >
-                              {ky === "tuan" ? row.nhan.split(" ")[0] : row.nhan}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Order Status Breakdown */}
-                <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-5">
-                  <div>
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                      CƠ CẤU TRẠNG THÁI ĐƠN HÀNG
-                    </p>
-                    <h3 className="mt-1 font-display text-lg font-bold text-ink-strong">
-                      Phân bổ xử lý đơn
-                    </h3>
-
-                    <div className="mt-5 space-y-3.5">
-                      {(donHang?.theoTrangThai || []).map((st) => (
-                        <div key={st.trangThai}>
-                          <div className="mb-1 flex items-center justify-between text-xs">
-                            <span className="font-semibold text-ink">
-                              {st.nhan}
-                            </span>
-                            <span className="font-mono text-muted tabular-nums">
-                              <strong className="text-ink">{st.soLuong}</strong> ({st.tyLePhanTram}%)
-                            </span>
-                          </div>
-                          <div className="h-2 overflow-hidden rounded-full bg-surface-muted">
-                            <div
-                              className={`h-full rounded-full transition-all duration-300 ${mauThanhTrangThai(st.trangThai)}`}
-                              style={{ width: `${Math.min(100, st.tyLePhanTram)}%` }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-xs">
-                    <div className="rounded-xl bg-surface-muted/70 p-3">
-                      <span className="font-mono text-[10px] uppercase text-muted">
-                        Đang xử lý
-                      </span>
-                      <p className="mt-1 font-mono text-base font-bold text-[#0A1A3C]">
-                        {dinhDangSoNgan(donHang?.donDangXuLy)} đơn
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-surface-muted/70 p-3">
-                      <span className="font-mono text-[10px] uppercase text-muted">
-                        Giá trị TB/đơn
-                      </span>
-                      <p className="mt-1 font-mono text-base font-bold text-[#FF5B1A]">
-                        {dinhDangTienVietNam(donHang?.giaTriTrungBinhDon || 0)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <DashboardOrderReportSection
+                ky={ky}
+                donHang={donHang}
+                bieuDoDonRows={bieuDoDonRows}
+                maxBieuDoDon={maxBieuDoDon}
+                chiSoBieuDoDon={chiSoBieuDoDon}
+                onChangeChiSo={setChiSoBieuDoDon}
+                diemHoverDon={diemHoverDon}
+                onHoverDon={setDiemHoverDon}
+              />
             )}
 
-            {/* 2. PRODUCT REPORT SECTION */}
             {(nhomBaoCao === "all" || nhomBaoCao === "products") && (
-              <div className="rounded-2xl border border-line bg-white p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                      BÁO CÁO HIỆU SUẤT SẢN PHẨM
-                    </p>
-                    <h3 className="mt-1 font-display text-lg font-bold text-ink-strong">
-                      Top sản phẩm bán chạy trong kỳ
-                    </h3>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                    <span className="rounded-pill bg-surface-muted px-3 py-1 font-semibold text-ink">
-                      Tổng SP: {dinhDangSoNgan(sanPham?.tongSanPhamHienCo)}
-                    </span>
-                    <span className="rounded-pill bg-surface-muted px-3 py-1 font-semibold text-ink">
-                      Có phát sinh bán: {dinhDangSoNgan(sanPham?.soSanPhamCoPhatSinhBan)}
-                    </span>
-                    <Link
-                      to="/admin-preview/san-pham"
-                      className="rounded-pill bg-[#0A1A3C] px-3 py-1 font-bold text-white hover:bg-[#FF5B1A]"
-                    >
-                      Quản lý SP →
-                    </Link>
-                  </div>
-                </div>
-
-                {topSanPhams.length === 0 ? (
-                  <p className="mt-6 rounded-xl bg-surface-muted/70 px-4 py-6 text-center text-sm text-muted">
-                    Chưa phát sinh đơn hàng bán sản phẩm nào trong khoảng thời gian này.
-                  </p>
-                ) : (
-                  <div className="mt-5 space-y-3">
-                    {topSanPhams.map((sp, idx) => {
-                      const pct = Math.max(6, Math.round((sp.soLuongBan / maxTopSp) * 100));
-                      return (
-                        <div
-                          key={`${sp.sanPhamId || sp.tenSanPham}-${idx}`}
-                          className="grid grid-cols-1 items-center gap-2 rounded-xl border border-line/70 bg-surface-muted/35 px-3.5 py-2.5 sm:grid-cols-[auto_1.4fr_1.4fr_auto]"
-                        >
-                          <span
-                            className={`grid h-7 w-7 place-items-center rounded-full font-mono text-xs font-bold ${
-                              idx === 0
-                                ? "bg-[#FF5B1A] text-white"
-                                : "bg-[#0A1A3C] text-white"
-                            }`}
-                          >
-                            {idx + 1}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-bold text-ink-strong">
-                              {sp.tenSanPham}
-                            </p>
-                            <p className="font-mono text-[11px] text-muted">
-                              Xuất hiện trong {sp.soDonHang} đơn
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2.5">
-                            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
-                              <div
-                                className="h-full rounded-full bg-[#FF5B1A]"
-                                style={{ width: `${pct}%` }}
-                              />
-                            </div>
-                            <span className="shrink-0 font-mono text-xs font-bold text-[#0A1A3C] tabular-nums">
-                              {dinhDangSoNgan(sp.soLuongBan)} chiếc
-                            </span>
-                          </div>
-                          <strong className="font-mono text-sm font-bold text-[#FF5B1A] sm:text-right tabular-nums">
-                            {dinhDangTienVietNam(sp.doanhThu)}
-                          </strong>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <DashboardProductReportSection
+                sanPham={sanPham}
+                topSanPhams={topSanPhams}
+                maxTopSp={maxTopSp}
+              />
             )}
 
-            {/* 3. INVENTORY REPORT SECTION */}
             {(nhomBaoCao === "all" || nhomBaoCao === "inventory") && (
-              <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                  {[
-                    {
-                      label: "Nhập kho",
-                      val: `+${dinhDangSoNgan(tonKho?.tongNhapTrongKy)}`,
-                      tone: "text-emerald-700",
-                    },
-                    {
-                      label: "Xuất bán đơn",
-                      val: `-${dinhDangSoNgan(tonKho?.tongXuatBanTrongKy)}`,
-                      tone: "text-[#FF5B1A]",
-                    },
-                    {
-                      label: "Xuất thủ công",
-                      val: `-${dinhDangSoNgan(tonKho?.tongXuatThuCongTrongKy)}`,
-                      tone: "text-rose-600",
-                    },
-                    {
-                      label: "Hoàn do hủy đơn",
-                      val: `+${dinhDangSoNgan(tonKho?.tongHoanHuyTrongKy)}`,
-                      tone: "text-[#2E54B8]",
-                    },
-                    {
-                      label: "Điều chỉnh ròng",
-                      val:
-                        Number(tonKho?.tongDieuChinhTrongKy || 0) > 0
-                          ? `+${dinhDangSoNgan(tonKho?.tongDieuChinhTrongKy)}`
-                          : dinhDangSoNgan(tonKho?.tongDieuChinhTrongKy),
-                      tone: "text-[#0A1A3C]",
-                    },
-                  ].map((stat) => (
-                    <div
-                      key={stat.label}
-                      className="rounded-xl border border-line bg-white p-3.5"
-                    >
-                      <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                        {stat.label}
-                      </p>
-                      <p className={`mt-1.5 font-mono text-lg font-bold tabular-nums ${stat.tone}`}>
-                        {stat.val}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.4fr_1fr]">
-                  {/* Grouped Nhap / Xuat bar chart */}
-                  <div className="rounded-2xl border border-line bg-white p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                          BIẾN ĐỘNG NHẬP / XUẤT KHO
-                        </p>
-                        <h3 className="mt-1 font-display text-lg font-bold text-ink-strong">
-                          Lưu chuyển tồn kho trong kỳ
-                        </h3>
-                      </div>
-
-                      <div className="flex items-center gap-3 text-xs font-semibold">
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="h-2.5 w-2.5 rounded-sm bg-[#0A1A3C]" />
-                          Nhập/Hoàn
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="h-2.5 w-2.5 rounded-sm bg-[#FF5B1A]" />
-                          Xuất kho
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 flex min-h-8 flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-muted/80 px-3.5 py-2 text-xs">
-                      {diemDangXemKho ? (
-                        <>
-                          <span className="font-mono font-bold text-[#0A1A3C]">
-                            Mốc {diemDangXemKho.nhan}
-                          </span>
-                          <span>
-                            Nhập/Hoàn:{" "}
-                            <strong className="text-[#0A1A3C]">
-                              {diemDangXemKho.nhapKho}
-                            </strong>{" "}
-                            · Xuất kho:{" "}
-                            <strong className="text-[#FF5B1A]">
-                              {diemDangXemKho.xuatKho}
-                            </strong>
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="text-muted">
-                            Di chuột lên cột để xem lượng nhập & xuất theo mốc.
-                          </span>
-                          <span className="font-mono font-semibold text-ink">
-                            Tổng SKU: {dinhDangSoNgan(tonKho?.tongBienThe)}
-                          </span>
-                        </>
-                      )}
-                    </div>
-
-                    <div className="mt-5 overflow-x-auto pb-2">
-                      <div
-                        className="flex h-48 items-end gap-1.5"
-                        style={{
-                          minWidth: ky === "thang" ? "640px" : "100%",
-                        }}
-                      >
-                        {bieuDoKhoRows.map((row, idx) => {
-                          const nhapPct =
-                            row.nhapKho > 0
-                              ? Math.max(6, Math.round((row.nhapKho / maxBieuDoKho) * 100))
-                              : 2;
-                          const xuatPct =
-                            row.xuatKho > 0
-                              ? Math.max(6, Math.round((row.xuatKho / maxBieuDoKho) * 100))
-                              : 2;
-                          const active = diemHoverKho === idx;
-
-                          return (
-                            <button
-                              key={row.nhan}
-                              type="button"
-                              onMouseEnter={() => setDiemHoverKho(idx)}
-                              onFocus={() => setDiemHoverKho(idx)}
-                              onMouseLeave={() => setDiemHoverKho(null)}
-                              aria-label={`${row.nhan}: Nhập ${row.nhapKho}, Xuất ${row.xuatKho}`}
-                              className="flex h-full flex-1 flex-col items-center justify-end gap-1.5 focus:outline-none"
-                            >
-                              <div className="flex w-full flex-1 items-end justify-center gap-0.5">
-                                <div
-                                  className={`w-1/2 max-w-3.5 rounded-t ${
-                                    row.nhapKho > 0
-                                      ? active
-                                        ? "bg-[#2E54B8]"
-                                        : "bg-[#0A1A3C]"
-                                      : "bg-[#0A1A3C]/10"
-                                  }`}
-                                  style={{ height: `${nhapPct}%` }}
-                                />
-                                <div
-                                  className={`w-1/2 max-w-3.5 rounded-t ${
-                                    row.xuatKho > 0
-                                      ? active
-                                        ? "bg-[#E0480C]"
-                                        : "bg-[#FF5B1A]"
-                                      : "bg-[#FF5B1A]/15"
-                                  }`}
-                                  style={{ height: `${xuatPct}%` }}
-                                />
-                              </div>
-                              <span
-                                className={`font-mono text-[10px] leading-none ${
-                                  active ? "font-bold text-[#FF5B1A]" : "text-muted"
-                                }`}
-                              >
-                                {ky === "tuan" ? row.nhan.split(" ")[0] : row.nhan}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Low-stock alert SKUs */}
-                  <div className="rounded-2xl border border-line bg-white p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                          CẢNH BÁO TỒN THẤP (≤ 5)
-                        </p>
-                        <h3 className="mt-1 font-display text-lg font-bold text-ink-strong">
-                          SKU cần bổ sung
-                        </h3>
-                      </div>
-                      <Link
-                        to="/admin-preview/ton-kho"
-                        className="font-mono text-[11px] font-bold text-[#FF5B1A] hover:underline"
-                      >
-                        Kho hàng →
-                      </Link>
-                    </div>
-
-                    {(tonKho?.canhBaoTonThap || []).length === 0 ? (
-                      <p className="mt-6 rounded-xl bg-surface-muted/70 px-4 py-6 text-center text-xs text-muted">
-                        Tất cả biến thể đang bán đều còn tồn kho an toàn (&gt; 5).
-                      </p>
-                    ) : (
-                      <div className="mt-4 space-y-2.5">
-                        {tonKho.canhBaoTonThap.map((sku) => (
-                          <Link
-                            key={sku.bienTheId}
-                            to={`/admin-preview/ton-kho/${sku.bienTheId}`}
-                            className="flex items-center justify-between gap-3 rounded-xl border border-line/80 bg-surface-muted/40 px-3 py-2.5 transition-colors hover:border-[#FF5B1A]"
-                          >
-                            <div className="min-w-0">
-                              <p className="truncate text-xs font-bold text-ink-strong">
-                                {sku.tenSanPham}
-                              </p>
-                              <p className="mt-0.5 truncate font-mono text-[10px] text-muted">
-                                {sku.sku}
-                                {sku.tenKichCo ? ` · ${sku.tenKichCo}` : ""}
-                                {sku.tenMauSac ? ` · ${sku.tenMauSac}` : ""}
-                              </p>
-                            </div>
-                            <span
-                              className={`inline-flex shrink-0 items-center gap-1 rounded-pill px-2.5 py-1 font-mono text-[11px] font-bold ${
-                                sku.soLuongTon <= 0
-                                  ? "bg-rose-100 text-rose-700"
-                                  : "bg-amber-100 text-amber-800"
-                              }`}
-                            >
-                              <AlertTriangle size={11} aria-hidden="true" />
-                              {sku.soLuongTon}
-                            </span>
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <DashboardInventoryReportSection
+                ky={ky}
+                tonKho={tonKho}
+                bieuDoKhoRows={bieuDoKhoRows}
+                maxBieuDoKho={maxBieuDoKho}
+                diemHoverKho={diemHoverKho}
+                onHoverKho={setDiemHoverKho}
+              />
             )}
           </>
         ) : null}
       </section>
 
-      {/* PRIMARY MODULES */}
-      <section aria-labelledby="primary-modules-heading">
-        <div className="mb-4 flex items-center justify-between">
-          <h2
-            id="primary-modules-heading"
-            className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-muted"
-          >
-            Phân hệ vận hành chính
-          </h2>
-          <span className="font-mono text-[11px] text-muted-light">
-            04 MODULES
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {primaryModules.map((item, index) => {
-            const Icon = item.icon;
-            return (
-              <Reveal key={item.title} delay={index * 0.05} className="h-full">
-                <Tilt3DCard maxTilt={5} className="rounded-bento">
-                  <Link
-                    to={item.href}
-                    style={{ transformStyle: "preserve-3d" }}
-                    className="group bento-card flex h-full flex-col justify-between p-6 hover:border-ink/30"
-                  >
-                    <div style={{ transform: "translateZ(14px)" }}>
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`grid h-11 w-11 place-items-center rounded-2xl ${item.badgeClass}`}
-                        >
-                          <Icon size={20} aria-hidden="true" />
-                        </span>
-                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                          {item.tag}
-                        </span>
-                      </div>
-
-                      <div className="mt-5 flex items-center justify-between gap-2">
-                        <h3 className="font-display text-xl font-bold text-ink-strong">
-                          {item.title}
-                        </h3>
-                        <ArrowUpRight
-                          size={17}
-                          aria-hidden="true"
-                          className="text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
-                        />
-                      </div>
-                      <p className="mt-2 text-xs leading-relaxed text-muted">
-                        {item.description}
-                      </p>
-                    </div>
-
-                    <div
-                      style={{ transform: "translateZ(10px)" }}
-                      className="mt-6 border-t border-line pt-3.5 font-mono text-[11px] font-bold uppercase tracking-wider text-ink group-hover:text-cobalt"
-                    >
-                      Truy cập phân hệ →
-                    </div>
-                  </Link>
-                </Tilt3DCard>
-              </Reveal>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* CATALOG ATTRIBUTES */}
-      <section aria-labelledby="catalog-modules-heading">
-        <h2
-          id="catalog-modules-heading"
-          className="mb-4 font-mono text-xs font-bold uppercase tracking-[0.14em] text-muted"
-        >
-          Danh mục & Thuộc tính chuẩn hóa
-        </h2>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {catalogModules.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.title}
-                to={item.href}
-                className="group bento-card flex items-start gap-3.5 p-5 hover:-translate-y-0.5 hover:border-ink/30"
-              >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-surface-muted text-ink-secondary transition-colors group-hover:bg-surface-dark group-hover:text-lime">
-                  <Icon size={17} aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="font-display text-base font-bold text-ink-strong">
-                      {item.title}
-                    </h3>
-                    <ArrowUpRight
-                      size={14}
-                      aria-hidden="true"
-                      className="text-muted opacity-0 transition-opacity group-hover:opacity-100"
-                    />
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-muted">
-                    {item.description}
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+      <DashboardModulesSection />
     </div>
   );
 }

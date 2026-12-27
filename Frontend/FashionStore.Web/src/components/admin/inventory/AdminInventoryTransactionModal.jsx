@@ -17,6 +17,43 @@ const cacLoaiGiaoDich = [
   { ma: "dieu_chinh", ten: "Điều chỉnh" },
 ];
 
+const API_GIAO_DICH_KHO = {
+  nhap: (bienTheId, { soLuong, ghiChu }) =>
+    nhapKhoAdmin(bienTheId, { soLuong, ghiChu }),
+  xuat: (bienTheId, { soLuong, ghiChu }) =>
+    xuatKhoAdmin(bienTheId, { soLuong, ghiChu }),
+  dieu_chinh: (bienTheId, { soLuong, ghiChu }) =>
+    dieuChinhTonKhoAdmin(bienTheId, { soLuongMoi: soLuong, ghiChu }),
+};
+
+function kiemTraDuLieuGiaoDich({ bienThe, loaiGiaoDich, soLuong, ghiChu }) {
+  if (!bienThe) {
+    return { loi: "Không tìm thấy thông tin biến thể." };
+  }
+
+  const giaTriSoLuong = Number(soLuong);
+  if (!Number.isInteger(giaTriSoLuong)) {
+    return { loi: "Số lượng phải là số nguyên." };
+  }
+
+  if (loaiGiaoDich === "dieu_chinh") {
+    if (giaTriSoLuong < 0) {
+      return { loi: "Số lượng tồn mới không được âm." };
+    }
+    if (!ghiChu.trim()) {
+      return { loi: "Vui lòng nhập lý do điều chỉnh." };
+    }
+  } else if (giaTriSoLuong <= 0) {
+    return { loi: "Số lượng phải lớn hơn 0." };
+  }
+
+  if (ghiChu.length > 500) {
+    return { loi: "Ghi chú không được vượt quá 500 ký tự." };
+  }
+
+  return { loi: "", giaTriSoLuong };
+}
+
 function InventoryTransactionFormBody({
   bienThe,
   initialDraft,
@@ -30,61 +67,32 @@ function InventoryTransactionFormBody({
   const [ghiChu, setGhiChu] = useState(() => initialDraft?.ghiChu || "");
   const [dangXuLy, setDangXuLy] = useState(false);
   const [loi, setLoi] = useState("");
+  const laDieuChinh = loaiGiaoDich === "dieu_chinh";
 
   async function xuLyGiaoDich(event) {
     event.preventDefault();
     setLoi("");
 
-    if (!bienThe) {
-      setLoi("Không tìm thấy thông tin biến thể.");
+    const ketQuaKiemTra = kiemTraDuLieuGiaoDich({
+      bienThe,
+      loaiGiaoDich,
+      soLuong,
+      ghiChu,
+    });
+    if (ketQuaKiemTra.loi) {
+      setLoi(ketQuaKiemTra.loi);
       return;
     }
 
-    const giaTriSoLuong = Number(soLuong);
-    if (!Number.isInteger(giaTriSoLuong)) {
-      setLoi("Số lượng phải là số nguyên.");
-      return;
-    }
-
-    if (loaiGiaoDich === "dieu_chinh") {
-      if (giaTriSoLuong < 0) {
-        setLoi("Số lượng tồn mới không được âm.");
-        return;
-      }
-      if (!ghiChu.trim()) {
-        setLoi("Vui lòng nhập lý do điều chỉnh.");
-        return;
-      }
-    } else if (giaTriSoLuong <= 0) {
-      setLoi("Số lượng phải lớn hơn 0.");
-      return;
-    }
-
-    if (ghiChu.length > 500) {
-      setLoi("Ghi chú không được vượt quá 500 ký tự.");
-      return;
-    }
+    const thucHienGiaoDich =
+      API_GIAO_DICH_KHO[loaiGiaoDich] || API_GIAO_DICH_KHO.dieu_chinh;
 
     try {
       setDangXuLy(true);
-      let ketQua;
-
-      if (loaiGiaoDich === "nhap") {
-        ketQua = await nhapKhoAdmin(bienThe.bienTheSanPhamId, {
-          soLuong: giaTriSoLuong,
-          ghiChu: ghiChu.trim(),
-        });
-      } else if (loaiGiaoDich === "xuat") {
-        ketQua = await xuatKhoAdmin(bienThe.bienTheSanPhamId, {
-          soLuong: giaTriSoLuong,
-          ghiChu: ghiChu.trim(),
-        });
-      } else {
-        ketQua = await dieuChinhTonKhoAdmin(bienThe.bienTheSanPhamId, {
-          soLuongMoi: giaTriSoLuong,
-          ghiChu: ghiChu.trim(),
-        });
-      }
+      const ketQua = await thucHienGiaoDich(bienThe.bienTheSanPhamId, {
+        soLuong: ketQuaKiemTra.giaTriSoLuong,
+        ghiChu: ghiChu.trim(),
+      });
 
       onSuccess?.(ketQua);
       onClose();
@@ -142,24 +150,16 @@ function InventoryTransactionFormBody({
       </div>
 
       <Input
-        label={
-          loaiGiaoDich === "dieu_chinh"
-            ? "Số lượng tồn mới"
-            : "Số lượng giao dịch"
-        }
+        label={laDieuChinh ? "Số lượng tồn mới" : "Số lượng giao dịch"}
         type="number"
-        min={loaiGiaoDich === "dieu_chinh" ? 0 : 1}
+        min={laDieuChinh ? 0 : 1}
         step={1}
         value={soLuong}
         onChange={(event) => setSoLuong(event.target.value)}
-        placeholder={
-          loaiGiaoDich === "dieu_chinh"
-            ? "Nhập số lượng tồn mới"
-            : "Nhập số lượng"
-        }
+        placeholder={laDieuChinh ? "Nhập số lượng tồn mới" : "Nhập số lượng"}
         required
         hint={
-          loaiGiaoDich === "dieu_chinh"
+          laDieuChinh
             ? "Hệ thống sẽ tự tính phần chênh lệch so với tồn kho hiện tại."
             : "Số lượng phải là số nguyên lớn hơn 0."
         }
@@ -167,17 +167,14 @@ function InventoryTransactionFormBody({
 
       <div>
         <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
-          Ghi chú{" "}
-          {loaiGiaoDich === "dieu_chinh" && (
-            <span className="text-danger">*</span>
-          )}
+          Ghi chú {laDieuChinh && <span className="text-danger">*</span>}
         </label>
         <textarea
           value={ghiChu}
           onChange={(event) => setGhiChu(event.target.value)}
           rows={3}
           maxLength={500}
-          required={loaiGiaoDich === "dieu_chinh"}
+          required={laDieuChinh}
           placeholder="Nhập ghi chú hoặc lý do giao dịch..."
           className="field-control resize-none"
         />

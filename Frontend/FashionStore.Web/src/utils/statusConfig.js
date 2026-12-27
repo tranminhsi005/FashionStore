@@ -36,6 +36,24 @@ export function getPaymentStatusInfo(trangThai) {
   }
 }
 
+export const PRODUCT_STATUS_MAP = {
+  nhap: { label: "Bản nháp", tone: "neutral" },
+  dang_ban: { label: "Đang kinh doanh", tone: "success" },
+  an: { label: "Đang ẩn", tone: "warning" },
+  ngung_kinh_doanh: { label: "Ngừng kinh doanh", tone: "danger" },
+};
+
+export const PRODUCT_STATUS_OPTIONS = [
+  { value: "nhap", label: "Bản nháp" },
+  { value: "dang_ban", label: "Đang kinh doanh" },
+  { value: "an", label: "Đang ẩn" },
+  { value: "ngung_kinh_doanh", label: "Ngừng kinh doanh" },
+];
+
+export function getProductStatusInfo(trangThai) {
+  return PRODUCT_STATUS_MAP[trangThai] || PRODUCT_STATUS_MAP.nhap;
+}
+
 export function getPaymentMethodLabel(phuongThuc, congThanhToan) {
   if (phuongThuc === "chuyen_khoan" || congThanhToan === "vietqr") {
     return "Chuyển khoản ngân hàng (VietQR)";

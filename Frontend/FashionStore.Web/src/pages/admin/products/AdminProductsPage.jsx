@@ -11,6 +11,10 @@ import {
 } from "lucide-react";
 import { layDanhSachSanPhamAdmin } from "../../../services/adminProductService";
 import { layThongBaoLoi } from "../../../utils/apiError";
+import {
+  PRODUCT_STATUS_OPTIONS,
+  getProductStatusInfo,
+} from "../../../utils/statusConfig";
 import StatusBadge from "../../../components/common/StatusBadge";
 import AlertBanner from "../../../components/common/AlertBanner";
 import Loading from "../../../components/common/Loading";
@@ -20,24 +24,164 @@ import { useAiDraft } from "../../../hooks/useAiAgent";
 
 const CAC_TRANG_THAI = [
   { value: "", label: "Tất cả trạng thái" },
-  { value: "nhap", label: "Bản nháp" },
-  { value: "dang_ban", label: "Đang kinh doanh" },
-  { value: "an", label: "Đang ẩn" },
-  { value: "ngung_kinh_doanh", label: "Ngừng kinh doanh" },
+  ...PRODUCT_STATUS_OPTIONS,
 ];
 
-function layThongTinTrangThai(trangThai) {
-  switch (trangThai) {
-    case "dang_ban":
-      return { label: "Đang kinh doanh", tone: "success" };
-    case "an":
-      return { label: "Đang ẩn", tone: "warning" };
-    case "ngung_kinh_doanh":
-      return { label: "Ngừng kinh doanh", tone: "danger" };
-    case "nhap":
-    default:
-      return { label: "Bản nháp", tone: "neutral" };
-  }
+function ProductDesktopTable({ danhSach }) {
+  return (
+    <div className="hidden overflow-x-auto lg:block">
+      <table className="data-table">
+        <thead>
+          <tr>
+            <th>Sản phẩm</th>
+            <th>Danh mục</th>
+            <th>Thương hiệu</th>
+            <th>Biến thể</th>
+            <th>Trạng thái</th>
+            <th className="text-right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {danhSach.map((sanPham) => {
+            const st = getProductStatusInfo(sanPham.trangThai);
+            return (
+              <tr key={sanPham.id}>
+                <td className="max-w-[320px]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate font-display text-sm font-bold text-ink-strong">
+                      {sanPham.ten}
+                    </p>
+                    {sanPham.noiBat && (
+                      <span className="inline-flex items-center gap-1 rounded-pill bg-[#FF5B1A] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                        <Sparkles size={10} aria-hidden="true" />
+                        HOT
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 truncate font-mono text-xs text-muted">
+                    {sanPham.slug}
+                  </p>
+                </td>
+
+                <td className="text-sm font-medium">
+                  {sanPham.tenDanhMuc || "Chưa phân loại"}
+                </td>
+
+                <td className="text-sm text-ink-secondary">
+                  {sanPham.tenThuongHieu || "Không có"}
+                </td>
+
+                <td>
+                  <p className="font-mono text-sm font-bold text-ink-strong tabular-nums">
+                    {sanPham.tongSoBienThe || 0}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {sanPham.soBienTheDangBan || 0} đang bán
+                  </p>
+                </td>
+
+                <td>
+                  <StatusBadge label={st.label} tone={st.tone} />
+                </td>
+
+                <td>
+                  <div className="flex justify-end gap-2">
+                    <Link
+                      to={`/admin-preview/san-pham/${sanPham.id}`}
+                      title="Chi tiết & hình ảnh"
+                      aria-label={`Chi tiết ${sanPham.ten}`}
+                      className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-xs font-bold text-ink hover:border-ink hover:bg-surface-muted"
+                    >
+                      <Eye size={14} aria-hidden="true" />
+                      <span>Chi tiết</span>
+                    </Link>
+
+                    <Link
+                      to={`/admin-preview/san-pham/${sanPham.id}/chinh-sua`}
+                      title="Chỉnh sửa"
+                      aria-label={`Chỉnh sửa ${sanPham.ten}`}
+                      className="fs-tactile flex h-9 w-9 items-center justify-center rounded-control border border-line-strong bg-surface text-ink-secondary hover:border-ink hover:text-ink"
+                    >
+                      <Pencil size={14} aria-hidden="true" />
+                    </Link>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ProductMobileList({ danhSach }) {
+  return (
+    <div className="divide-y divide-line lg:hidden">
+      {danhSach.map((sanPham) => {
+        const st = getProductStatusInfo(sanPham.trangThai);
+        return (
+          <article key={sanPham.id} className="p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="break-words font-display text-base font-bold text-ink-strong">
+                  {sanPham.ten}
+                </h3>
+                <p className="mt-1 break-all font-mono text-xs text-muted">
+                  {sanPham.slug}
+                </p>
+              </div>
+              <StatusBadge label={st.label} tone={st.tone} />
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-surface-muted/70 p-3 text-xs">
+              <div>
+                <p className="text-muted">Danh mục</p>
+                <p className="mt-0.5 font-semibold text-ink">
+                  {sanPham.tenDanhMuc || "Chưa phân loại"}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted">Thương hiệu</p>
+                <p className="mt-0.5 font-semibold text-ink">
+                  {sanPham.tenThuongHieu || "Không có"}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted">Tổng biến thể</p>
+                <p className="mt-0.5 font-mono font-bold text-ink">
+                  {sanPham.tongSoBienThe || 0}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted">Đang bán</p>
+                <p className="mt-0.5 font-mono font-bold text-success">
+                  {sanPham.soBienTheDangBan || 0}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex gap-2">
+              <Link
+                to={`/admin-preview/san-pham/${sanPham.id}`}
+                className="fs-tactile inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-control bg-surface-dark text-xs font-bold text-white"
+              >
+                <Eye size={14} aria-hidden="true" />
+                <span>Chi tiết & 3D</span>
+              </Link>
+              <Link
+                to={`/admin-preview/san-pham/${sanPham.id}/chinh-sua`}
+                className="fs-tactile inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-control border border-line-strong bg-surface text-xs font-bold text-ink"
+              >
+                <Pencil size={14} aria-hidden="true" />
+                <span>Chỉnh sửa</span>
+              </Link>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function AdminProductsPage() {
@@ -288,156 +432,8 @@ export default function AdminProductsPage() {
           </div>
         ) : (
           <>
-            {/* DESKTOP TABLE */}
-            <div className="hidden overflow-x-auto lg:block">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Sản phẩm</th>
-                    <th>Danh mục</th>
-                    <th>Thương hiệu</th>
-                    <th>Biến thể</th>
-                    <th>Trạng thái</th>
-                    <th className="text-right">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {danhSachHienTai.map((sanPham) => {
-                    const st = layThongTinTrangThai(sanPham.trangThai);
-                    return (
-                      <tr key={sanPham.id}>
-                        <td className="max-w-[320px]">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate font-display text-sm font-bold text-ink-strong">
-                              {sanPham.ten}
-                            </p>
-                            {sanPham.noiBat && (
-                              <span className="inline-flex items-center gap-1 rounded-pill bg-[#FF5B1A] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
-                                <Sparkles size={10} aria-hidden="true" />
-                                HOT
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-1 truncate font-mono text-xs text-muted">
-                            {sanPham.slug}
-                          </p>
-                        </td>
-
-                        <td className="text-sm font-medium">
-                          {sanPham.tenDanhMuc || "Chưa phân loại"}
-                        </td>
-
-                        <td className="text-sm text-ink-secondary">
-                          {sanPham.tenThuongHieu || "Không có"}
-                        </td>
-
-                        <td>
-                          <p className="font-mono text-sm font-bold text-ink-strong tabular-nums">
-                            {sanPham.tongSoBienThe || 0}
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted">
-                            {sanPham.soBienTheDangBan || 0} đang bán
-                          </p>
-                        </td>
-
-                        <td>
-                          <StatusBadge label={st.label} tone={st.tone} />
-                        </td>
-
-                        <td>
-                          <div className="flex justify-end gap-2">
-                            <Link
-                              to={`/admin-preview/san-pham/${sanPham.id}`}
-                              title="Chi tiết & hình ảnh"
-                              aria-label={`Chi tiết ${sanPham.ten}`}
-                              className="fs-tactile inline-flex h-9 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-xs font-bold text-ink hover:border-ink hover:bg-surface-muted"
-                            >
-                              <Eye size={14} aria-hidden="true" />
-                              <span>Chi tiết</span>
-                            </Link>
-
-                            <Link
-                              to={`/admin-preview/san-pham/${sanPham.id}/chinh-sua`}
-                              title="Chỉnh sửa"
-                              aria-label={`Chỉnh sửa ${sanPham.ten}`}
-                              className="fs-tactile flex h-9 w-9 items-center justify-center rounded-control border border-line-strong bg-surface text-ink-secondary hover:border-ink hover:text-ink"
-                            >
-                              <Pencil size={14} aria-hidden="true" />
-                            </Link>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* MOBILE LIST */}
-            <div className="divide-y divide-line lg:hidden">
-              {danhSachHienTai.map((sanPham) => {
-                const st = layThongTinTrangThai(sanPham.trangThai);
-                return (
-                  <article key={sanPham.id} className="p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="break-words font-display text-base font-bold text-ink-strong">
-                          {sanPham.ten}
-                        </h3>
-                        <p className="mt-1 break-all font-mono text-xs text-muted">
-                          {sanPham.slug}
-                        </p>
-                      </div>
-                      <StatusBadge label={st.label} tone={st.tone} />
-                    </div>
-
-                    <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-surface-muted/70 p-3 text-xs">
-                      <div>
-                        <p className="text-muted">Danh mục</p>
-                        <p className="mt-0.5 font-semibold text-ink">
-                          {sanPham.tenDanhMuc || "Chưa phân loại"}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-muted">Thương hiệu</p>
-                        <p className="mt-0.5 font-semibold text-ink">
-                          {sanPham.tenThuongHieu || "Không có"}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-muted">Tổng biến thể</p>
-                        <p className="mt-0.5 font-mono font-bold text-ink">
-                          {sanPham.tongSoBienThe || 0}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-muted">Đang bán</p>
-                        <p className="mt-0.5 font-mono font-bold text-success">
-                          {sanPham.soBienTheDangBan || 0}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex gap-2">
-                      <Link
-                        to={`/admin-preview/san-pham/${sanPham.id}`}
-                        className="fs-tactile inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-control bg-surface-dark text-xs font-bold text-white"
-                      >
-                        <Eye size={14} aria-hidden="true" />
-                        <span>Chi tiết & 3D</span>
-                      </Link>
-                      <Link
-                        to={`/admin-preview/san-pham/${sanPham.id}/chinh-sua`}
-                        className="fs-tactile inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-control border border-line-strong bg-surface text-xs font-bold text-ink"
-                      >
-                        <Pencil size={14} aria-hidden="true" />
-                        <span>Chỉnh sửa</span>
-                      </Link>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+            <ProductDesktopTable danhSach={danhSachHienTai} />
+            <ProductMobileList danhSach={danhSachHienTai} />
           </>
         )}
       </section>

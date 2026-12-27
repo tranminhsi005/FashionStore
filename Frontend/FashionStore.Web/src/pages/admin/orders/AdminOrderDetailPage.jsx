@@ -24,117 +24,14 @@ import {
   getPaymentMethodLabel,
 } from "../../../utils/statusConfig";
 import { layThongBaoLoi } from "../../../utils/apiError";
+import { formatDateTimeFull } from "../../../utils/formatDate";
+import {
+  layTenTrangThaiDonAdmin,
+  layTenTrangThaiVanChuyen,
+  layTenThanhToanAdmin,
+  layHanhDongDuocPhep,
+} from "../../../utils/adminOrders";
 import { useAiDraft } from "../../../hooks/useAiAgent";
-
-function layTenTrangThai(trangThai) {
-  const danhSach = {
-    cho_xac_nhan: "Chờ xác nhận",
-    da_xac_nhan: "Đã xác nhận",
-    dang_chuan_bi: "Đang chuẩn bị",
-    dang_giao: "Đang giao",
-    da_giao: "Đã giao",
-    da_huy: "Đã hủy",
-  };
-  return danhSach[trangThai] || trangThai || "Chưa xác định";
-}
-
-function layTenTrangThaiVanChuyen(trangThai) {
-  const danhSach = {
-    cho_xu_ly: "Chờ xử lý",
-    da_lay_hang: "Đã lấy hàng",
-    dang_giao: "Đang giao",
-    giao_that_bai: "Giao thất bại",
-    da_giao: "Đã giao",
-  };
-  return danhSach[trangThai] || trangThai || "Chưa có";
-}
-
-function layTenThanhToan(trangThai) {
-  const danhSach = {
-    cho_thanh_toan: "Chờ thanh toán",
-    da_thanh_toan: "Đã thanh toán",
-    that_bai: "Thất bại",
-    thanh_cong: "Thành công",
-    da_hoan_tien: "Đã hoàn tiền",
-    hoan_tien_mot_phan: "Hoàn tiền một phần",
-  };
-  return danhSach[trangThai] || trangThai || "Chưa xác định";
-}
-
-function dinhDangNgay(ngay) {
-  if (!ngay) return "—";
-  const giaTriNgay = new Date(ngay);
-  if (Number.isNaN(giaTriNgay.getTime())) return "—";
-  return giaTriNgay.toLocaleString("vi-VN");
-}
-
-function layHanhDongDuocPhep(donHang) {
-  if (!donHang) return [];
-
-  const trangThaiDon = donHang.trangThai;
-  const trangThaiVanChuyen = donHang.trangThaiVanChuyen;
-  const danhSach = [];
-
-  if (trangThaiDon === "da_giao" || trangThaiDon === "da_huy") {
-    return danhSach;
-  }
-
-  if (
-    donHang.phuongThucThanhToan === "chuyen_khoan" &&
-    donHang.trangThaiThanhToan !== "da_thanh_toan"
-  ) {
-    danhSach.push("xac_nhan_chuyen_khoan");
-  }
-
-  if (trangThaiDon === "cho_xac_nhan") {
-    danhSach.push("xac_nhan");
-  }
-
-  if (trangThaiDon === "da_xac_nhan") {
-    danhSach.push("chuan_bi");
-  }
-
-  if (trangThaiDon === "dang_chuan_bi") {
-    if (trangThaiVanChuyen === "cho_xu_ly") {
-      danhSach.push("ban_giao");
-      if (donHang.trangThaiThanhToan !== "da_thanh_toan") {
-        danhSach.push("huy");
-      }
-    }
-    if (trangThaiVanChuyen === "da_lay_hang") {
-      danhSach.push("dang_giao");
-    }
-  }
-
-  if (trangThaiDon === "dang_giao") {
-    if (trangThaiVanChuyen === "da_lay_hang") {
-      danhSach.push("dang_giao");
-    }
-    if (trangThaiVanChuyen === "dang_giao") {
-      danhSach.push("giao_that_bai");
-      if (donHang.phuongThucThanhToan === "cod") {
-        danhSach.push("xac_nhan_da_giao");
-      } else if (donHang.trangThaiThanhToan === "da_thanh_toan") {
-        danhSach.push("xac_nhan_da_giao_online");
-      }
-    }
-    if (trangThaiVanChuyen === "giao_that_bai") {
-      danhSach.push("giao_lai");
-    }
-  }
-
-  if (
-    trangThaiDon !== "dang_giao" &&
-    trangThaiVanChuyen === "cho_xu_ly" &&
-    donHang.trangThaiThanhToan !== "da_thanh_toan" &&
-    !danhSach.includes("huy") &&
-    (trangThaiDon === "cho_xac_nhan" || trangThaiDon === "da_xac_nhan")
-  ) {
-    danhSach.push("huy");
-  }
-
-  return danhSach;
-}
 
 const cauHinhNut = {
   xac_nhan: { ten: "Xác nhận đơn", variant: "primary" },
@@ -171,7 +68,7 @@ function AdminOrderDetailPage() {
 
       if (!loaiHanhDong || !duocPhep.includes(loaiHanhDong)) {
         setLoi(
-          `Thao tác "${loaiHanhDong || "không xác định"}" không khả dụng với trạng thái hiện tại của đơn hàng (${layTenTrangThai(donHang?.trangThai)}).`,
+          `Thao tác "${loaiHanhDong || "không xác định"}" không khả dụng với trạng thái hiện tại của đơn hàng (${layTenTrangThaiDonAdmin(donHang?.trangThai)}).`,
         );
         return;
       }
@@ -266,6 +163,10 @@ function AdminOrderDetailPage() {
     .filter(Boolean)
     .join(", ");
   const st = getOrderStatusInfo(donHang.trangThai);
+  const tenPhuongThucThanhToan = getPaymentMethodLabel(
+    donHang.phuongThucThanhToan,
+    donHang.congThanhToan,
+  );
 
   return (
     <div className="space-y-7">
@@ -286,7 +187,7 @@ function AdminOrderDetailPage() {
               <span className="font-mono text-cobalt">{donHang.maDonHang}</span>
             </h1>
             <p className="mt-2 font-mono text-xs text-muted">
-              Đặt lúc: {dinhDangNgay(donHang.ngayTao)}
+              Đặt lúc: {formatDateTimeFull(donHang.ngayTao)}
             </p>
           </div>
 
@@ -329,10 +230,7 @@ function AdminOrderDetailPage() {
               <span className="text-xs text-muted">
                 Thanh toán:{" "}
                 <strong className="font-semibold text-ink">
-                  {getPaymentMethodLabel(
-                    donHang.phuongThucThanhToan,
-                    donHang.congThanhToan,
-                  )}
+                  {tenPhuongThucThanhToan}
                 </strong>
               </span>
             </div>
@@ -501,21 +399,16 @@ function AdminOrderDetailPage() {
           <div className="mt-4 space-y-3 text-sm">
             <div className="flex justify-between gap-3">
               <span className="text-muted">Phương thức</span>
-              <strong className="text-right">
-                {getPaymentMethodLabel(
-                  donHang.phuongThucThanhToan,
-                  donHang.congThanhToan,
-                )}
-              </strong>
+              <strong className="text-right">{tenPhuongThucThanhToan}</strong>
             </div>
             <div className="flex justify-between gap-3">
               <span className="text-muted">Trạng thái</span>
-              <strong>{layTenThanhToan(donHang.trangThaiThanhToan)}</strong>
+              <strong>{layTenThanhToanAdmin(donHang.trangThaiThanhToan)}</strong>
             </div>
             <div className="flex justify-between gap-3">
               <span className="text-muted">Giao dịch</span>
               <strong>
-                {layTenThanhToan(donHang.trangThaiGiaoDichThanhToan)}
+                {layTenThanhToanAdmin(donHang.trangThaiGiaoDichThanhToan)}
               </strong>
             </div>
             {donHang.soTienThanhToan !== null &&
@@ -616,11 +509,11 @@ function AdminOrderDetailPage() {
 
               <div className="min-w-0 flex-1 border-b border-line pb-4 last:border-0 last:pb-0">
                 <p className="font-display text-sm font-bold text-ink-strong">
-                  {layTenTrangThai(item.trangThaiMoi)}
+                  {layTenTrangThaiDonAdmin(item.trangThaiMoi)}
                 </p>
                 {item.trangThaiCu && (
                   <p className="mt-0.5 text-xs text-muted">
-                    Từ: {layTenTrangThai(item.trangThaiCu)}
+                    Từ: {layTenTrangThaiDonAdmin(item.trangThaiCu)}
                   </p>
                 )}
                 {item.ghiChu && (
@@ -629,7 +522,7 @@ function AdminOrderDetailPage() {
                   </p>
                 )}
                 <p className="mt-1.5 font-mono text-[11px] text-muted tabular-nums">
-                  {dinhDangNgay(item.ngayTao)}
+                  {formatDateTimeFull(item.ngayTao)}
                 </p>
               </div>
             </div>

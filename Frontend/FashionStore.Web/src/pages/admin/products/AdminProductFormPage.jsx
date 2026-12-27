@@ -11,31 +11,24 @@ import {
   capNhatSanPhamAdmin,
 } from "../../../services/adminProductService";
 import { layThongBaoLoi } from "../../../utils/apiError";
+import {
+  FORM_SAN_PHAM_MAC_DINH,
+  taoBienTheMacDinh,
+  locDangHoatDong,
+  kiemTraFormSanPham,
+  taoPayloadThongTinSanPham,
+  taoPayloadBienTheMoi,
+} from "../../../utils/adminProductVariants";
+import AdminVariantCreateFields from "../../../components/admin/products/AdminVariantCreateFields";
 import AlertBanner from "../../../components/common/AlertBanner";
 import Loading from "../../../components/common/Loading";
 import Button from "../../../components/common/Button";
 import FsDraftBanner from "../../../components/agent/FsDraftBanner";
 import { useAiDraft } from "../../../hooks/useAiAgent";
 
-const FORM_SAN_PHAM_MAC_DINH = {
-  ten: "",
-  danhMucId: "",
-  thuongHieuId: "",
-  moTa: "",
-  chatLieu: "",
-  doiTuong: "",
-  noiBat: false,
-};
-
-function taoBienTheMacDinh() {
-  return {
-    kichCoId: "",
-    mauSacId: "",
-    sku: "",
-    giaBan: "",
-    giaNiemYet: "",
-    soLuongTon: "0",
-  };
+function layNhanNutLuuSanPham(dangLuu, laChinhSua) {
+  if (dangLuu) return "Đang lưu...";
+  return laChinhSua ? "Lưu thay đổi" : "Tạo sản phẩm & Tải Media";
 }
 
 export default function AdminProductFormPage() {
@@ -117,26 +110,10 @@ export default function AdminProductFormPage() {
           sanPham,
         ] = ketQua;
 
-        setDanhMucs(
-          Array.isArray(danhSachDanhMuc)
-            ? danhSachDanhMuc.filter((item) => item.dangHoatDong !== false)
-            : [],
-        );
-        setThuongHieus(
-          Array.isArray(danhSachThuongHieu)
-            ? danhSachThuongHieu.filter((item) => item.dangHoatDong === true)
-            : [],
-        );
-        setKichCos(
-          Array.isArray(danhSachKichCo)
-            ? danhSachKichCo.filter((item) => item.dangHoatDong === true)
-            : [],
-        );
-        setMauSacs(
-          Array.isArray(danhSachMauSac)
-            ? danhSachMauSac.filter((item) => item.dangHoatDong === true)
-            : [],
-        );
+        setDanhMucs(locDangHoatDong(danhSachDanhMuc, true));
+        setThuongHieus(locDangHoatDong(danhSachThuongHieu));
+        setKichCos(locDangHoatDong(danhSachKichCo));
+        setMauSacs(locDangHoatDong(danhSachMauSac));
 
         if (laChinhSua && sanPham) {
           setForm({
@@ -189,96 +166,18 @@ export default function AdminProductFormPage() {
     });
   }
 
-  function kiemTraDuLieu() {
-    const ten = form.ten.trim();
-
-    if (ten.length < 2 || ten.length > 250) {
-      return "Tên sản phẩm phải từ 2 đến 250 ký tự.";
-    }
-    if (!form.danhMucId) {
-      return "Vui lòng chọn danh mục sản phẩm.";
-    }
-    if (form.chatLieu.trim().length > 200) {
-      return "Chất liệu không được vượt quá 200 ký tự.";
-    }
-    if (laChinhSua) {
-      return "";
-    }
-    if (bienThes.length === 0) {
-      return "Sản phẩm phải có ít nhất một biến thể.";
-    }
-
-    const danhSachSku = new Set();
-    const danhSachToHop = new Set();
-
-    for (let i = 0; i < bienThes.length; i += 1) {
-      const bienThe = bienThes[i];
-      const sku = bienThe.sku.trim();
-
-      if (!sku) {
-        return `Biến thể ${i + 1}: SKU không được để trống.`;
-      }
-      if (sku.length > 100) {
-        return `Biến thể ${i + 1}: SKU không được vượt quá 100 ký tự.`;
-      }
-
-      const skuChuanHoa = sku.toLowerCase();
-      if (danhSachSku.has(skuChuanHoa)) {
-        return `SKU "${sku}" đang bị trùng trong form.`;
-      }
-      danhSachSku.add(skuChuanHoa);
-
-      if (
-        bienThe.giaBan === "" ||
-        !Number.isFinite(Number(bienThe.giaBan)) ||
-        Number(bienThe.giaBan) < 0
-      ) {
-        return `Biến thể ${i + 1}: Giá bán không hợp lệ.`;
-      }
-
-      if (
-        bienThe.giaNiemYet !== "" &&
-        (!Number.isFinite(Number(bienThe.giaNiemYet)) ||
-          Number(bienThe.giaNiemYet) < Number(bienThe.giaBan))
-      ) {
-        return `Biến thể ${i + 1}: Giá niêm yết phải lớn hơn hoặc bằng giá bán.`;
-      }
-
-      const soLuongTon = Number(bienThe.soLuongTon);
-      if (!Number.isInteger(soLuongTon) || soLuongTon < 0) {
-        return `Biến thể ${i + 1}: Số lượng tồn phải là số nguyên không âm.`;
-      }
-
-      const toHop = `${bienThe.kichCoId || "null"}_${bienThe.mauSacId || "null"}`;
-      if (danhSachToHop.has(toHop)) {
-        return `Biến thể ${i + 1}: Tổ hợp kích cỡ và màu sắc đang bị trùng.`;
-      }
-      danhSachToHop.add(toHop);
-    }
-
-    return "";
-  }
-
   async function xuLyLuuSanPham(event) {
     event.preventDefault();
     if (dangLuu) return;
 
     setLoi("");
-    const thongBaoLoi = kiemTraDuLieu();
+    const thongBaoLoi = kiemTraFormSanPham({ form, bienThes, laChinhSua });
     if (thongBaoLoi) {
       setLoi(thongBaoLoi);
       return;
     }
 
-    const thongTinCoBan = {
-      ten: form.ten.trim(),
-      danhMucId: form.danhMucId,
-      thuongHieuId: form.thuongHieuId || null,
-      moTa: form.moTa.trim() || null,
-      chatLieu: form.chatLieu.trim() || null,
-      doiTuong: form.doiTuong || null,
-      noiBat: form.noiBat,
-    };
+    const thongTinCoBan = taoPayloadThongTinSanPham(form);
 
     setDangLuu(true);
 
@@ -287,18 +186,9 @@ export default function AdminProductFormPage() {
       if (laChinhSua) {
         ketQua = await capNhatSanPhamAdmin(id, thongTinCoBan);
       } else {
-        const danhSachBienThe = bienThes.map((item) => ({
-          kichCoId: item.kichCoId || null,
-          mauSacId: item.mauSacId || null,
-          sku: item.sku.trim(),
-          giaBan: Number(item.giaBan),
-          giaNiemYet: item.giaNiemYet === "" ? null : Number(item.giaNiemYet),
-          soLuongTon: Number(item.soLuongTon),
-        }));
-
         ketQua = await taoSanPhamAdmin({
           ...thongTinCoBan,
-          bienThes: danhSachBienThe,
+          bienThes: bienThes.map(taoPayloadBienTheMoi),
         });
       }
 
@@ -544,124 +434,18 @@ export default function AdminProductFormPage() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
-                        Kích cỡ
-                      </label>
-                      <select
-                        value={item.kichCoId}
-                        onChange={(event) =>
-                          capNhatBienThe(index, "kichCoId", event.target.value)
-                        }
-                        className="field-control"
-                      >
-                        <option value="">Không chọn</option>
-                        {kichCos.map((kichCo) => (
-                          <option key={kichCo.id} value={kichCo.id}>
-                            {kichCo.tenHienThi}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
-                        Màu sắc
-                      </label>
-                      <select
-                        value={item.mauSacId}
-                        onChange={(event) =>
-                          capNhatBienThe(index, "mauSacId", event.target.value)
-                        }
-                        className="field-control"
-                      >
-                        <option value="">Không chọn</option>
-                        {mauSacs.map((mauSac) => (
-                          <option key={mauSac.id} value={mauSac.id}>
-                            {mauSac.ten}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
-                        SKU <span className="text-danger">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        maxLength={100}
-                        value={item.sku}
-                        onChange={(event) =>
-                          capNhatBienThe(index, "sku", event.target.value)
-                        }
-                        placeholder="VD: AT-DEN-L"
-                        className="field-control font-mono"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
-                        Giá bán (VNĐ) <span className="text-danger">*</span>
-                      </label>
-                      <input
-                        type="number"
-                        required
-                        min="0"
-                        step="1000"
-                        value={item.giaBan}
-                        onChange={(event) =>
-                          capNhatBienThe(index, "giaBan", event.target.value)
-                        }
-                        placeholder="299000"
-                        className="field-control font-mono"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
-                        Giá niêm yết (VNĐ)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="1000"
-                        value={item.giaNiemYet}
-                        onChange={(event) =>
-                          capNhatBienThe(
-                            index,
-                            "giaNiemYet",
-                            event.target.value,
-                          )
-                        }
-                        placeholder="399000"
-                        className="field-control font-mono"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
-                        Tồn kho ban đầu <span className="text-danger">*</span>
-                      </label>
-                      <input
-                        type="number"
-                        required
-                        min="0"
-                        step="1"
-                        value={item.soLuongTon}
-                        onChange={(event) =>
-                          capNhatBienThe(
-                            index,
-                            "soLuongTon",
-                            event.target.value,
-                          )
-                        }
-                        className="field-control font-mono"
-                      />
-                    </div>
-                  </div>
+                  <AdminVariantCreateFields
+                    value={item}
+                    kichCos={kichCos}
+                    mauSacs={mauSacs}
+                    onChange={(tenTruong, giaTri) =>
+                      capNhatBienThe(index, tenTruong, giaTri)
+                    }
+                    skuPlaceholder="VD: AT-DEN-L"
+                    giaBanPlaceholder="299000"
+                    giaNiemYetPlaceholder="399000"
+                    includeSkuTypeText
+                  />
                 </div>
               ))}
             </div>
@@ -697,13 +481,7 @@ export default function AdminProductFormPage() {
             className="!rounded-pill"
           >
             <Save size={15} aria-hidden="true" />
-            <span>
-              {dangLuu
-                ? "Đang lưu..."
-                : laChinhSua
-                  ? "Lưu thay đổi"
-                  : "Tạo sản phẩm & Tải Media"}
-            </span>
+            <span>{layNhanNutLuuSanPham(dangLuu, laChinhSua)}</span>
           </Button>
         </div>
       </form>

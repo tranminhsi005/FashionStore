@@ -6,23 +6,22 @@ import {
   Eye,
   Package,
   AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import Button from "../../../components/common/Button";
 import Loading from "../../../components/common/Loading";
 import AlertBanner from "../../../components/common/AlertBanner";
 import StatusBadge from "../../../components/common/StatusBadge";
+import AdminTablePagination from "../../../components/admin/AdminTablePagination";
 import { layDanhSachTonKhoAdmin } from "../../../services/adminInventoryService";
 import { layThongBaoLoi } from "../../../utils/apiError";
+import { formatDateTimeFull } from "../../../utils/formatDate";
 import FsDraftBanner from "../../../components/agent/FsDraftBanner";
 import { useAiDraft } from "../../../hooks/useAiAgent";
 
-function dinhDangNgay(ngay) {
-  if (!ngay) return "—";
-  const giaTriNgay = new Date(ngay);
-  if (Number.isNaN(giaTriNgay.getTime())) return "—";
-  return giaTriNgay.toLocaleString("vi-VN");
+function layLopHuyHieuTonKho(soLuongTon) {
+  if (soLuongTon === 0) return "bg-danger-bg text-danger";
+  if (soLuongTon <= 5) return "bg-warning-bg text-warning";
+  return "bg-success-bg text-success";
 }
 
 function AdminInventoryPage() {
@@ -68,9 +67,8 @@ function AdminInventoryPage() {
         setDangTai(true);
         setLoi("");
 
-        let giaTriConHang;
-        if (conHang === "true") giaTriConHang = true;
-        else if (conHang === "false") giaTriConHang = false;
+        const giaTriConHang =
+          conHang === "true" ? true : conHang === "false" ? false : undefined;
 
         const ketQua = await layDanhSachTonKhoAdmin({
           tuKhoa: tuKhoaApDung,
@@ -308,13 +306,9 @@ function AdminInventoryPage() {
                       </td>
                       <td className="text-center">
                         <span
-                          className={`inline-flex min-w-12 justify-center rounded-pill px-3 py-1 font-mono text-xs font-bold tabular-nums ${
-                            item.soLuongTon === 0
-                              ? "bg-danger-bg text-danger"
-                              : item.soLuongTon <= 5
-                                ? "bg-warning-bg text-warning"
-                                : "bg-success-bg text-success"
-                          }`}
+                          className={`inline-flex min-w-12 justify-center rounded-pill px-3 py-1 font-mono text-xs font-bold tabular-nums ${layLopHuyHieuTonKho(
+                            item.soLuongTon,
+                          )}`}
                         >
                           {item.soLuongTon}
                         </span>
@@ -326,7 +320,7 @@ function AdminInventoryPage() {
                         />
                       </td>
                       <td className="font-mono text-xs text-muted tabular-nums">
-                        {dinhDangNgay(item.ngayCapNhat)}
+                        {formatDateTimeFull(item.ngayCapNhat)}
                       </td>
                       <td className="text-right">
                         <Link
@@ -361,38 +355,25 @@ function AdminInventoryPage() {
               </table>
             </div>
 
-            <div className="flex flex-col gap-4 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="font-mono text-xs text-muted tabular-nums">
-                TỔNG <strong className="text-ink">{phanTrang.tongSoBanGhi}</strong>{" "}
-                BIẾN THỂ · TRANG {phanTrang.trang} /{" "}
-                {phanTrang.tongSoTrang || 1}
-              </p>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="small"
-                  disabled={trang <= 1 || dangTai}
-                  onClick={() => setTrang((giaTri) => giaTri - 1)}
-                >
-                  <ChevronLeft size={15} aria-hidden="true" />
-                  <span>Trước</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="small"
-                  disabled={
-                    dangTai ||
-                    phanTrang.tongSoTrang === 0 ||
-                    trang >= phanTrang.tongSoTrang
-                  }
-                  onClick={() => setTrang((giaTri) => giaTri + 1)}
-                >
-                  <span>Sau</span>
-                  <ChevronRight size={15} aria-hidden="true" />
-                </Button>
-              </div>
-            </div>
+            <AdminTablePagination
+              summary={
+                <>
+                  TỔNG{" "}
+                  <strong className="text-ink">{phanTrang.tongSoBanGhi}</strong>{" "}
+                  BIẾN THỂ · TRANG {phanTrang.trang} /{" "}
+                  {phanTrang.tongSoTrang || 1}
+                </>
+              }
+              buttonGroupClassName="flex items-center gap-2"
+              disabledPrev={trang <= 1 || dangTai}
+              disabledNext={
+                dangTai ||
+                phanTrang.tongSoTrang === 0 ||
+                trang >= phanTrang.tongSoTrang
+              }
+              onPrev={() => setTrang((giaTri) => giaTri - 1)}
+              onNext={() => setTrang((giaTri) => giaTri + 1)}
+            />
           </>
         )}
       </section>

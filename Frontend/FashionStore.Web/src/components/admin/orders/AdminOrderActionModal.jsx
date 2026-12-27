@@ -11,6 +11,18 @@ import {
   xacNhanChuyenKhoanAdmin,
 } from "../../../services/adminOrderService";
 import { layThongBaoLoi } from "../../../utils/apiError";
+import {
+  kiemTraDuLieuHanhDongDonHang,
+  taoYeuCauHanhDongDonHang,
+} from "../../../utils/adminOrders";
+
+const API_HANH_DONG = {
+  trangThai: capNhatTrangThaiDonHangAdmin,
+  vanChuyen: capNhatVanChuyenAdmin,
+  huy: adminHuyDonHang,
+  cod: xacNhanDaGiaoCODAdmin,
+  chuyenKhoan: xacNhanChuyenKhoanAdmin,
+};
 
 const cauHinhHanhDong = {
   xac_nhan: {
@@ -100,111 +112,33 @@ function OrderActionFormBody({
     event.preventDefault();
     setLoi("");
 
-    if (!donHang?.id) {
-      setLoi("Không tìm thấy thông tin đơn hàng.");
+    const thongBaoLoi = kiemTraDuLieuHanhDongDonHang({
+      donHang,
+      loaiHanhDong,
+      ghiChu,
+      lyDoHuy,
+      donViVanChuyen,
+      maVanDon,
+      daThuDuTien,
+    });
+    if (thongBaoLoi) {
+      setLoi(thongBaoLoi);
       return;
     }
 
-    if (laHuyDon) {
-      if (lyDoHuy.trim().length < 3) {
-        setLoi("Lý do hủy phải có ít nhất 3 ký tự.");
-        return;
-      }
-      if (lyDoHuy.trim().length > 500) {
-        setLoi("Lý do hủy không được vượt quá 500 ký tự.");
-        return;
-      }
-    }
-
-    if (canNhapVanChuyen) {
-      if (!donViVanChuyen.trim()) {
-        setLoi("Vui lòng nhập đơn vị vận chuyển.");
-        return;
-      }
-      if (!maVanDon.trim()) {
-        setLoi("Vui lòng nhập mã vận đơn.");
-        return;
-      }
-      if (donViVanChuyen.trim().length > 150 || maVanDon.trim().length > 150) {
-        setLoi("Thông tin vận chuyển không được vượt quá 150 ký tự.");
-        return;
-      }
-    }
-
-    if (laXacNhanCOD && !daThuDuTien) {
-      setLoi("Bạn phải xác nhận đã thu đủ tiền từ khách hàng.");
-      return;
-    }
-
-    if (ghiChu.length > 1000) {
-      setLoi("Ghi chú không được vượt quá 1000 ký tự.");
-      return;
-    }
+    const yeuCau = taoYeuCauHanhDongDonHang(loaiHanhDong, {
+      ghiChu,
+      lyDoHuy,
+      donViVanChuyen,
+      maVanDon,
+      maGiaoDichNganHang,
+    });
 
     try {
       setDangXuLy(true);
-      let ketQua;
-
-      if (loaiHanhDong === "xac_nhan") {
-        ketQua = await capNhatTrangThaiDonHangAdmin(donHang.id, {
-          trangThaiMoi: "da_xac_nhan",
-          ghiChu: ghiChu.trim(),
-        });
-      } else if (loaiHanhDong === "chuan_bi") {
-        ketQua = await capNhatTrangThaiDonHangAdmin(donHang.id, {
-          trangThaiMoi: "dang_chuan_bi",
-          ghiChu: ghiChu.trim(),
-        });
-      } else if (loaiHanhDong === "ban_giao") {
-        ketQua = await capNhatVanChuyenAdmin(donHang.id, {
-          trangThaiMoi: "da_lay_hang",
-          donViVanChuyen: donViVanChuyen.trim(),
-          maVanDon: maVanDon.trim(),
-          ghiChu: ghiChu.trim(),
-        });
-      } else if (loaiHanhDong === "dang_giao") {
-        ketQua = await capNhatVanChuyenAdmin(donHang.id, {
-          trangThaiMoi: "dang_giao",
-          ghiChu: ghiChu.trim(),
-        });
-      } else if (loaiHanhDong === "giao_that_bai") {
-        ketQua = await capNhatVanChuyenAdmin(donHang.id, {
-          trangThaiMoi: "giao_that_bai",
-          ghiChu: ghiChu.trim(),
-        });
-      } else if (loaiHanhDong === "giao_lai") {
-        ketQua = await capNhatVanChuyenAdmin(donHang.id, {
-          trangThaiMoi: "da_lay_hang",
-          donViVanChuyen: donViVanChuyen.trim(),
-          maVanDon: maVanDon.trim(),
-          ghiChu: ghiChu.trim(),
-        });
-      } else if (loaiHanhDong === "huy") {
-        ketQua = await adminHuyDonHang(donHang.id, lyDoHuy.trim());
-      } else if (loaiHanhDong === "xac_nhan_da_giao") {
-        ketQua = await xacNhanDaGiaoCODAdmin(donHang.id, {
-          daThuDuTien: true,
-          ghiChu: ghiChu.trim(),
-        });
-      } else if (loaiHanhDong === "xac_nhan_da_giao_online") {
-        ketQua = await capNhatVanChuyenAdmin(donHang.id, {
-          trangThaiMoi: "da_giao",
-          ghiChu:
-            ghiChu.trim() ||
-            "Admin xác nhận đơn thanh toán trực tuyến đã giao thành công.",
-        });
-      } else if (loaiHanhDong === "xac_nhan_chuyen_khoan") {
-        if (!daThuDuTien) {
-          setLoi("Vui lòng tích xác nhận đã nhận đủ tiền chuyển khoản.");
-          setDangXuLy(false);
-          return;
-        }
-        ketQua = await xacNhanChuyenKhoanAdmin(donHang.id, {
-          daNhanDuTien: true,
-          maGiaoDichNganHang: maGiaoDichNganHang.trim() || null,
-          ghiChu: ghiChu.trim() || null,
-        });
-      }
+      const ketQua = yeuCau
+        ? await API_HANH_DONG[yeuCau.loaiApi](donHang.id, yeuCau.payload)
+        : undefined;
 
       onSuccess?.(ketQua);
       onClose();

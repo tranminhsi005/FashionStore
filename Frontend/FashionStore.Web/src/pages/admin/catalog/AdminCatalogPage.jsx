@@ -16,6 +16,17 @@ import {
   ngungCatalogAdmin,
 } from "../../../services/adminCatalogService";
 import { layThongBaoLoi } from "../../../utils/apiError";
+import {
+  MA_HEX_REGEX,
+  CAU_HINH_CATALOG,
+  layTenLoaiCatalog,
+  layTenHienThiMucCatalog,
+  taoFormTuItemCatalog,
+  apDungDraftLenFormCatalog,
+  kiemTraFormCatalog,
+  taoPayloadCatalog,
+  locDanhSachCatalog,
+} from "../../../utils/adminCatalog";
 import ConfirmModal from "../../../components/common/ConfirmModal";
 import AlertBanner from "../../../components/common/AlertBanner";
 import StatusBadge from "../../../components/common/StatusBadge";
@@ -24,140 +35,148 @@ import Button from "../../../components/common/Button";
 import FsDraftBanner from "../../../components/agent/FsDraftBanner";
 import { useAiDraft } from "../../../hooks/useAiAgent";
 
-const CAU_HINH = {
-  "danh-muc": {
-    tieuDe: "Quản lý danh mục",
-    moTa: "Quản lý cấu trúc danh mục và danh mục cha của sản phẩm.",
-    tenTruong: "ten",
-    formMacDinh: {
-      ten: "",
-      danhMucChaId: "",
-      moTa: "",
-      thuTuHienThi: "0",
-    },
-    truong: [
-      {
-        name: "ten",
-        label: "Tên danh mục",
-        type: "text",
-        required: true,
-        maxLength: 150,
-        placeholder: "Ví dụ: Áo thun Streetwear",
-      },
-      {
-        name: "danhMucChaId",
-        label: "Danh mục cha",
-        type: "parentCategory",
-      },
-      {
-        name: "moTa",
-        label: "Mô tả",
-        type: "textarea",
-      },
-      {
-        name: "thuTuHienThi",
-        label: "Thứ tự hiển thị",
-        type: "number",
-      },
-    ],
-  },
-  "thuong-hieu": {
-    tieuDe: "Quản lý thương hiệu",
-    moTa: "Quản lý các thương hiệu thời trang xuất hiện trên cửa hàng.",
-    tenTruong: "ten",
-    formMacDinh: {
-      ten: "",
-      moTa: "",
-    },
-    truong: [
-      {
-        name: "ten",
-        label: "Tên thương hiệu",
-        type: "text",
-        required: true,
-        minLength: 2,
-        maxLength: 150,
-        placeholder: "Ví dụ: FashionStore",
-      },
-      {
-        name: "moTa",
-        label: "Mô tả",
-        type: "textarea",
-      },
-    ],
-  },
-  "kich-co": {
-    tieuDe: "Quản lý kích cỡ",
-    moTa: "Quản lý bảng mã kích cỡ và thứ tự hiển thị.",
-    tenTruong: "tenHienThi",
-    formMacDinh: {
-      ma: "",
-      tenHienThi: "",
-      thuTuHienThi: "0",
-    },
-    truong: [
-      {
-        name: "ma",
-        label: "Mã kích cỡ",
-        type: "text",
-        required: true,
-        maxLength: 30,
-        placeholder: "Ví dụ: M, L, XL",
-      },
-      {
-        name: "tenHienThi",
-        label: "Tên hiển thị",
-        type: "text",
-        required: true,
-        maxLength: 50,
-        placeholder: "Ví dụ: Size M",
-      },
-      {
-        name: "thuTuHienThi",
-        label: "Thứ tự hiển thị",
-        type: "number",
-      },
-    ],
-  },
-  "mau-sac": {
-    tieuDe: "Quản lý màu sắc",
-    moTa: "Quản lý tên màu và mã màu HEX hiển thị trên bộ chọn biến thể.",
-    tenTruong: "ten",
-    formMacDinh: {
-      ten: "",
-      maHex: "#0F1115",
-      thuTuHienThi: "0",
-    },
-    truong: [
-      {
-        name: "ten",
-        label: "Tên màu sắc",
-        type: "text",
-        required: true,
-        maxLength: 80,
-        placeholder: "Ví dụ: Obsidian Black",
-      },
-      {
-        name: "maHex",
-        label: "Mã HEX",
-        type: "colorText",
-        placeholder: "#0F1115",
-      },
-      {
-        name: "thuTuHienThi",
-        label: "Thứ tự hiển thị",
-        type: "number",
-      },
-    ],
-  },
-};
+function layNhanNutLuu(dangLuu, dangSuaId) {
+  if (dangLuu) return "Đang lưu...";
+  return dangSuaId ? "Lưu thay đổi" : "Tạo mới";
+}
 
-function layTenLoai(loai) {
-  return CAU_HINH[loai]?.tieuDe || "Quản lý dữ liệu";
+function CatalogFormField({
+  truong,
+  giaTri,
+  dangLuu,
+  cacDanhMucCha,
+  onChange,
+}) {
+  if (truong.type === "parentCategory") {
+    return (
+      <div>
+        <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
+          {truong.label}
+        </label>
+        <select
+          value={giaTri}
+          onChange={(event) => onChange(truong.name, event.target.value)}
+          className="field-control"
+        >
+          <option value="">Không có danh mục cha</option>
+          {cacDanhMucCha.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.ten}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  }
+
+  if (truong.type === "textarea") {
+    return (
+      <div className="md:col-span-2">
+        <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
+          {truong.label}
+        </label>
+        <textarea
+          rows={4}
+          value={giaTri}
+          onChange={(event) => onChange(truong.name, event.target.value)}
+          placeholder={`Nhập ${truong.label.toLowerCase()}...`}
+          disabled={dangLuu}
+          className="field-control resize-y"
+        />
+      </div>
+    );
+  }
+
+  if (truong.type === "number") {
+    return (
+      <div>
+        <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
+          {truong.label}
+        </label>
+        <input
+          type="number"
+          min="0"
+          step="1"
+          value={giaTri}
+          onChange={(event) => onChange(truong.name, event.target.value)}
+          disabled={dangLuu}
+          className="field-control font-mono"
+        />
+      </div>
+    );
+  }
+
+  if (truong.type === "colorText") {
+    const hexHopLe = MA_HEX_REGEX.test(String(giaTri).trim())
+      ? String(giaTri).trim()
+      : "#0F1115";
+
+    return (
+      <div>
+        <label
+          htmlFor={`catalog-${truong.name}`}
+          className="mb-1.5 block text-xs font-bold text-ink-secondary"
+        >
+          {truong.label}
+          {truong.required ? " *" : ""}
+        </label>
+        <div className="flex items-center gap-2.5">
+          <input
+            type="color"
+            aria-label="Chọn màu từ bảng màu"
+            value={hexHopLe}
+            disabled={dangLuu}
+            onChange={(event) =>
+              onChange(truong.name, event.target.value.toUpperCase())
+            }
+            className="h-11 w-14 shrink-0 cursor-pointer rounded-control border border-line-strong bg-surface p-1 disabled:cursor-not-allowed disabled:opacity-50"
+          />
+          <input
+            id={`catalog-${truong.name}`}
+            type="text"
+            required={Boolean(truong.required)}
+            maxLength={7}
+            value={giaTri}
+            onChange={(event) => onChange(truong.name, event.target.value)}
+            placeholder={truong.placeholder || "#0F1115"}
+            disabled={dangLuu}
+            className="field-control font-mono uppercase"
+          />
+        </div>
+        <p className="mt-1.5 text-xs text-muted">
+          Bấm ô màu để chọn trực tiếp hoặc nhập mã HEX (ví dụ: #0F1115).
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <label
+        htmlFor={`catalog-${truong.name}`}
+        className="mb-1.5 block text-xs font-bold text-ink-secondary"
+      >
+        {truong.label}
+        {truong.required ? " *" : ""}
+      </label>
+      <input
+        id={`catalog-${truong.name}`}
+        type="text"
+        required={Boolean(truong.required)}
+        minLength={truong.minLength}
+        maxLength={truong.maxLength}
+        value={giaTri}
+        onChange={(event) => onChange(truong.name, event.target.value)}
+        placeholder={truong.placeholder || ""}
+        disabled={dangLuu}
+        className="field-control"
+      />
+    </div>
+  );
 }
 
 export default function AdminCatalogPage({ loai }) {
-  const cauHinh = CAU_HINH[loai];
+  const cauHinh = CAU_HINH_CATALOG[loai];
 
   const [danhSach, setDanhSach] = useState([]);
   const [dangTai, setDangTai] = useState(Boolean(cauHinh));
@@ -204,37 +223,16 @@ export default function AdminCatalogPage({ loai }) {
       }
 
       if (targetItem) {
-        const base = {};
-        cauHinh.truong.forEach((truong) => {
-          base[truong.name] = targetItem[truong.name] ?? "";
-        });
-        if (loai === "danh-muc") {
-          base.danhMucChaId = targetItem.danhMucChaId || "";
-        }
         setDangSuaId(targetItem.id);
-        setForm({
-          ...cauHinh.formMacDinh,
-          ...base,
-          ...(p.ten != null ? { ten: p.ten } : {}),
-          ...(p.danhMucChaId != null ? { danhMucChaId: p.danhMucChaId } : {}),
-          ...(p.moTa != null ? { moTa: p.moTa } : {}),
-          ...(p.ma != null ? { ma: p.ma } : {}),
-          ...(p.tenHienThi != null ? { tenHienThi: p.tenHienThi } : {}),
-          ...(p.maHex != null ? { maHex: p.maHex } : {}),
-          ...(p.thuTuHienThi != null ? { thuTuHienThi: String(p.thuTuHienThi) } : {}),
-        });
+        setForm(
+          apDungDraftLenFormCatalog(
+            taoFormTuItemCatalog(cauHinh, loai, targetItem),
+            p,
+          ),
+        );
       } else {
         setDangSuaId(null);
-        setForm({
-          ...cauHinh.formMacDinh,
-          ...(p.ten != null ? { ten: p.ten } : {}),
-          ...(p.danhMucChaId != null ? { danhMucChaId: p.danhMucChaId } : {}),
-          ...(p.moTa != null ? { moTa: p.moTa } : {}),
-          ...(p.ma != null ? { ma: p.ma } : {}),
-          ...(p.tenHienThi != null ? { tenHienThi: p.tenHienThi } : {}),
-          ...(p.maHex != null ? { maHex: p.maHex } : {}),
-          ...(p.thuTuHienThi != null ? { thuTuHienThi: String(p.thuTuHienThi) } : {}),
-        });
+        setForm(apDungDraftLenFormCatalog(cauHinh.formMacDinh, p));
       }
       setHienForm(true);
       setFsDraftSummary(draft.summary || "FS đã mở biểu mẫu và điền sẵn dữ liệu nháp.");
@@ -294,14 +292,7 @@ export default function AdminCatalogPage({ loai }) {
   }
 
   function moFormSua(item) {
-    const formMoi = {};
-    cauHinh.truong.forEach((truong) => {
-      formMoi[truong.name] = item[truong.name] ?? "";
-    });
-    if (loai === "danh-muc") {
-      formMoi.danhMucChaId = item.danhMucChaId || "";
-    }
-    setForm({ ...cauHinh.formMacDinh, ...formMoi });
+    setForm(taoFormTuItemCatalog(cauHinh, loai, item));
     setDangSuaId(item.id);
     setLoi("");
     setThongBao("");
@@ -312,91 +303,18 @@ export default function AdminCatalogPage({ loai }) {
     setForm((cu) => ({ ...cu, [tenTruong]: giaTri }));
   }
 
-  function kiemTraForm() {
-    for (const truong of cauHinh.truong) {
-      const giaTri = form[truong.name];
-      if (truong.required && !String(giaTri ?? "").trim()) {
-        return `${truong.label} không được để trống.`;
-      }
-      if (
-        truong.minLength &&
-        String(giaTri ?? "").trim().length < truong.minLength
-      ) {
-        return `${truong.label} phải có ít nhất ${truong.minLength} ký tự.`;
-      }
-      if (truong.maxLength && String(giaTri ?? "").length > truong.maxLength) {
-        return `${truong.label} không được vượt quá ${truong.maxLength} ký tự.`;
-      }
-    }
-
-    if (loai === "kich-co") {
-      const ma = form.ma.trim();
-      if (!/^[a-zA-Z0-9_-]+$/.test(ma)) {
-        return "Mã kích cỡ chỉ được chứa chữ, số, dấu gạch ngang và gạch dưới.";
-      }
-    }
-
-    if (loai === "mau-sac") {
-      const maHex = form.maHex.trim();
-      if (maHex && !/^#[0-9a-fA-F]{6}$/.test(maHex)) {
-        return "Mã HEX phải có định dạng #RRGGBB.";
-      }
-    }
-
-    if (
-      "thuTuHienThi" in form &&
-      (!Number.isInteger(Number(form.thuTuHienThi)) ||
-        Number(form.thuTuHienThi) < 0)
-    ) {
-      return "Thứ tự hiển thị phải là số nguyên không âm.";
-    }
-
-    if (loai === "danh-muc" && dangSuaId && form.danhMucChaId === dangSuaId) {
-      return "Danh mục không thể là cha của chính nó.";
-    }
-
-    return "";
-  }
-
-  function taoPayload() {
-    if (loai === "danh-muc") {
-      return {
-        ten: form.ten.trim(),
-        danhMucChaId: form.danhMucChaId || null,
-        moTa: form.moTa.trim() || null,
-        thuTuHienThi: Number(form.thuTuHienThi),
-      };
-    }
-    if (loai === "thuong-hieu") {
-      return {
-        ten: form.ten.trim(),
-        moTa: form.moTa.trim() || null,
-      };
-    }
-    if (loai === "kich-co") {
-      return {
-        ma: form.ma.trim().toUpperCase(),
-        tenHienThi: form.tenHienThi.trim(),
-        thuTuHienThi: Number(form.thuTuHienThi),
-      };
-    }
-    if (loai === "mau-sac") {
-      return {
-        ten: form.ten.trim(),
-        maHex: form.maHex.trim() ? form.maHex.trim().toUpperCase() : null,
-        thuTuHienThi: Number(form.thuTuHienThi),
-      };
-    }
-    return {};
-  }
-
   async function xuLyLuu(event) {
     event.preventDefault();
     if (dangLuu) return;
 
     setLoi("");
     setThongBao("");
-    const thongBaoLoi = kiemTraForm();
+    const thongBaoLoi = kiemTraFormCatalog({
+      cauHinh,
+      loai,
+      form,
+      dangSuaId,
+    });
     if (thongBaoLoi) {
       setLoi(thongBaoLoi);
       return;
@@ -404,13 +322,14 @@ export default function AdminCatalogPage({ loai }) {
 
     setDangLuu(true);
     try {
-      const payload = taoPayload();
+      const payload = taoPayloadCatalog(loai, form);
+      const tenLoai = layTenLoaiCatalog(loai).toLowerCase();
       if (dangSuaId) {
         await capNhatCatalogAdmin(loai, dangSuaId, payload);
-        setThongBao(`Cập nhật ${layTenLoai(loai).toLowerCase()} thành công.`);
+        setThongBao(`Cập nhật ${tenLoai} thành công.`);
       } else {
         await taoCatalogAdmin(loai, payload);
-        setThongBao(`Tạo ${layTenLoai(loai).toLowerCase()} thành công.`);
+        setThongBao(`Tạo ${tenLoai} thành công.`);
       }
       dongForm();
       taiLai();
@@ -430,7 +349,7 @@ export default function AdminCatalogPage({ loai }) {
     if (!itemCanNgung || dangNgungId) return;
 
     const item = itemCanNgung;
-    const ten = item.ten || item.tenHienThi || item.ma;
+    const ten = layTenHienThiMucCatalog(item);
     setLoi("");
     setThongBao("");
     setDangNgungId(item.id);
@@ -450,149 +369,10 @@ export default function AdminCatalogPage({ loai }) {
     }
   }
 
-  const danhSachHienThi = danhSach.filter((item) => {
-    const tuKhoaChuan = tuKhoa.trim().toLowerCase();
-    if (!tuKhoaChuan) return true;
-    const noiDung = [item.ten, item.tenHienThi, item.ma, item.slug, item.maHex]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    return noiDung.includes(tuKhoaChuan);
-  });
-
-  function renderTruong(truong) {
-    const giaTri = form[truong.name] ?? "";
-
-    if (truong.type === "parentCategory") {
-      const cacDanhMucCha = danhSach.filter(
-        (item) => item.dangHoatDong && item.id !== dangSuaId,
-      );
-      return (
-        <div key={truong.name}>
-          <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
-            {truong.label}
-          </label>
-          <select
-            value={giaTri}
-            onChange={(event) => capNhatForm(truong.name, event.target.value)}
-            className="field-control"
-          >
-            <option value="">Không có danh mục cha</option>
-            {cacDanhMucCha.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.ten}
-              </option>
-            ))}
-          </select>
-        </div>
-      );
-    }
-
-    if (truong.type === "textarea") {
-      return (
-        <div key={truong.name} className="md:col-span-2">
-          <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
-            {truong.label}
-          </label>
-          <textarea
-            rows={4}
-            value={giaTri}
-            onChange={(event) => capNhatForm(truong.name, event.target.value)}
-            placeholder={`Nhập ${truong.label.toLowerCase()}...`}
-            disabled={dangLuu}
-            className="field-control resize-y"
-          />
-        </div>
-      );
-    }
-
-    if (truong.type === "number") {
-      return (
-        <div key={truong.name}>
-          <label className="mb-1.5 block text-xs font-bold text-ink-secondary">
-            {truong.label}
-          </label>
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value={giaTri}
-            onChange={(event) => capNhatForm(truong.name, event.target.value)}
-            disabled={dangLuu}
-            className="field-control font-mono"
-          />
-        </div>
-      );
-    }
-
-    if (truong.type === "colorText") {
-      const hexHopLe = /^#[0-9a-fA-F]{6}$/.test(String(giaTri).trim())
-        ? String(giaTri).trim()
-        : "#0F1115";
-
-      return (
-        <div key={truong.name}>
-          <label
-            htmlFor={`catalog-${truong.name}`}
-            className="mb-1.5 block text-xs font-bold text-ink-secondary"
-          >
-            {truong.label}
-            {truong.required ? " *" : ""}
-          </label>
-          <div className="flex items-center gap-2.5">
-            <input
-              type="color"
-              aria-label="Chọn màu từ bảng màu"
-              value={hexHopLe}
-              disabled={dangLuu}
-              onChange={(event) =>
-                capNhatForm(truong.name, event.target.value.toUpperCase())
-              }
-              className="h-11 w-14 shrink-0 cursor-pointer rounded-control border border-line-strong bg-surface p-1 disabled:cursor-not-allowed disabled:opacity-50"
-            />
-            <input
-              id={`catalog-${truong.name}`}
-              type="text"
-              required={Boolean(truong.required)}
-              maxLength={7}
-              value={giaTri}
-              onChange={(event) => capNhatForm(truong.name, event.target.value)}
-              placeholder={truong.placeholder || "#0F1115"}
-              disabled={dangLuu}
-              className="field-control font-mono uppercase"
-            />
-          </div>
-          <p className="mt-1.5 text-xs text-muted">
-            Bấm ô màu để chọn trực tiếp hoặc nhập mã HEX (ví dụ: #0F1115).
-          </p>
-        </div>
-      );
-    }
-
-    return (
-      <div key={truong.name}>
-        <label
-          htmlFor={`catalog-${truong.name}`}
-          className="mb-1.5 block text-xs font-bold text-ink-secondary"
-        >
-          {truong.label}
-          {truong.required ? " *" : ""}
-        </label>
-        <input
-          id={`catalog-${truong.name}`}
-          type="text"
-          required={Boolean(truong.required)}
-          minLength={truong.minLength}
-          maxLength={truong.maxLength}
-          value={giaTri}
-          onChange={(event) => capNhatForm(truong.name, event.target.value)}
-          placeholder={truong.placeholder || ""}
-          disabled={dangLuu}
-          className="field-control"
-        />
-      </div>
-    );
-  }
+  const danhSachHienThi = locDanhSachCatalog(danhSach, tuKhoa);
+  const cacDanhMucCha = danhSach.filter(
+    (item) => item.dangHoatDong && item.id !== dangSuaId,
+  );
 
   if (!cauHinh) {
     return (
@@ -676,7 +456,16 @@ export default function AdminCatalogPage({ loai }) {
 
           <form onSubmit={xuLyLuu}>
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {cauHinh.truong.map(renderTruong)}
+              {cauHinh.truong.map((truong) => (
+                <CatalogFormField
+                  key={truong.name}
+                  truong={truong}
+                  giaTri={form[truong.name] ?? ""}
+                  dangLuu={dangLuu}
+                  cacDanhMucCha={cacDanhMucCha}
+                  onChange={capNhatForm}
+                />
+              ))}
             </div>
 
             <div className="mt-7 flex flex-wrap gap-3">
@@ -687,13 +476,7 @@ export default function AdminCatalogPage({ loai }) {
                 className="!rounded-pill"
               >
                 <Save size={15} aria-hidden="true" />
-                <span>
-                  {dangLuu
-                    ? "Đang lưu..."
-                    : dangSuaId
-                      ? "Lưu thay đổi"
-                      : "Tạo mới"}
-                </span>
+                <span>{layNhanNutLuu(dangLuu, dangSuaId)}</span>
               </Button>
               <Button
                 type="button"
@@ -848,7 +631,7 @@ export default function AdminCatalogPage({ loai }) {
                         <button
                           type="button"
                           title="Chỉnh sửa"
-                          aria-label={`Chỉnh sửa ${item.ten || item.tenHienThi || item.ma}`}
+                          aria-label={`Chỉnh sửa ${layTenHienThiMucCatalog(item)}`}
                           onClick={() => moFormSua(item)}
                           className="fs-tactile flex h-9 w-9 items-center justify-center rounded-control border border-line-strong bg-surface text-ink-secondary hover:border-ink hover:text-ink"
                         >
@@ -859,7 +642,7 @@ export default function AdminCatalogPage({ loai }) {
                           <button
                             type="button"
                             title="Ngừng hoạt động"
-                            aria-label={`Ngừng hoạt động ${item.ten || item.tenHienThi || item.ma}`}
+                            aria-label={`Ngừng hoạt động ${layTenHienThiMucCatalog(item)}`}
                             disabled={dangNgungId === item.id}
                             onClick={() => xuLyNgung(item)}
                             className="fs-tactile flex h-9 w-9 items-center justify-center rounded-control border border-danger-border bg-danger-bg text-danger hover:bg-danger hover:text-white disabled:opacity-40"
@@ -889,7 +672,7 @@ export default function AdminCatalogPage({ loai }) {
         title="Ngừng hoạt động mục này?"
         description={
           itemCanNgung
-            ? `Bạn có chắc chắn muốn ngừng hoạt động "${itemCanNgung.ten || itemCanNgung.tenHienThi || itemCanNgung.ma}"?`
+            ? `Bạn có chắc chắn muốn ngừng hoạt động "${layTenHienThiMucCatalog(itemCanNgung)}"?`
             : ""
         }
         confirmLabel="Ngừng hoạt động"

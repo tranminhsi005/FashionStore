@@ -5,37 +5,37 @@ import {
   RefreshCw,
   Package,
   PackagePlus,
-  ChevronLeft,
-  ChevronRight,
   History,
 } from "lucide-react";
 import Button from "../../../components/common/Button";
 import Loading from "../../../components/common/Loading";
 import AlertBanner from "../../../components/common/AlertBanner";
+import AdminTablePagination from "../../../components/admin/AdminTablePagination";
 import AdminInventoryTransactionModal from "../../../components/admin/inventory/AdminInventoryTransactionModal";
 import {
   layChiTietTonKhoAdmin,
   layLichSuTonKhoAdmin,
 } from "../../../services/adminInventoryService";
 import { layThongBaoLoi } from "../../../utils/apiError";
+import { formatDateTimeFull } from "../../../utils/formatDate";
 import { useAiDraft } from "../../../hooks/useAiAgent";
 
-function dinhDangNgay(ngay) {
-  if (!ngay) return "—";
-  const giaTriNgay = new Date(ngay);
-  if (Number.isNaN(giaTriNgay.getTime())) return "—";
-  return giaTriNgay.toLocaleString("vi-VN");
-}
+const TEN_LOAI_GIAO_DICH_KHO = {
+  nhap_hang: "Nhập hàng",
+  xuat_hang: "Xuất hàng",
+  dieu_chinh: "Điều chỉnh",
+  ban_hang: "Bán hàng",
+  hoan_hang: "Hoàn hàng",
+};
 
 function layTenLoaiGiaoDich(loai) {
-  const cacLoai = {
-    nhap_hang: "Nhập hàng",
-    xuat_hang: "Xuất hàng",
-    dieu_chinh: "Điều chỉnh",
-    ban_hang: "Bán hàng",
-    hoan_hang: "Hoàn hàng",
-  };
-  return cacLoai[loai] || loai || "Không xác định";
+  return TEN_LOAI_GIAO_DICH_KHO[loai] || loai || "Không xác định";
+}
+
+function layLopBienDongTonKho(soLuongThayDoi) {
+  if (soLuongThayDoi > 0) return "text-success";
+  if (soLuongThayDoi < 0) return "text-danger";
+  return "text-muted";
 }
 
 function AdminInventoryDetailPage() {
@@ -277,7 +277,7 @@ function AdminInventoryDetailPage() {
               <span className="text-sm text-white/65">đơn vị</span>
             </div>
             <p className="mt-3 font-mono text-xs text-white/60">
-              Cập nhật: {dinhDangNgay(bienThe.ngayCapNhat)}
+              Cập nhật: {formatDateTimeFull(bienThe.ngayCapNhat)}
             </p>
           </div>
 
@@ -329,7 +329,7 @@ function AdminInventoryDetailPage() {
                   {lichSu.items.map((item) => (
                     <tr key={item.id}>
                       <td className="font-mono text-xs text-muted tabular-nums">
-                        {dinhDangNgay(item.ngayTao)}
+                        {formatDateTimeFull(item.ngayTao)}
                       </td>
                       <td>
                         <span className="rounded-pill bg-surface-muted px-2.5 py-1 text-xs font-bold text-ink">
@@ -338,13 +338,9 @@ function AdminInventoryDetailPage() {
                       </td>
                       <td className="text-center">
                         <span
-                          className={`font-mono text-sm font-bold tabular-nums ${
-                            item.soLuongThayDoi > 0
-                              ? "text-success"
-                              : item.soLuongThayDoi < 0
-                                ? "text-danger"
-                                : "text-muted"
-                          }`}
+                          className={`font-mono text-sm font-bold tabular-nums ${layLopBienDongTonKho(
+                            item.soLuongThayDoi,
+                          )}`}
                         >
                           {item.soLuongThayDoi > 0 ? "+" : ""}
                           {item.soLuongThayDoi}
@@ -378,34 +374,15 @@ function AdminInventoryDetailPage() {
               </table>
             </div>
 
-            <div className="flex flex-col gap-4 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="font-mono text-xs text-muted tabular-nums">
-                TRANG {lichSu.trang} / {lichSu.tongSoTrang || 1}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="small"
-                  disabled={trangLichSu <= 1}
-                  onClick={() => setTrangLichSu((giaTri) => giaTri - 1)}
-                >
-                  <ChevronLeft size={15} aria-hidden="true" />
-                  <span>Trước</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="small"
-                  disabled={
-                    lichSu.tongSoTrang === 0 ||
-                    trangLichSu >= lichSu.tongSoTrang
-                  }
-                  onClick={() => setTrangLichSu((giaTri) => giaTri + 1)}
-                >
-                  <span>Sau</span>
-                  <ChevronRight size={15} aria-hidden="true" />
-                </Button>
-              </div>
-            </div>
+            <AdminTablePagination
+              summary={`TRANG ${lichSu.trang} / ${lichSu.tongSoTrang || 1}`}
+              disabledPrev={trangLichSu <= 1}
+              disabledNext={
+                lichSu.tongSoTrang === 0 || trangLichSu >= lichSu.tongSoTrang
+              }
+              onPrev={() => setTrangLichSu((giaTri) => giaTri - 1)}
+              onNext={() => setTrangLichSu((giaTri) => giaTri + 1)}
+            />
           </>
         )}
       </section>
